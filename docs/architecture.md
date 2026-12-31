@@ -28,6 +28,15 @@ Frostnap (normal app)                     Privileged process (ADB or root)
 - `ConnectionRequest` asks Shizuku for its connection when the app comes back to the screen. On Android 17, Shizuku 13.6.0 does not tell the apps that are already open that it started ([RikkaApps/Shizuku#1988](https://github.com/RikkaApps/Shizuku/issues/1988)).
 - `AccessSnapshot.toState()`, in `:core`, turns what is known about Shizuku into the one state the home screen shows.
 
+## Behavior of Android and Shizuku to know about
+
+- **The Shizuku library forgets its listeners** right after it reports that the service died. A new connection asked for inside that notice is lost, so `ShizukuAccess` waits for the next turn of the main thread.
+- **A service that dies while it is starting** stays registered in Shizuku for 30 seconds. Connecting again can take that long.
+- **A coroutine on the main thread can start before `launch` returns.** `PendingStep` keeps each step before starting it, so an old time limit cannot end a new connection.
+- **Minifying removes fields that nobody reads.** A reference that only has to stay alive must be read somewhere, as in `ShizukuAccess.refresh`.
+- **Android 12 to 14 can take 10 seconds to save a new permission.** The tests wait before they restart the device.
+- **Opening an app in the instant Shizuku starts** can leave `am start -W` waiting forever. The tests wait 3 seconds after starting Shizuku.
+
 ## Settings
 
 They are in one JSON file, written with Jetpack DataStore. `SettingsCodec`, in `:core`, reads and writes it. Fields it does not know are ignored, so an older version of the app can read a newer file. If the file is damaged, the app goes back to the defaults instead of failing to open.

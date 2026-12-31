@@ -37,7 +37,7 @@ O Frostnap é um app Android livre que junta duas tarefas em um lugar só: conge
 | Importar do Hail e do EnforceDoze | Prevista para a 0.2 |
 | Root e Dhizuku | Prevista para a 1.0 |
 
-Cada item tem uma issue nos [milestones](https://github.com/apollodaniel/frostnap/milestones).
+O [roadmap](docs/roadmap.md), em inglês, tem os detalhes de cada um.
 
 ## Comparação
 
@@ -60,7 +60,7 @@ O Frostnap não tem permissão de internet, então não consegue enviar nada par
 
 Cada mudança é testada em 18 emuladores, do Android 12 ao 17, em celular, tablet e dobrável, com o mesmo APK minificado que as pessoas instalam. Testes mais longos rodam toda noite. As versões são geradas e assinadas pelo GitHub Actions, com uma prova de origem que qualquer pessoa pode conferir.
 
-Em inglês: [arquitetura](docs/architecture.md) · [testes](docs/testing.md) · [lançamento](docs/releasing.md)
+Em inglês: [arquitetura](docs/architecture.md) · [decisões](docs/decisions.md) · [testes](docs/testing.md) · [lançamento](docs/releasing.md)
 
 ## Ajuda e sugestões
 

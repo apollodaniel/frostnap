@@ -37,7 +37,7 @@ Frostnap is a free Android app that brings two jobs into one place: freezing app
 | Import from Hail and EnforceDoze | Planned for 0.2 |
 | Root and Dhizuku | Planned for 1.0 |
 
-Each item has an issue in the [milestones](https://github.com/apollodaniel/frostnap/milestones).
+The [roadmap](docs/roadmap.md) has the details of each one.
 
 ## How it compares
 
@@ -60,7 +60,7 @@ Frostnap has no internet permission, so it cannot send anything anywhere. It has
 
 Every change is tested on 18 emulators, from Android 12 to 17, on phone, tablet and foldable, with the same minified APK people install. Longer tests run every night. Releases are built and signed by GitHub Actions, with a proof of origin anyone can check.
 
-[Architecture](docs/architecture.md) · [Testing](docs/testing.md) · [Releasing](docs/releasing.md)
+[Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Testing](docs/testing.md) · [Releasing](docs/releasing.md)
 
 ## Help and feedback
 
