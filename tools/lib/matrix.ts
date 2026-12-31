@@ -58,11 +58,13 @@ export function devicesOf(group: Group): DeviceJob[] {
   return group === 'nightly' ? nightly : full;
 }
 
-/** The devices of any group with this suite and this name. An empty value, or "all", means any. */
+/** The devices of any group with this suite and one of these names. An empty value, or "all", means any. */
 export function selectDevices(suite: string, device: string): DeviceJob[] {
   const any = (value: string) => value === '' || value === 'all';
   const every = [...full, ...nightly];
-  const found = every.filter((j) => (any(suite) || j.suite === suite) && (any(device) || j.device === device));
-  if (!found.length) throw new Error(`There is no "${suite}" on "${device}". These exist:\n${every.map((j) => `  ${j.suite} ${j.device}`).join('\n')}`);
+  const found = every.filter((j) => (any(suite) || j.suite === suite) && (any(device) || device.split(',').includes(j.device)));
+  // Without a job for each name, a typing mistake would pass as a test that ran.
+  const missing = any(device) ? [] : device.split(',').filter((name) => !found.some((j) => j.device === name));
+  if (!found.length || missing.length) throw new Error(`There is no "${suite}" on "${missing.join(',') || device}". These exist:\n${every.map((j) => `  ${j.suite} ${j.device}`).join('\n')}`);
   return found;
 }

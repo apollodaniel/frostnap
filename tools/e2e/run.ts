@@ -2,7 +2,7 @@
 //
 //   bun tools/e2e/run.ts --suite access --device api-36 --app app.apk --tests e2e.apk \
 //     --shizuku shizuku.apk --target io.github.apollodaniel.frostnap.preview --out out \
-//     [--baseline old.apk] [--others hail.apk,enforcedoze.apk]
+//     [--baseline old.apk] [--others hail.apk,enforcedoze.apk] [--only freeze.FreezeTest,ui.LookTest#name]
 //
 // A test that fails runs once more. If it passes then, it is reported as unstable, never hidden.
 // The result goes to <out>/result-<suite>-<device>.json, and the evidence to <out>/evidence.
@@ -12,11 +12,11 @@ import { parseArgs } from 'node:util';
 import { Adb } from '../lib/adb';
 import { type DeviceResult, type Suite, SUITES } from '../lib/ci-report';
 import { parseInstrumentation, type TestCase } from '../lib/instrument';
-import { PACKAGE, STEPS } from './suites';
+import { PACKAGE, STEPS, type Step } from './suites';
 
 const text = { type: 'string' } as const;
 const { values: opt } = parseArgs({
-  options: { suite: text, device: text, app: text, tests: text, shizuku: text, target: text, out: text, baseline: text, others: text, serial: text },
+  options: { suite: text, device: text, app: text, tests: text, shizuku: text, target: text, out: text, baseline: text, others: text, serial: text, only: text },
 });
 function need(name: keyof typeof opt): string {
   const value = opt[name];
@@ -41,6 +41,8 @@ const files = {
   baseline: opt.baseline ? existing(opt.baseline) : null,
   others: (opt.others ?? '').split(',').filter(Boolean).map(existing),
 };
+/** With --only, these tests take the place of the steps of the suite. */
+const steps: Step[] = opt.only ? [{ do: 'test', tests: opt.only.split(',') }] : STEPS[suite];
 const out = resolve(need('out'));
 const evidence = join(out, 'evidence');
 mkdirSync(evidence, { recursive: true });
@@ -149,9 +151,11 @@ try {
   await adb.run(['push', files.shizuku, '/data/local/tmp/shizuku.apk'], 120_000);
   if (suite !== 'upgrade') await install(files.app);
 
-  for (const step of STEPS[suite]) {
+  for (const step of steps) {
     if (step.do === 'test') await runTests(step.tests);
     else if (step.do === 'mustFail') {
+      // A device that ran tests before may still have it.
+      await adb.try(['shell', 'pkill -9 -f shizuku_server; pm uninstall moe.shizuku.privileged.api']);
       const tests = await instrument([step.test], ['-e', 'canary', 'true']);
       const name = `Canary#${step.test.split('#')[1]}`;
       if (tests.length && tests.every((t) => t.status === 'failed')) {

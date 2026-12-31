@@ -15,7 +15,7 @@ on:
         options: [all, access, lifecycle, ui, upgrade, coexist, stress, touches, freeze]
         default: all
       device:
-        description: Device, for example api-34 or tablet. Empty for all.
+        description: Devices, for example api-34 or api-31,tablet. Empty for all.
         type: string
         default: ""
 
