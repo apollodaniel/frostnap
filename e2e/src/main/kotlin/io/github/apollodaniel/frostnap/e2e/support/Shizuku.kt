@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.e2e.support
 
+import android.os.SystemClock
 import androidx.test.uiautomator.By
 
 /** Installs, starts and stops the real Shizuku, and answers its window. */
@@ -30,6 +31,8 @@ object Shizuku {
         if (isRunning()) return
         Device.run(starter())
         Device.waitUntil("the Shizuku server to start") { isRunning() }
+        // It now starts every app that uses it. Android never finishes opening an app that is stopped in that instant.
+        SystemClock.sleep(3_000)
     }
 
     fun stop() {

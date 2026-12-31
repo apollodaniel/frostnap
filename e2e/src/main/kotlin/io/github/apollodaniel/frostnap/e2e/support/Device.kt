@@ -4,6 +4,9 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /** The device and its shell. Commands run as the ADB user, the same access Shizuku has. */
 object Device {
@@ -13,9 +16,16 @@ object Device {
     /** The package under test. The runner says which: preview, release or debug. */
     val target: String = InstrumentationRegistry.getArguments().getString("target") ?: "io.github.apollodaniel.frostnap.preview"
 
-    /** Runs one command, without a shell: no pipes, quotes or variables. */
-    fun run(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
-        .use { it.readBytes().decodeToString() }
+    /** Runs one command, without a shell: no pipes, quotes or variables. One that never ends fails by name. */
+    fun run(command: String): String {
+        val output = ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
+        val text = CompletableFuture.supplyAsync { output.use { it.readBytes().decodeToString() } }
+        return try {
+            text.get(COMMAND_LIMIT_S, TimeUnit.SECONDS)
+        } catch (e: TimeoutException) {
+            throw AssertionError("The command did not end in $COMMAND_LIMIT_S s: $command", e)
+        }
+    }
 
     fun processes(): List<Process> = run("ps -A -o USER,PID,NAME").lines().drop(1).mapNotNull { line ->
         line.trim().split(Regex("\\s+")).takeIf { it.size == 3 }?.let { (user, pid, name) -> Process(user, pid, name) }
@@ -36,6 +46,8 @@ object Device {
     fun waitUntil(what: String, timeoutMs: Long = 20_000, check: () -> Boolean) {
         waitFor(what, timeoutMs) { if (check()) true else null }
     }
+
+    private const val COMMAND_LIMIT_S = 60L
 
     data class Process(val user: String, val pid: String, val name: String)
 }

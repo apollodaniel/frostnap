@@ -15,16 +15,20 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * Every screen, in each language, theme and text size. Arabic is not translated:
- * it is here because it turns the layout around, from right to left.
+ * Every screen, in each language, theme and text size. The mirrored case uses the developer option
+ * that turns the layout around, as in languages written from right to left.
  */
 @RunWith(Parameterized::class)
-class LookTest(private val language: String, private val night: Boolean, private val fontScale: String) : E2eTest() {
+class LookTest(private val language: String, private val night: Boolean, private val fontScale: String, private val mirrored: Boolean) :
+    E2eTest() {
     @Before
     fun prepare() {
         Device.run("cmd uimode night ${if (night) "yes" else "no"}")
         Device.run("settings put system font_scale $fontScale")
-        Device.run("cmd locale set-app-locales ${Device.target} --user 0 --locales $language")
+        mirror(mirrored)
+        // Android works out the direction when the language changes, so it changes twice.
+        setLanguage("de")
+        setLanguage(language)
         Frostnap.openConnected()
     }
 
@@ -32,13 +36,14 @@ class LookTest(private val language: String, private val night: Boolean, private
     fun restore() {
         Device.run("cmd uimode night no")
         Device.run("settings put system font_scale 1.0")
-        Device.run("cmd locale set-app-locales ${Device.target} --user 0 --locales en")
+        mirror(false)
+        setLanguage("en")
     }
 
     @Test
     fun everyScreen_isReadableAndAccessible() {
         checkScreen("home", "openAbout")
-        assertEquals("The layout follows the language", language == RIGHT_TO_LEFT, actionsAreOnTheLeft())
+        assertEquals("The layout is mirrored", mirrored, actionsAreOnTheLeft())
 
         Frostnap.tap("openSettings")
         checkScreen("settings", "dynamicColor")
@@ -53,7 +58,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.find(if (name == "home") "status_ready" else "back")
         Device.ui.waitForIdle()
         val theme = if (night) "dark" else "light"
-        val file = File(Output.screens, "${name}_${language}_${theme}_$fontScale.png")
+        val file = File(Output.screens, "${name}_${language}_${theme}_$fontScale${if (mirrored) "_mirrored" else ""}.png")
         assertTrue("No picture of $name", Device.ui.takeScreenshot(file))
         val top = Accessibility.problems()
 
@@ -66,20 +71,26 @@ class LookTest(private val language: String, private val night: Boolean, private
         assertEquals("Accessibility problems in $name", emptyList<String>(), (top + bottom).distinct())
     }
 
+    private fun setLanguage(tag: String) {
+        Device.run("cmd locale set-app-locales ${Device.target} --user 0 --locales $tag")
+    }
+
+    private fun mirror(on: Boolean) {
+        Device.run("setprop debug.force_rtl $on")
+    }
+
     private fun actionsAreOnTheLeft(): Boolean = Frostnap.find("openAbout").visibleCenter.x < Device.ui.displayWidth / 2
 
     companion object {
-        private const val RIGHT_TO_LEFT = "ar-EG"
-
         @JvmStatic
-        @Parameterized.Parameters(name = "{0} night={1} font={2}")
+        @Parameterized.Parameters(name = "{0} night={1} font={2} mirrored={3}")
         fun cases(): List<Array<Any>> = buildList {
             for (language in listOf("en", "pt-BR")) {
                 for (night in listOf(false, true)) {
-                    for (font in listOf("1.0", "2.0")) add(arrayOf(language, night, font))
+                    for (font in listOf("1.0", "2.0")) add(arrayOf(language, night, font, false))
                 }
             }
-            add(arrayOf(RIGHT_TO_LEFT, false, "1.0"))
+            add(arrayOf("en", false, "1.0", true))
         }
     }
 }
