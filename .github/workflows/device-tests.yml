@@ -1,0 +1,132 @@
+# Runs the end-to-end tests on emulators. Other workflows call it with an APK and a list of devices.
+name: Device tests
+
+on:
+  workflow_call:
+    inputs:
+      matrix:
+        description: The devices, as written by tools/ci/matrix.ts.
+        type: string
+        required: true
+      app:
+        description: The artifact with the APK under test.
+        type: string
+        required: true
+      target:
+        description: The package name of that APK.
+        type: string
+        required: true
+      baseline:
+        description: The artifact with an older APK, for the update test. Empty when there is none.
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  test:
+    name: ${{ matrix.suite }}, ${{ matrix.device }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    continue-on-error: ${{ matrix.optional }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.matrix) }}
+    env:
+      SUITE: ${{ matrix.suite }}
+      DEVICE: ${{ matrix.device }}
+      SHIZUKU: ${{ matrix.shizuku }}
+      TARGET: ${{ inputs.target }}
+      APP: ${{ inputs.app }}
+      BASELINE: ${{ inputs.baseline }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+
+      # skip-decompress: an APK is a zip file, and it has to stay closed.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.app }}
+          path: apks
+          skip-decompress: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-tests.apk
+          path: apks
+          skip-decompress: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: matrix.suite == 'upgrade' && inputs.baseline != ''
+        with:
+          name: ${{ inputs.baseline }}
+          path: apks
+          skip-decompress: true
+
+      - name: Get Shizuku and the other apps
+        run: |
+          bun tools/ci/fetch.ts "$SHIZUKU" apks/shizuku.apk
+          options=""
+          if [ "$SUITE" = coexist ]; then
+            bun tools/ci/fetch.ts hail-1.11.0 apks/hail.apk
+            bun tools/ci/fetch.ts enforcedoze-1.10.10 apks/enforcedoze.apk
+            options="--others apks/hail.apk,apks/enforcedoze.apk"
+          fi
+          if [ "$SUITE" = upgrade ] && [ -n "$BASELINE" ]; then
+            options="--baseline apks/$BASELINE"
+          fi
+          echo "OPTIONS=$options" >> "$GITHUB_ENV"
+          ls -l apks
+
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the tests
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          system-image-api-level: ${{ matrix.image }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          cores: 3
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bun tools/e2e/run.ts --suite $SUITE --device $DEVICE --app apks/$APP --tests apks/e2e-tests.apk --shizuku apks/shizuku.apk --target $TARGET --out out $OPTIONS
+
+      - name: Keep the result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: out/result-${{ matrix.suite }}-${{ matrix.device }}.json
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Keep the pictures of the screens
+        if: always() && matrix.suite == 'ui'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screens-${{ matrix.device }}
+          path: out/screens
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Keep the evidence of what failed
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evidence-${{ matrix.suite }}-${{ matrix.device }}
+          path: |
+            out/evidence
+            out/failures
+          if-no-files-found: ignore
+          retention-days: 14

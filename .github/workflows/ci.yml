@@ -1,0 +1,172 @@
+# Every pull request, and every change that reaches main. The only required check is "gate".
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/gradle
+      - run: bun install --frozen-lockfile
+      - name: No secrets in the files
+        run: bun run secrets:check
+      - name: Commit messages
+        if: github.event_name == 'pull_request'
+        run: bun run commits:check --range "$BASE..$HEAD"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+      - name: Scripts
+        run: |
+          bun run typecheck
+          bun test
+      - name: Workflows
+        run: |
+          bun tools/ci/fetch.ts actionlint-1.7.12 "$RUNNER_TEMP/actionlint.tar.gz"
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+      - name: Format and Android lint
+        run: ./gradlew ktlintCheck :app:lintRelease --continue
+      - name: Keep the lint report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lint
+          path: app/build/reports/lint-results-release.html
+          if-no-files-found: ignore
+          retention-days: 7
+
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/gradle
+      - run: ./gradlew :core:check :app:testDebugUnitTest --continue
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-tests
+          path: |
+            core/build/reports
+            app/build/reports/tests
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The minified APK, the same people get, with a public test key and a name of its own.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      apk: ${{ steps.name.outputs.apk }}
+      baseline: ${{ steps.baseline.outputs.found == 'true' && 'baseline.apk' || '' }}
+      matrix: ${{ steps.devices.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/gradle
+      - id: devices
+        run: bun tools/ci/matrix.ts pull-request
+      - id: name
+        run: |
+          short="${SHA:0:7}"
+          case "$EVENT" in
+            pull_request) apk="frostnap-pr-$PR-$short.apk"; suffix="-pr.$PR.$short" ;;
+            push) apk="frostnap-main.apk"; suffix="-main.$short" ;;
+            *) apk="frostnap-manual.apk"; suffix="-manual.$short" ;;
+          esac
+          {
+            echo "apk=$apk"
+            echo "suffix=$suffix"
+          } >> "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: ./gradlew :app:assemblePreview :e2e:assemblePreview "-Pfrostnap.previewSuffix=$SUFFIX"
+        env:
+          SUFFIX: ${{ steps.name.outputs.suffix }}
+      - run: |
+          cp app/build/outputs/apk/preview/app-preview.apk "$APK"
+          cp e2e/build/outputs/apk/preview/e2e-preview.apk e2e-tests.apk
+          sha256sum ./*.apk
+        env:
+          APK: ${{ steps.name.outputs.apk }}
+      - id: baseline
+        run: bun tools/ci/baseline.ts baseline.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.name.outputs.apk }}
+          archive: false
+          if-no-files-found: error
+          retention-days: ${{ github.event_name == 'push' && 90 || 30 }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: e2e-tests.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.baseline.outputs.found == 'true'
+        with:
+          path: baseline.apk
+          archive: false
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: result-build.json
+          archive: false
+          retention-days: 30
+
+  devices:
+    needs: build
+    permissions:
+      contents: read
+    uses: ./.github/workflows/device-tests.yml
+    with:
+      matrix: ${{ needs.build.outputs.matrix }}
+      app: ${{ needs.build.outputs.apk }}
+      target: io.github.apollodaniel.frostnap.preview
+      baseline: ${{ needs.build.outputs.baseline }}
+
+  gate:
+    if: always()
+    needs: [static, unit, build, devices]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Everything passed
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null
+        env:
+          RESULTS: ${{ toJSON(needs) }}
