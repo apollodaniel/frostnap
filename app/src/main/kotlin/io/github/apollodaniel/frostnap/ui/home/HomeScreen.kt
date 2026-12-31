@@ -19,10 +19,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -135,7 +135,7 @@ private fun ReadyLine(state: AccessState.Ready) {
 @Composable
 private fun Filters(query: String, onQuery: (String) -> Unit, withSystem: Boolean, onWithSystem: (Boolean) -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp)) {
-        OutlinedTextField(
+        TextField(
             value = query,
             onValueChange = onQuery,
             label = { Text(stringResource(R.string.search_apps)) },
