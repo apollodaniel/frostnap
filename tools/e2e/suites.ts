@@ -16,6 +16,9 @@ export type Step =
 
 export const PACKAGE = 'io.github.apollodaniel.frostnap.e2e';
 
+/** Freezes many times, restarts the device, and goes on from there. */
+const FREEZE_ROUND: Step[] = [{ do: 'test', tests: ['freeze.FreezeProbeTest#cycles'] }, { do: 'reboot' }];
+
 const RESTART = 'lifecycle.RestartTest';
 
 export const STEPS: Record<Suite, Step[]> = {
@@ -38,6 +41,11 @@ export const STEPS: Record<Suite, Step[]> = {
   ],
   stress: [{ do: 'test', tests: ['stress.EnduranceTest'] }],
   touches: [{ do: 'test', tests: ['stress.RandomTouchesTest'] }],
+  freeze: [
+    { do: 'test', tests: ['freeze.FreezeProbeTest#modes', 'freeze.FreezeProbeTest#exemption'] },
+    ...Array.from({ length: 5 }, () => FREEZE_ROUND).flat(),
+    { do: 'test', tests: ['freeze.FreezeProbeTest#afterRestart'] },
+  ],
   upgrade: [
     { do: 'installBaseline' },
     { do: 'test', tests: [`${RESTART}#before_choosesAndConnects`] },

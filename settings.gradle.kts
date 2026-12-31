@@ -23,5 +23,5 @@ dependencyResolutionManagement {
 rootProject.name = "frostnap"
 
 // :core has the rules, in plain Kotlin. :app is the Android app.
-// :e2e drives the finished APK from the outside, like a person would.
-include(":core", ":app", ":e2e")
+// :e2e drives the finished APK from the outside, like a person would. :sleeper is the app it freezes.
+include(":core", ":app", ":e2e", ":sleeper")
