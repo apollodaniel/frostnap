@@ -21,7 +21,7 @@ Frostnap is a free Android app that brings two jobs into one place: freezing app
 
 | Feature | Status |
 |---|---|
-| Connection to Shizuku, with a check that shows what is missing | In progress |
+| Connection to Shizuku, with a check that shows what is missing | Done |
 | Freeze and unfreeze one app | Planned for 0.1 |
 | Profiles: freeze many apps at once, each profile with its own mode | Planned for 0.1 |
 | Screen off: freeze, then enter deep Doze | Planned for 0.1 |
@@ -49,6 +49,12 @@ If you need something now, both are good projects. [docs/origin.md](docs/origin.
 ## Privacy
 
 Frostnap has no internet permission, so it cannot send anything anywhere. It has no ads, no trackers and no accounts. Your profiles stay on the phone.
+
+## How it is built and tested
+
+Every change is tested on 18 emulators, from Android 12 to 17, on phone, tablet and foldable, with the same minified APK people install. Longer tests run every night. Releases are built and signed by GitHub Actions, with a proof of origin anyone can check.
+
+[Architecture](docs/architecture.md) · [Testing](docs/testing.md) · [Releasing](docs/releasing.md)
 
 ## Help and feedback
 

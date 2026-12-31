@@ -25,7 +25,10 @@ git clone https://github.com/apollodaniel/frostnap.git
 cd frostnap
 bun install
 bun run hooks:install
+./gradlew :app:assembleDebug
 ```
+
+[docs/architecture.md](docs/architecture.md) explains the code, and [docs/testing.md](docs/testing.md) how to test it.
 
 ## Rules of this repository
 
