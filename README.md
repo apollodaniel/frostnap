@@ -17,6 +17,12 @@ Frostnap is a free Android app that brings two jobs into one place: freezing app
 > [!IMPORTANT]
 > Frostnap is in early development and has no release yet. The table below says what works today.
 
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_home.png" width="220" alt="Home screen: everything is ready">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_settings.png" width="220" alt="Settings in the dark theme">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_about.png" width="220" alt="About screen">
+</p>
+
 ## Features
 
 | Feature | Status |
