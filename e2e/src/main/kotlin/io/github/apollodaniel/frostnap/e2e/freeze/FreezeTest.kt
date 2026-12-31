@@ -18,10 +18,13 @@ import org.junit.Test
 /** What a person does with one app, checked against what Android says about it. */
 class FreezeTest : E2eTest() {
     private val app = Sleeper(1)
+    private val admin = Sleeper(3)
 
     @Before
     fun freshStart() {
         app.reset()
+        // The list is read again after an installation, so nothing is installed once the app is open.
+        admin.reset()
         Frostnap.clearData()
         Frostnap.openConnected()
         Frostnap.search(app.label)
@@ -127,8 +130,6 @@ class FreezeTest : E2eTest() {
     /** The list was made before the app became protected, so only the service can refuse. */
     @Test
     fun service_refusesAProtectedApp() {
-        val admin = Sleeper(3)
-        admin.reset()
         Frostnap.search(admin.label)
         Frostnap.waitForFree(admin)
         admin.becomeAdmin()
