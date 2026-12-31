@@ -1,0 +1,57 @@
+# Decisions
+
+Why Frostnap works the way it does. [architecture.md](architecture.md) shows where each part lives, and [roadmap.md](roadmap.md) what is still to come.
+
+## Access
+
+**Shizuku comes first.** It gives the access of ADB on a phone without root, which is what most people have. Root and Dhizuku come later, behind the same interface.
+
+**Privileged work runs in a user service.** Shizuku can also start loose commands with `newProcess`, but plans to remove it. A service has typed calls, and each call returns an answer that the app checks.
+
+**One privileged call at a time.** They wait in one queue. Freezing and Doze depend on order, and two threads could undo each other's work.
+
+**System calls before shell text.** When there is no equivalent call, a package name is checked in `:core` before it goes into a command.
+
+## Freezing
+
+**Suspend is the default mode.** The app keeps its place and its data, and only turns grey. Disabling makes it disappear from the launcher, which surprises people. The mode belongs to the profile, so both can be in use.
+
+**Only what Frostnap froze is unfrozen.** One record says which app was frozen, how and when. Other tools suspend apps through the same shell user, so the state of the system alone does not say who did it.
+
+**An app leaves a profile unfrozen.** Hail has a report of apps that could not be suspended again after they were taken off its list ([Hail#412](https://github.com/aistra0528/Hail/issues/412)).
+
+**Some apps can never be frozen:** Frostnap, Shizuku, the launcher, the keyboard, the phone app and essential system packages. Without them, the phone may have no way to undo it.
+
+**Hiding waits for root.** The shell user cannot hide apps.
+
+## Screen off and Doze
+
+**Freeze, then Doze.** Android holds background work during Doze, so freezing has to finish before it starts. This is the main reason to have both functions in one app.
+
+**A foreground service runs the sequence.** A scheduled job would wait for Doze to end.
+
+**The Doze state is read by whole words.** `IDLE_MAINTENANCE` contains `IDLE`, but the phone is awake in it.
+
+**Write first, change after.** Before Frostnap changes something in the system, the old value goes to disk. If the app is closed in the middle, it still knows what to give back.
+
+## Updates
+
+**The update window needs one tap.** The notification unfreezes the apps and opens the store. When the installations end, the window closes by itself.
+
+## Data and privacy
+
+**One JSON file and no database.** The app has few settings, and a file with a version number is easy to migrate, export and read.
+
+**No internet permission.** The app cannot send data anywhere, and anyone can check it in the manifest. For the same reason there are no trackers, and proprietary libraries are not accepted.
+
+**Android 12 is the oldest version.** It is the first with dynamic colors, and every supported version is tested on each change to the app.
+
+## Interface
+
+- The state comes first. When the app opens, it shows if everything works and, if not, the one step that is missing.
+- Colors come from the system and show state. They are not decoration.
+- Each screen has one main action, within reach of the thumb.
+- Texts say the effect before the technical name: "Restricts the app in the background", with the name of the permission in the details.
+- Freezing offers an undo. An action that cannot be undone asks first.
+- Screen readers, text at 200%, wide screens and right-to-left languages work on every screen.
+- No invented percentages, red alarms, ads, requests for a rating, or notifications to say that all is well.

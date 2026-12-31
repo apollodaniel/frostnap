@@ -12,7 +12,7 @@ Look for an open issue or discussion about the same thing first, and add what yo
 
 **Found a security problem?** Do not open an issue. See [SECURITY.md](SECURITY.md).
 
-What is planned lives in the [milestones](https://github.com/apollodaniel/frostnap/milestones).
+The [roadmap](docs/roadmap.md) says what is planned, and what is not.
 
 ## Your own version
 
@@ -28,11 +28,9 @@ bun run hooks:install
 ./gradlew :app:assembleDebug
 ```
 
-[docs/architecture.md](docs/architecture.md) explains the code, and [docs/testing.md](docs/testing.md) how to test it.
+[docs/architecture.md](docs/architecture.md) explains the code, [docs/decisions.md](docs/decisions.md) the choices behind it, and [docs/testing.md](docs/testing.md) how to test it.
 
 ## Rules of this repository
-
-They apply to the maintainer and to the tools that help with the code. The working plans (`REVISAO-*.md`, `AGENTS.md`) are in Portuguese.
 
 - Every change reaches `main` through a pull request with the `gate` check green.
 - Rules and decisions live in `:core`, in plain Kotlin, with unit tests. `:app` holds what touches Android.
