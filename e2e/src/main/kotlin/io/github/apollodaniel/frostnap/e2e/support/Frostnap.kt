@@ -46,6 +46,9 @@ object Frostnap {
 
     fun pid(): String? = Device.processNamed(Device.target)?.pid
 
+    /** After the privileged process dies. Longer than this means that the first try was lost. */
+    fun waitForRecovery() = waitForStatus(Status.READY, 8_000)
+
     fun waitForStatus(status: Status, timeoutMs: Long = 30_000) {
         try {
             Device.waitUntil("the status ${status.name}", timeoutMs) { Device.ui.hasObject(By.res(status.tag)) }

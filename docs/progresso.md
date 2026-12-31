@@ -14,6 +14,7 @@ A revisão em andamento é a `REVISAO-1.md`. O plano completo tem 3 revisões; o
 - 2026-12-31: no Android 17, o Shizuku 13.6.0 só entrega a conexão quando o processo do app inicia (RikkaApps/Shizuku, issue 1988). O app passou a pedi-la ao voltar para a tela (`ConnectionRequest`).
 - 2026-12-31: do Android 12 ao 14, uma permissão nova vai para o disco até 10 s depois. Teste que reinicia o aparelho espera 15 s antes.
 - 2026-12-31: sair no mesmo instante em que o Shizuku inicia o app trava o `am start -W` do Android. Os testes esperam 3 s depois de iniciar o servidor, e todo comando tem limite de 60 s.
+- 2026-12-31: a biblioteca do Shizuku apaga todos os ouvintes logo depois de avisar que o serviço caiu. Um pedido de conexão feito dentro do aviso se perde, e o app esperava 15 s à toa. O app agora reage no próximo turno da thread principal, e os testes exigem a volta em até 8 s. Achado pelo teste de resistência (100 quedas seguidas).
 - 2026-12-31: o CodeQL só lê Kotlin até a versão 2.4.30, e o projeto usa a 2.5.0. Ele analisa só os workflows e os scripts; a issue 19 acompanha.
 
 ## Etapa 1: não iniciada

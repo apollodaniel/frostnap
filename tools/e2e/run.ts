@@ -62,10 +62,13 @@ async function prepare() {
 const packages = async () => (await adb.shell('pm list packages -3')).split(/\r?\n/).map((l) => l.replace('package:', '')).filter((p) => /^[\w.]+$/.test(p));
 const install = (path: string) => adb.run(['install', '-r', '-t', path], 180_000);
 
+/** Longer than all the tests of a suite at their own limits, so that a slow test does not cut the next one. */
+const INSTRUMENT_LIMIT_MS = (suite === 'stress' ? 62 : 25) * 60_000;
+
 async function instrument(tests: string[], extra: string[] = []): Promise<TestCase[]> {
   const classes = tests.map((t) => `${PACKAGE}.${t}`).join(',');
   const args = ['-e', 'class', classes, '-e', 'target', target, ...extra].map((a) => `'${a.replaceAll("'", '')}'`).join(' ');
-  const { out: raw } = await adb.try(['shell', `am instrument -r -w ${args} ${PACKAGE}/androidx.test.runner.AndroidJUnitRunner`], 1_500_000);
+  const { out: raw } = await adb.try(['shell', `am instrument -r -w ${args} ${PACKAGE}/androidx.test.runner.AndroidJUnitRunner`], INSTRUMENT_LIMIT_MS);
   const result = parseInstrumentation(raw);
   if (result.crash) {
     log(`The test process stopped: ${result.crash}`);

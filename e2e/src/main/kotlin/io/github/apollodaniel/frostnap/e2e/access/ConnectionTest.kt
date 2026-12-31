@@ -41,7 +41,7 @@ class ConnectionTest : E2eTest() {
         Device.run("kill -9 ${before.pid}")
         val after = Device.waitFor("a new privileged process") { Device.processNamed(service)?.takeIf { it.pid != before.pid } }
         assertNotEquals(before.pid, after.pid)
-        Frostnap.waitForStatus(Status.READY)
+        Frostnap.waitForRecovery()
     }
 
     /** In the background Android frees memory, and with it any reference the app forgot to hold. */

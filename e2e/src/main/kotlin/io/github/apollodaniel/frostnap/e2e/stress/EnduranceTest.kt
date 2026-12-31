@@ -12,7 +12,7 @@ import org.junit.Test
 
 /** The same things many times over. Too long for a pull request, so it runs every night. */
 class EnduranceTest : E2eTest() {
-    override val limitMinutes get() = 20L
+    override val limitMinutes get() = 15L
 
     private val service = "${Device.target}:privileged"
 
@@ -29,7 +29,7 @@ class EnduranceTest : E2eTest() {
                     now.pid != before.pid
             }
         }
-        Frostnap.waitForStatus(Status.READY)
+        Frostnap.waitForRecovery()
     }
 
     @Test
@@ -63,7 +63,7 @@ class EnduranceTest : E2eTest() {
     @Test
     fun randomTouches_doNotStopTheApp() {
         for (seed in 1..5) {
-            val output = Device.run("monkey -p ${Device.target} -s $seed --pct-syskeys 0 --throttle 20 4000", limitSeconds = 600)
+            val output = Device.run("monkey -p ${Device.target} -s $seed --pct-syskeys 0 --throttle 20 4000", limitSeconds = 170)
             assertFalse("Seed $seed: ${output.takeLast(2_000)}", "CRASH" in output || "NOT RESPONDING" in output)
         }
         Frostnap.clearData()
