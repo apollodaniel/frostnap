@@ -1,0 +1,26 @@
+{
+  "shizuku-13.6.0": {
+    "url": "https://github.com/RikkaApps/Shizuku/releases/download/v13.6.0/shizuku-v13.6.0.r1086.2650830c-release.apk",
+    "sha256": "6e273ab0e991c4e79bc8b1bbb9b9dd739ccac1a8712a541a214078886b7b790f"
+  },
+  "shizuku-13.5.4": {
+    "url": "https://github.com/RikkaApps/Shizuku/releases/download/v13.5.4/shizuku-v13.5.4.r1049.0e53409-release.apk",
+    "sha256": "a05832ce3716afb1fcccf46f348006d2a296ca777e1ff3d223797dc74d06b31f"
+  },
+  "shizuku-thedjchi-13.7.0": {
+    "url": "https://github.com/thedjchi/Shizuku/releases/download/v13.7.0-thedjchi/shizuku-v13.7.0-thedjchi.apk",
+    "sha256": "6ea6dee65d5ddc626b6b75b2c2f67f8cc547fa47d7b437e6892639c37eaffe43"
+  },
+  "hail-1.11.0": {
+    "url": "https://github.com/aistra0528/Hail/releases/download/v1.11.0/Hail-v1.11.0.apk",
+    "sha256": "3be0c4a210b0472198ea3b675fcbd5720fa16288dcff119557644ea947003236"
+  },
+  "enforcedoze-1.10.10": {
+    "url": "https://github.com/Akylas/EnforceDoze/releases/download/v1.10.10%2F94/app-release.apk",
+    "sha256": "a2fa51b9bf57f5bbf884d15d0c08a0e6751a5e4811906183beb55d1386e29a13"
+  },
+  "actionlint-1.7.12": {
+    "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz",
+    "sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+  }
+}

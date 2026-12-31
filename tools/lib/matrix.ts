@@ -1,0 +1,56 @@
+// Which suites run on which devices. The workflows ask for a group by name.
+import type { Suite } from './ci-report';
+
+export interface DeviceJob {
+  suite: Suite;
+  /** The name in reports, for example "api-31" or "tablet". */
+  device: string;
+  /** The Android platform, as the SDK names it. */
+  api: string;
+  /** The version of the system image, when it is not the same as the platform. */
+  image: string;
+  /** The kind of system image. */
+  target: string;
+  /** The hardware profile of the emulator. */
+  profile: string;
+  /** The Shizuku to install: a name in tools/ci/downloads.json. */
+  shizuku: string;
+  /** A failure is shown but does not fail the run. Only for previews of Android. */
+  optional: boolean;
+}
+
+export const GROUPS = ['pull-request', 'nightly', 'release'] as const;
+export type Group = (typeof GROUPS)[number];
+
+const VERSIONS = ['31', '32', '33', '34', '35', '36', '37'];
+/** From Android 17 on, the SDK gives images a minor version too. */
+const sdkName = (version: string) => (version === '37' ? '37.0' : version);
+
+function job(suite: Suite, device: string, api: string, extra: Partial<DeviceJob> = {}): DeviceJob {
+  return { suite, device, api, image: api, target: 'google_apis', profile: 'pixel_6', shizuku: 'shizuku-13.6.0', optional: false, ...extra };
+}
+
+const everyVersion = VERSIONS.flatMap((v) => (['access', 'lifecycle'] as const).map((suite) => job(suite, `api-${v}`, sdkName(v))));
+const screens = [
+  job('ui', 'phone', '36', { profile: 'pixel_7' }),
+  job('ui', 'tablet', '36', { profile: 'pixel_tablet' }),
+  job('ui', 'foldable', '36', { profile: 'pixel_fold' }),
+];
+const full = [...everyVersion, ...screens, job('upgrade', 'api-36', '36')];
+
+const nightly: DeviceJob[] = [
+  ...['31', '34', '36', '37'].map((v) => job('stress', `api-${v}`, sdkName(v))),
+  // The images with the Play Store are locked down like a real phone.
+  ...['35', '36'].flatMap((v) => (['access', 'lifecycle'] as const).map((suite) => job(suite, `api-${v}-play`, v, { target: 'google_apis_playstore' }))),
+  // New phones use memory pages of 16 KB.
+  ...['35', '36', '37'].map((v) => job('access', `api-${v}-16k`, sdkName(v), { target: 'google_apis_ps16k' })),
+  ...(['access', 'lifecycle'] as const).map((suite) => job(suite, 'api-37.2', '37.2')),
+  job('access', 'api-38-beta', '37.2', { image: '38.0-beta2', target: 'google_apis_ps16k', optional: true }),
+  job('access', 'shizuku-13.5.4', '36', { shizuku: 'shizuku-13.5.4' }),
+  job('access', 'shizuku-thedjchi', '36', { shizuku: 'shizuku-thedjchi-13.7.0' }),
+  job('coexist', 'api-36', '36'),
+];
+
+export function devicesOf(group: Group): DeviceJob[] {
+  return group === 'nightly' ? nightly : full;
+}

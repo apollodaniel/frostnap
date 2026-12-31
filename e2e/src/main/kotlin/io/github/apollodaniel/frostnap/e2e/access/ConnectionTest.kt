@@ -1,0 +1,67 @@
+package io.github.apollodaniel.frostnap.e2e.access
+
+import androidx.test.platform.app.InstrumentationRegistry
+import io.github.apollodaniel.frostnap.e2e.support.Device
+import io.github.apollodaniel.frostnap.e2e.support.E2eTest
+import io.github.apollodaniel.frostnap.e2e.support.Frostnap
+import io.github.apollodaniel.frostnap.e2e.support.Shizuku
+import io.github.apollodaniel.frostnap.e2e.support.Status
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * The connection has to work and to come back by itself.
+ *
+ * The runner also starts [readyWithAdbAccess] with Shizuku out of reach, and there it must fail.
+ * A test that passes without Shizuku would prove nothing.
+ */
+class ConnectionTest : E2eTest() {
+    private val service = "${Device.target}:privileged"
+
+    @Before
+    fun connected() {
+        if (!canary) Frostnap.openConnected()
+    }
+
+    @Test
+    fun readyWithAdbAccess() {
+        if (canary) Frostnap.reopen()
+        Frostnap.waitForStatus(Status.READY)
+        assertEquals("shell", Device.processNamed(service)?.user)
+    }
+
+    @Test
+    fun serviceKilled_connectsAgain() {
+        val before = Device.waitFor("the privileged process") { Device.processNamed(service) }
+        Device.run("kill -9 ${before.pid}")
+        val after = Device.waitFor("a new privileged process") { Device.processNamed(service)?.takeIf { it.pid != before.pid } }
+        assertNotEquals(before.pid, after.pid)
+        Frostnap.waitForStatus(Status.READY)
+    }
+
+    @Test
+    fun shizukuStoppedAndStarted_connectsAgainWithoutATap() {
+        Shizuku.stop()
+        Frostnap.waitForStatus(Status.NOT_RUNNING)
+        Shizuku.start()
+        Frostnap.waitForStatus(Status.READY)
+    }
+
+    @Test
+    fun appReopened_isReadyWithoutAsking() {
+        Frostnap.reopen()
+        Frostnap.waitForStatus(Status.READY)
+    }
+
+    @Test
+    fun appClosed_leavesNoPrivilegedProcess() {
+        Frostnap.forceStop()
+        Device.waitUntil("the privileged process to end") { Device.processNamed(service) == null }
+    }
+
+    private companion object {
+        val canary = InstrumentationRegistry.getArguments().getString("canary") == "true"
+    }
+}
