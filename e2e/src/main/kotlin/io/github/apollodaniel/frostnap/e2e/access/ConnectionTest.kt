@@ -42,6 +42,12 @@ class ConnectionTest : E2eTest() {
         val after = Device.waitFor("a new privileged process") { Device.processNamed(service)?.takeIf { it.pid != before.pid } }
         assertNotEquals(before.pid, after.pid)
         Frostnap.waitForRecovery()
+
+        // The app gives each try 15 s. That limit must end with the try, and not drop a connection that works.
+        val before15s = timeouts()
+        SystemClock.sleep(17_000)
+        assertEquals("The app dropped a connection that worked", before15s, timeouts())
+        Frostnap.waitForStatus(Status.READY)
     }
 
     /** In the background Android frees memory, and with it any reference the app forgot to hold. */
@@ -92,4 +98,6 @@ class ConnectionTest : E2eTest() {
     private companion object {
         val canary = InstrumentationRegistry.getArguments().getString("canary") == "true"
     }
+
+    private fun timeouts() = Device.run("logcat -d -s FrostnapAccess").lines().count { "did not answer" in it }
 }

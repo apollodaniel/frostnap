@@ -40,7 +40,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
      * its binder anymore, and minifying removes a field that is never read. [refresh] reads it.
      */
     private var service: IPrivilegedService? = null
-    private var pending: Job? = null
+    private val pending = PendingStep(scope)
 
     private val request = ConnectionRequest(context)
     private var asking: Job? = null
@@ -71,7 +71,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
     init {
         Shizuku.addBinderReceivedListenerSticky { restart() }
         Shizuku.addBinderDeadListener {
-            pending?.cancel()
+            pending.cancel()
             service = null
             link = ServiceLink.Idle
             publish()
@@ -121,18 +121,17 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
     private fun connect() {
         link = ServiceLink.Connecting
         publish()
-        pending?.cancel()
-        pending = scope.launch {
+        pending.replace {
             try {
                 Shizuku.bindUserService(serviceArgs, connection)
             } catch (e: IllegalStateException) {
                 Log.w(TAG, "Shizuku stopped before the connection", e)
                 onServiceLost()
-                return@launch
+                return@replace
             } catch (e: SecurityException) {
                 Log.w(TAG, "Shizuku refused the connection", e)
                 onServiceLost()
-                return@launch
+                return@replace
             }
             // Shizuku says nothing when the process cannot start.
             delay(CONNECT_TIMEOUT_MS)
@@ -148,7 +147,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
             runCatching { candidate?.uid() }.onFailure { Log.w(TAG, "The service did not answer", it) }.getOrNull()
         }
         if (uid == null) return onServiceLost()
-        pending?.cancel()
+        pending.cancel()
         reconnect.reset()
         service = candidate
         link = ServiceLink.Connected(uid)
@@ -161,12 +160,10 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         link = if (wait == null && canConnect()) ServiceLink.Failed else ServiceLink.Idle
         publish()
         if (wait == null) return
-        val previous = pending
-        pending = scope.launch {
+        pending.replace {
             delay(wait)
             if (canConnect() && link == ServiceLink.Idle) connect()
         }
-        previous?.cancel()
     }
 
     private fun canConnect(): Boolean = Shizuku.pingBinder() && isSupported() && permission() == Permission.GRANTED
