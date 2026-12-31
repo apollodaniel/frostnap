@@ -1,0 +1,21 @@
+Frostnap
+Copyright (C) 2026 Apollo Daniel
+
+Frostnap is free software, licensed under the GNU General Public License,
+version 3. See the LICENSE file for the full text.
+
+Frostnap builds on the ideas and, where docs/origin.md says so, on the code of
+these projects, all under the GNU General Public License, version 3:
+
+  Hail - https://github.com/aistra0528/Hail
+  Copyright (C) 2021-2026 Aistra
+  Copyright (C) 2022-2026 Hail contributors
+
+  EnforceDoze - https://github.com/Akylas/EnforceDoze
+  Copyright (C) farfromrefuge and the EnforceDoze contributors
+
+  ForceDoze, the origin of EnforceDoze - https://github.com/theblixguy/ForceDoze
+  Copyright (C) Suyash Srijan and the ForceDoze contributors
+
+Frostnap is an independent project. It is not affiliated with these projects
+and they do not endorse it.

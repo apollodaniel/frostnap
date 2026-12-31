@@ -1,0 +1,10 @@
+O Frostnap congela os apps que você não usa e força o sono profundo do Android, chamado Doze, quando a tela apaga. Um app só faz as duas coisas, então elas acontecem na ordem certa e uma não desfaz a outra.
+
+Funciona sem root, pelo Shizuku.
+
+* Sem permissão de internet, sem anúncios, sem rastreadores e sem conta
+* Cores do Material You, tema claro e escuro
+* Inglês e português do Brasil
+* Software livre, sob a GPL-3.0
+
+O Frostnap está no começo do desenvolvimento. A página do projeto diz o que já funciona.

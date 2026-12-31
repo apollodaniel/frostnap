@@ -1,0 +1,40 @@
+name: Device report
+description: Tell us how Frostnap runs on your phone, good or bad
+labels: ["type: device", "status: triage"]
+body:
+  - type: markdown
+    attributes:
+      value: The automatic tests run on emulators. Reports from real phones cover what they cannot.
+  - type: input
+    id: device
+    attributes:
+      label: Phone or tablet
+      placeholder: Samsung Galaxy S24
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Android version and system
+      placeholder: Android 16, One UI 8
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Frostnap and Shizuku versions
+      placeholder: Frostnap 0.1.0, Shizuku 13.6.0
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: How does it run?
+      options: ["Everything works", "Works with some steps", "Partly works", "Does not work"]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: What should others know?
+      description: Settings you had to change, what fails, how the battery behaves.

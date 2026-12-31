@@ -1,0 +1,15 @@
+# Groups the pull requests in the notes GitHub writes for each release.
+changelog:
+  exclude:
+    labels: ["skip changelog"]
+  categories:
+    - title: New
+      labels: ["type: feature"]
+    - title: Fixed
+      labels: ["type: bug"]
+    - title: Documentation and translations
+      labels: ["type: docs", "area: translations"]
+    - title: Dependencies
+      labels: ["dependencies"]
+    - title: Under the hood
+      labels: ["*"]

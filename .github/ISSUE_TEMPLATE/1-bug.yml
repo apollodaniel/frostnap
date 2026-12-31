@@ -1,0 +1,70 @@
+name: Bug report
+description: Something does not work as it should
+labels: ["type: bug", "status: triage"]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Portuguese. Please remove personal data from texts and images.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what you saw.
+      placeholder: |
+        1. I opened ...
+        2. I tapped ...
+        3. I expected ..., but ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Frostnap version
+      description: It is on the About screen.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: android
+    attributes:
+      label: Android version
+      options: ["12", "12L", "13", "14", "15", "16", "17", "Newer or preview"]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or tablet
+      placeholder: Google Pixel 8, One UI 8, LineageOS 23...
+    validations:
+      required: true
+  - type: input
+    id: shizuku
+    attributes:
+      label: Shizuku version
+      description: It is on the first screen of Shizuku. Say if it is a fork.
+      placeholder: 13.6.0
+    validations:
+      required: true
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often does it happen?
+      options: ["Always", "Sometimes", "It happened once"]
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Optional. The result of `adb logcat -d | grep -i frostnap` right after the problem helps a lot.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send
+      options:
+        - label: I looked for an open issue about the same problem
+          required: true
+        - label: Hail and EnforceDoze are not running at the same time
+          required: true

@@ -1,0 +1,10 @@
+Frostnap freezes the apps you do not use and forces Android's deep sleep, called Doze, when the screen turns off. One app does both, so they happen in the right order and neither undoes the other.
+
+It works without root, through Shizuku.
+
+* No internet permission, no ads, no trackers and no account
+* Material You colors, light and dark
+* English and Brazilian Portuguese
+* Free software, under the GPL-3.0
+
+Frostnap is in early development. The project page says what works today.

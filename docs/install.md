@@ -1,0 +1,47 @@
+# Install Frostnap
+
+Frostnap needs Android 12 or newer and [Shizuku](https://shizuku.rikka.app/). Root is not needed.
+
+> [!NOTE]
+> There is no release yet. Until then, the only APKs are the test ones attached to [pull requests](https://github.com/apollodaniel/frostnap/pulls).
+
+## 1. Install and start Shizuku
+
+1. Install Shizuku from its [releases page](https://github.com/RikkaApps/Shizuku/releases), F-Droid based stores or Google Play.
+2. Open it and follow **Start via Wireless debugging**. It needs Wi-Fi and the developer options.
+3. Shizuku must say that it is running.
+
+Without root, Android stops Shizuku when the phone restarts. Since Shizuku 13.6.0, on Android 13 or newer, it can start again by itself on a trusted Wi-Fi network. If you do not use that option, start it again after each restart.
+
+## 2. Install Frostnap
+
+1. Download the APK from the [releases page](https://github.com/apollodaniel/frostnap/releases).
+2. Open it and allow the installation if Android asks.
+3. Open Frostnap. The first screen says what is missing, one step at a time.
+4. Tap **Allow access** and confirm in the Shizuku window.
+
+## 3. Turn off Hail and EnforceDoze
+
+If you use one of them, unfreeze your apps there and turn off its automatic features before you use Frostnap. Two apps changing the same things undo each other's work.
+
+## Updates
+
+Install the new APK over the old one. Your settings stay. To get a notice of each version, use **Watch → Custom → Releases** on GitHub, or an app such as [Obtainium](https://github.com/ImranR98/Obtainium).
+
+## Uninstall
+
+Unfreeze everything in Frostnap **before** you uninstall it. An app that was frozen stays frozen without it.
+
+If you already uninstalled it, these commands bring an app back, from a computer with ADB:
+
+```bash
+adb shell pm unsuspend com.example.app
+```
+
+```bash
+adb shell pm enable com.example.app
+```
+
+## Phones that need more attention
+
+Some brands stop background apps on their own. If Frostnap stops working after a while, remove it from the battery restrictions of the phone. [Don't kill my app!](https://dontkillmyapp.com/) has the steps for each brand.

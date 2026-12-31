@@ -1,0 +1,65 @@
+<div align="center">
+
+# Frostnap
+
+**Freeze the apps you don't use. Put the phone to sleep when the screen turns off.**
+
+[![CI](https://github.com/apollodaniel/frostnap/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/apollodaniel/frostnap/actions/workflows/ci.yml)
+[![License: GPL-3.0](https://img.shields.io/github/license/apollodaniel/frostnap?color=blue)](LICENSE)
+[![Android 12+](https://img.shields.io/badge/Android-12%2B-3ddc84)](docs/install.md)
+
+[Português](README.pt-BR.md) · [Install](docs/install.md) · [FAQ](docs/faq.md) · [Report a problem](https://github.com/apollodaniel/frostnap/issues/new/choose)
+
+</div>
+
+Frostnap is a free Android app that brings two jobs into one place: freezing apps by profile, as [Hail](https://github.com/aistra0528/Hail) does, and forcing Doze, as [EnforceDoze](https://github.com/Akylas/EnforceDoze) does. Because one app does both, they happen in the right order and neither undoes the other. It works without root, through [Shizuku](https://shizuku.rikka.app/).
+
+> [!IMPORTANT]
+> Frostnap is in early development and has no release yet. The table below says what works today.
+
+## Features
+
+| Feature | Status |
+|---|---|
+| Connection to Shizuku, with a check that shows what is missing | In progress |
+| Freeze and unfreeze one app | Planned for 0.1 |
+| Profiles: freeze many apps at once, each profile with its own mode | Planned for 0.1 |
+| Screen off: freeze, then enter deep Doze | Planned for 0.1 |
+| Quick tile, home screen shortcuts, charger and battery triggers | Planned for 0.1 |
+| Daily update window: one tap unfreezes and opens the store, then everything freezes again | Planned for 0.1 |
+| Turn off radios and sensors during Doze, and restore exactly what was on | Planned for 0.2 |
+| Import from Hail and EnforceDoze | Planned for 0.2 |
+| Root and Dhizuku | Planned for 1.0 |
+
+Each item has an issue in the [milestones](https://github.com/apollodaniel/frostnap/milestones).
+
+## How it compares
+
+|  | Frostnap (goal) | Hail | EnforceDoze |
+|---|---|---|---|
+| Freeze apps | Yes, with a mode per profile | Yes, with one mode for the whole app | A list suspended during Doze |
+| Force Doze | Yes | No | Yes |
+| Update window for frozen apps | Yes | No | No |
+| Works without root | Yes, with Shizuku | Yes, with Shizuku or Dhizuku | Partly, with Shizuku or ADB |
+| Oldest Android | 12 | 6 | 6 |
+| Mature and in use today | Not yet | Yes | Yes |
+
+If you need something now, both are good projects. [docs/origin.md](docs/origin.md) says what Frostnap takes from each one.
+
+## Privacy
+
+Frostnap has no internet permission, so it cannot send anything anywhere. It has no ads, no trackers and no accounts. Your profiles stay on the phone.
+
+## Help and feedback
+
+- Questions and ideas: [Discussions](https://github.com/apollodaniel/frostnap/discussions)
+- Something is broken: [open an issue](https://github.com/apollodaniel/frostnap/issues/new/choose)
+- Security problems: [report in private](SECURITY.md)
+
+The project has one maintainer and does not take code from others for now. [CONTRIBUTING.md](CONTRIBUTING.md) says how to help.
+
+## License and credits
+
+Frostnap is licensed under the [GPL-3.0](LICENSE). It stands on the work of the people behind Hail, EnforceDoze, ForceDoze and Shizuku; the details are in [NOTICE](NOTICE).
+
+Created by [Apollo Daniel](https://github.com/apollodaniel).

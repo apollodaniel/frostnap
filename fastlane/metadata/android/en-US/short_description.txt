@@ -1,0 +1,1 @@
+Freeze apps by profile and put the phone to sleep when the screen turns off
