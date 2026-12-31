@@ -40,12 +40,40 @@ kotlin {
     }
 }
 
+val sleepers = configurations.dependencyScope("sleepers")
+val sleeperApks = configurations.resolvable("sleeperApks") { extendsFrom(sleepers.get()) }
+
+/** The apps to freeze travel inside the APK of the tests, so there is only one file to hand around. */
+abstract class PackSleepers : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val folders: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @get:Inject
+    abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun pack() {
+        files.sync {
+            from(folders) { include("*.apk") }
+            into(output.dir("sleepers"))
+        }
+    }
+}
+
+val packSleepers = tasks.register<PackSleepers>("packSleepers") { folders.from(sleeperApks) }
+
 // Only the variant that follows the preview APK is of use.
 androidComponents {
     beforeVariants { it.enable = it.buildType == "preview" }
+    onVariants { it.sources.assets?.addGeneratedSourceDirectory(packSleepers, PackSleepers::output) }
 }
 
 dependencies {
+    sleepers(project(path = ":sleeper", configuration = "sleeperApks"))
     implementation(libs.androidx.test.runner)
     implementation(libs.androidx.test.junit)
     implementation(libs.androidx.test.uiautomator)

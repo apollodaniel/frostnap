@@ -78,12 +78,32 @@ object Frostnap {
     /** Finds an element by its tag and scrolls down to it when needed. */
     fun find(tag: String): UiObject2 = Device.waitFor("the element $tag") {
         Device.ui.findObject(By.res(tag)) ?: run {
-            scrollDown()
+            scroll(Direction.DOWN)
             null
         }
     }
 
     fun tap(tag: String) = retryWhenStale { find(tag).click() }
+
+    /** Leaves only this app in the list. The field is at the top, so a list that was scrolled goes back first. */
+    fun search(text: String) {
+        Device.waitUntil("the search to have $text") {
+            val field = Device.ui.findObject(By.res("search"))
+            if (field == null) {
+                scroll(Direction.UP)
+            } else if (field.text != text) {
+                field.text = text
+            }
+            field?.text == text
+        }
+    }
+
+    /** The button says what can be done to the app, so it also tells the state. */
+    fun waitForFrozen(app: Sleeper) = Device.waitUntil("${app.name} frozen in the list") { hasTag("unfreeze_${app.name}") }
+
+    fun waitForFree(app: Sleeper) = Device.waitUntil("${app.name} free in the list") { hasTag("freeze_${app.name}") }
+
+    fun hasTag(tag: String): Boolean = Device.ui.hasObject(By.res(tag))
 
     fun waitUntilChosen(tag: String) = Device.waitUntil("$tag to be chosen") { find(tag).let { it.isChecked || it.isSelected } }
 
@@ -91,9 +111,13 @@ object Frostnap {
 
     fun has(selector: BySelector): Boolean = Device.ui.hasObject(selector.pkg(Device.target))
 
-    private fun scrollDown() {
+    private fun scroll(direction: Direction) {
         try {
-            Device.ui.findObject(By.pkg(Device.target).scrollable(true))?.scroll(Direction.DOWN, 0.5f)
+            Device.ui.findObject(By.pkg(Device.target).scrollable(true))?.run {
+                // The list goes under the title, and a gesture that starts on the title moves nothing.
+                setGestureMarginPercentage(0.2f)
+                scroll(direction, 0.5f)
+            }
         } catch (_: StaleObjectException) {
             // The screen changed. The next try sees the new one.
         }

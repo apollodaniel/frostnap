@@ -1,15 +1,33 @@
 package io.github.apollodaniel.frostnap
 
 import android.app.Application
+import androidx.datastore.dataStoreFile
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
+import io.github.apollodaniel.frostnap.freeze.FreezeActions
+import io.github.apollodaniel.frostnap.freeze.Freezer
+import io.github.apollodaniel.frostnap.freeze.InstalledApps
+import io.github.apollodaniel.frostnap.freeze.RecordStore
 import io.github.apollodaniel.frostnap.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 
 /** Holds the few objects that live as long as the app does. */
 class FrostnapApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val access by lazy { ShizukuAccess(this, scope) }
     val settings by lazy { SettingsStore(this) }
+    val freezer by lazy {
+        val installed = InstalledApps(this)
+        Freezer(RecordStore(dataStoreFile("frozen.json")), access.service, installed::read).also { freezer ->
+            // Many changes in a row, as when the store updates apps, ask for one more reading and not for one each.
+            val changes = Channel<Unit>(Channel.CONFLATED)
+            installed.watch { changes.trySend(Unit) }
+            scope.launch { access.service.collect { changes.send(Unit) } }
+            scope.launch { for (change in changes) freezer.refresh() }
+        }
+    }
+    val freezeActions by lazy { FreezeActions(freezer, scope) }
 }

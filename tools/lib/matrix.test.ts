@@ -38,7 +38,7 @@ describe('selectDevices', () => {
   });
   test('takes a whole suite, or everything on a device', () => {
     expect(names('ui', '')).toEqual(['ui phone', 'ui tablet', 'ui foldable']);
-    expect(names('all', 'api-31')).toEqual(['access api-31', 'lifecycle api-31', 'stress api-31', 'touches api-31']);
+    expect(names('all', 'api-31')).toEqual(['access api-31', 'lifecycle api-31', 'stress api-31', 'touches api-31', 'freeze api-31']);
   });
   test('says what exists when nothing matches', () => expect(() => selectDevices('ui', 'api-31')).toThrow('ui phone'));
   test('a suite and a device point to one job only', () => {

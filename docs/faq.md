@@ -4,6 +4,18 @@
 
 Android stops the app from running and from showing notifications until you unfreeze it. Its data stays. There are two modes: **suspend**, the default, keeps the icon in gray; **disable** takes the app out of the launcher.
 
+## Why can some apps not be frozen?
+
+Without the launcher, the keyboard, the phone app, Shizuku or parts of Android, the phone could be left with no way to undo it. The list says the reason for each one.
+
+## What does "Frozen by something else" mean?
+
+Another app, a computer or Android itself froze it. Frostnap only unfreezes what it froze, so use what froze it, or the commands in [Uninstall](install.md#uninstall). It also happens after the data of Frostnap is cleared, because the record of what it froze goes with it.
+
+## Android does not let an app be suspended. Why?
+
+Since Android 14 an app can have a mark that exempts it from suspension. The details of the app in Frostnap have a button that removes the mark. You can also disable the app instead.
+
 ## What is Doze?
 
 It is Android's own deep sleep: with the phone still and the screen off, apps lose network access and wait for short maintenance moments. Android takes a long time to get there. Frostnap asks for it as soon as the screen turns off.

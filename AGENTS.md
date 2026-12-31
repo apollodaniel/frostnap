@@ -9,6 +9,7 @@ Frostnap is an Android app in Kotlin and Compose that freezes apps by profile an
 - `core/`: the rules, in plain Kotlin, without Android classes. Every rule has a unit test.
 - `app/`: screens, settings, notifications and the privileged service.
 - `e2e/`: end-to-end tests that drive the installed app.
+- `sleeper/`: the app that the end-to-end tests freeze.
 - `tools/`: scripts in TypeScript, run with Bun. `tools/lib/` has the logic and its tests, and `tools/ci/` is what the workflows call.
 - `docs/`: [architecture](docs/architecture.md), [decisions](docs/decisions.md), [roadmap](docs/roadmap.md), [testing](docs/testing.md), [releasing](docs/releasing.md), [origin of the code](docs/origin.md).
 

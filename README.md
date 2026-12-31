@@ -18,7 +18,7 @@ Frostnap is a free Android app that brings two jobs into one place: freezing app
 > Frostnap is in early development and has no release yet. The table below says what works today.
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_home.png" width="220" alt="Home screen: everything is ready">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_home.png" width="220" alt="Home screen: the list of apps, one of them frozen">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_settings.png" width="220" alt="Settings in the dark theme">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_about.png" width="220" alt="About screen">
 </p>
@@ -28,7 +28,7 @@ Frostnap is a free Android app that brings two jobs into one place: freezing app
 | Feature | Status |
 |---|---|
 | Connection to Shizuku, with a check that shows what is missing | Done |
-| Freeze and unfreeze one app | Planned for 0.1 |
+| Freeze and unfreeze one app | Done |
 | Profiles: freeze many apps at once, each profile with its own mode | Planned for 0.1 |
 | Screen off: freeze, then enter deep Doze | Planned for 0.1 |
 | Quick tile, home screen shortcuts, charger and battery triggers | Planned for 0.1 |

@@ -1,0 +1,106 @@
+package io.github.apollodaniel.frostnap.e2e.support
+
+import android.os.Build
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+
+/** One of the copies of the app that exists to be frozen. It is inside the APK of the tests. */
+class Sleeper(number: Int) {
+    private val file = "sleeper-n$number-debug.apk"
+    val name = "$PACKAGE.n$number"
+    val label = "Sleeper $number"
+
+    fun install() {
+        if ("package:" in Device.run("pm path $name")) return
+        val context = InstrumentationRegistry.getInstrumentation().context
+        val shared = File(context.getExternalFilesDir(null), file)
+        context.assets.open("sleepers/$file").use { from -> shared.outputStream().use(from::copyTo) }
+        // The installer cannot read the folder of another app, so it gets a copy.
+        val copy = "/data/local/tmp/$file"
+        Device.run("cp ${shared.path} $copy")
+        val result = Device.run("pm install $copy").trim()
+        check(result.startsWith("Success")) { "$name was not installed: $result" }
+        shared.delete()
+    }
+
+    fun uninstall() {
+        Device.run("pm uninstall $name")
+    }
+
+    /** Opens it and waits until its service runs. */
+    fun wake() {
+        Device.run("am start -W -n $name/$PACKAGE.SleeperActivity")
+        Device.waitUntil("$name to run") { isRunning() }
+    }
+
+    fun forceStop() {
+        Device.run("am force-stop $name")
+    }
+
+    /** The number of `AppOpsManager.MODE_*` as the system names it: allow, ignore, or default when nothing was set. */
+    fun background(): String {
+        val answer = Device.run("cmd appops get $name RUN_ANY_IN_BACKGROUND")
+        return Regex("RUN_ANY_IN_BACKGROUND: (\\w+)").find(answer)?.groupValues?.get(1) ?: "default"
+    }
+
+    fun setBackground(mode: String) {
+        Device.run("cmd appops set $name RUN_ANY_IN_BACKGROUND $mode")
+    }
+
+    /** As another tool would do it. */
+    fun suspendOutside() {
+        Device.run("pm suspend --user 0 $name")
+        Device.waitUntil("$name to be suspended") { isSuspended() }
+    }
+
+    fun unsuspendOutside() {
+        Device.run("pm unsuspend --user 0 $name")
+        Device.waitUntil("$name to be free") { !isSuspended() }
+    }
+
+    /** Nothing frozen, restricted or marked, whatever an earlier test left. */
+    fun reset() {
+        install()
+        Device.run("pm unsuspend --user 0 $name")
+        Device.run("pm default-state --user 0 $name")
+        setBackground("default")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) setExempt(false)
+        forceStop()
+    }
+
+    fun becomeAdmin() {
+        val answer = Device.run("dpm set-active-admin --user 0 $name/$PACKAGE.AdminReceiver")
+        check("Success" in answer) { "$name is not an administrator: $answer" }
+    }
+
+    fun resignAsAdmin() {
+        Device.run("am start -W -S -n $name/$PACKAGE.SleeperActivity --ez resign true")
+        Device.waitUntil("$name to stop being an administrator") { !isAdmin() }
+    }
+
+    /** Other parts of the report still name the app after it stops being one. */
+    private fun isAdmin(): Boolean = Device.run("dumpsys device_policy").lines().any { it.trim() == "$name/$PACKAGE.AdminReceiver:" }
+
+    fun isRunning(): Boolean = Device.processNamed(name) != null
+
+    fun isSuspended(): Boolean = "suspended=true" in userState()
+
+    /** The number of `PackageManager.COMPONENT_ENABLED_STATE_*`. */
+    fun enabledState(): Int = Regex("enabled=(\\d)").find(userState())?.groupValues?.get(1)?.toInt() ?: error("No state for $name")
+
+    /** Android 14 brought a mark that makes the system refuse to suspend an app. */
+    fun isExempt(): Boolean = "allow" in Device.run("cmd appops get $name $EXEMPTION")
+
+    /** Right after an installation the system can still drop the change, so it is made until it stays. */
+    fun setExempt(exempt: Boolean) = Device.waitUntil("the exemption of $name to be $exempt") {
+        Device.run("cmd appops set $name $EXEMPTION ${if (exempt) "allow" else "default"}")
+        isExempt() == exempt
+    }
+
+    private fun userState(): String = Device.run("dumpsys package $name").lines().firstOrNull { it.trim().startsWith("User 0:") }.orEmpty()
+
+    private companion object {
+        const val PACKAGE = "io.github.apollodaniel.frostnap.sleeper"
+        const val EXEMPTION = "SYSTEM_EXEMPT_FROM_SUSPENSION"
+    }
+}

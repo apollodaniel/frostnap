@@ -1,0 +1,50 @@
+package io.github.apollodaniel.frostnap.freeze
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
+import androidx.core.content.ContextCompat
+import io.github.apollodaniel.frostnap.core.freeze.SystemState
+
+data class InstalledApp(val name: String, val label: String, val system: Boolean, val state: SystemState)
+
+/** The apps on the phone and what Android says about each one. It needs no special access. */
+class InstalledApps(private val context: Context) {
+    private val packages = context.packageManager
+
+    /**
+     * It takes a moment, so not on the main thread.
+     *
+     * Android also counts packages that only bring pictures and measures, dozens of them. They never run, so they stay out.
+     */
+    fun read(): List<InstalledApp> = packages.getInstalledApplications(0).filter { it.flags and ApplicationInfo.FLAG_HAS_CODE != 0 }.map {
+        InstalledApp(
+            name = it.packageName,
+            label = it.loadLabel(packages).toString().ifBlank { it.packageName },
+            system = it.flags and ApplicationInfo.FLAG_SYSTEM != 0,
+            state = SystemState(suspended = it.flags and ApplicationInfo.FLAG_SUSPENDED != 0, disabled = !it.enabled)
+        )
+    }
+
+    /** Calls [onChange] when an app is installed, removed, or frozen by anything. */
+    fun watch(onChange: () -> Unit) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = onChange()
+        }
+        val packageChanges = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        val suspensions = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGES_SUSPENDED)
+            addAction(Intent.ACTION_PACKAGES_UNSUSPENDED)
+        }
+        listOf(packageChanges, suspensions).forEach {
+            ContextCompat.registerReceiver(context, receiver, it, ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
+    }
+}

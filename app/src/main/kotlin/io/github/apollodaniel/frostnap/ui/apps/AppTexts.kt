@@ -1,0 +1,39 @@
+package io.github.apollodaniel.frostnap.ui.apps
+
+import androidx.annotation.StringRes
+import io.github.apollodaniel.frostnap.R
+import io.github.apollodaniel.frostnap.core.freeze.AppState
+import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
+import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
+import io.github.apollodaniel.frostnap.core.freeze.Protection
+import io.github.apollodaniel.frostnap.freeze.Notice
+
+/** Null for an app that can be frozen: there is nothing to say about it. */
+@StringRes
+fun textOf(state: AppState): Int? = when (state) {
+    AppState.Free -> null
+    is AppState.Frozen -> if (state.mode == FreezeMode.SUSPEND) R.string.state_suspended else R.string.state_disabled
+    AppState.FrozenElsewhere -> R.string.state_elsewhere
+    is AppState.Protected -> textOf(state.reason)
+}
+
+@StringRes
+private fun textOf(reason: Protection): Int = when (reason) {
+    Protection.FROSTNAP -> R.string.protected_frostnap
+    Protection.SHIZUKU -> R.string.protected_shizuku
+    Protection.LAUNCHER -> R.string.protected_launcher
+    Protection.KEYBOARD -> R.string.protected_keyboard
+    Protection.PHONE -> R.string.protected_phone
+    Protection.ACCESSIBILITY -> R.string.protected_accessibility
+    Protection.DEVICE_ADMIN -> R.string.protected_admin
+    Protection.ESSENTIAL -> R.string.protected_essential
+}
+
+@StringRes
+fun textOf(notice: Notice): Int = when (notice.result) {
+    FreezeResult.DONE -> R.string.notice_frozen
+    FreezeResult.PROTECTED -> R.string.notice_protected
+    FreezeResult.EXEMPT -> R.string.notice_exempt
+    FreezeResult.NOT_INSTALLED -> R.string.notice_not_installed
+    FreezeResult.REFUSED -> if (notice.froze) R.string.notice_not_frozen else R.string.notice_not_unfrozen
+}

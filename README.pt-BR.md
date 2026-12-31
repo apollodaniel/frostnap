@@ -18,7 +18,7 @@ O Frostnap é um app Android livre que junta duas tarefas em um lugar só: conge
 > O Frostnap está no começo do desenvolvimento e ainda não tem versão publicada. A tabela abaixo diz o que já funciona.
 
 <p align="center">
-  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/1_home.png" width="220" alt="Tela inicial: tudo pronto">
+  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/1_home.png" width="220" alt="Tela inicial: a lista de apps, um deles congelado">
   <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/2_settings.png" width="220" alt="Ajustes no tema escuro">
   <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/3_about.png" width="220" alt="Tela Sobre">
 </p>
@@ -28,7 +28,7 @@ O Frostnap é um app Android livre que junta duas tarefas em um lugar só: conge
 | Função | Situação |
 |---|---|
 | Conexão com o Shizuku, com uma verificação que mostra o que falta | Pronta |
-| Congelar e descongelar um app | Prevista para a 0.1 |
+| Congelar e descongelar um app | Pronta |
 | Perfis: congelar vários apps de uma vez, cada perfil com o seu modo | Prevista para a 0.1 |
 | Tela apagada: congelar e depois entrar em Doze profundo | Prevista para a 0.1 |
 | Atalho rápido, atalhos na tela inicial, gatilhos de carregador e bateria | Prevista para a 0.1 |

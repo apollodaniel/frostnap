@@ -42,6 +42,12 @@ adb shell pm unsuspend com.example.app
 adb shell pm enable com.example.app
 ```
 
+The last one lets it work in the background again:
+
+```bash
+adb shell cmd appops set com.example.app RUN_ANY_IN_BACKGROUND default
+```
+
 ## Phones that need more attention
 
 Some brands stop background apps on their own. If Frostnap stops working after a while, remove it from the battery restrictions of the phone. [Don't kill my app!](https://dontkillmyapp.com/) has the steps for each brand.
