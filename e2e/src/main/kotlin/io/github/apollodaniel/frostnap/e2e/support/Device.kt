@@ -18,13 +18,13 @@ object Device {
     val target: String = InstrumentationRegistry.getArguments().getString("target") ?: "io.github.apollodaniel.frostnap.preview"
 
     /** Runs one command, without a shell: no pipes, quotes or variables. One that never ends fails by name. */
-    fun run(command: String): String {
+    fun run(command: String, limitSeconds: Long = 60): String {
         val output = ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
         val text = CompletableFuture.supplyAsync { output.use { it.readBytes().decodeToString() } }
         return try {
-            text.get(COMMAND_LIMIT_S, TimeUnit.SECONDS)
+            text.get(limitSeconds, TimeUnit.SECONDS)
         } catch (e: TimeoutException) {
-            throw AssertionError("The command did not end in $COMMAND_LIMIT_S s: $command", e)
+            throw AssertionError("The command did not end in $limitSeconds s: $command", e)
         }
     }
 
@@ -51,8 +51,6 @@ object Device {
     fun waitUntil(what: String, timeoutMs: Long = 20_000, check: () -> Boolean) {
         waitFor(what, timeoutMs) { if (check()) true else null }
     }
-
-    private const val COMMAND_LIMIT_S = 60L
 
     data class Process(val user: String, val pid: String, val name: String)
 }

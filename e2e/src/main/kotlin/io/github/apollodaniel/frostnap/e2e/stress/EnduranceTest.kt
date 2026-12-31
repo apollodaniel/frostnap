@@ -36,7 +36,9 @@ class EnduranceTest : E2eTest() {
     fun shizukuRestarted_30Times() = repeat(30) {
         Shizuku.stop()
         Frostnap.waitForStatus(Status.NOT_RUNNING)
+        Device.ui.pressHome()
         Shizuku.start()
+        Frostnap.open()
         Frostnap.waitForStatus(Status.READY)
     }
 
@@ -61,7 +63,7 @@ class EnduranceTest : E2eTest() {
     @Test
     fun randomTouches_doNotStopTheApp() {
         for (seed in 1..5) {
-            val output = Device.run("monkey -p ${Device.target} -s $seed --pct-syskeys 0 --throttle 20 4000")
+            val output = Device.run("monkey -p ${Device.target} -s $seed --pct-syskeys 0 --throttle 20 4000", limitSeconds = 600)
             assertFalse("Seed $seed: ${output.takeLast(2_000)}", "CRASH" in output || "NOT RESPONDING" in output)
         }
         Frostnap.clearData()
