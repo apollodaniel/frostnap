@@ -69,7 +69,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    androidResources { generateLocaleConfig = true }
+    androidResources {
+        generateLocaleConfig = true
+        // The libraries bring dozens of languages that the app itself does not speak.
+        localeFilters += listOf("en", "pt-rBR")
+    }
 
     // Google Play metadata, encrypted for Google. It has no use here and F-Droid refuses it.
     dependenciesInfo {

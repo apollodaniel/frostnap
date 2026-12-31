@@ -34,6 +34,11 @@ import rikka.shizuku.Shizuku
 class ShizukuAccess(private val context: Context, private val scope: CoroutineScope) {
     private val reconnect = ReconnectPolicy()
     private var link: ServiceLink = ServiceLink.Idle
+
+    /**
+     * Has to be held while connected. Android drops the notice that a process died when nothing points to
+     * its binder anymore, and minifying removes a field that is never read. [refresh] reads it.
+     */
     private var service: IPrivilegedService? = null
     private var pending: Job? = null
 
@@ -67,6 +72,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
 
     /** Reads everything again. Call it when the app comes back to the screen. */
     fun refresh() {
+        if (link is ServiceLink.Connected && service?.asBinder()?.isBinderAlive != true) return onServiceLost()
         if (canConnect() && link == ServiceLink.Idle) connect() else publish()
     }
 
