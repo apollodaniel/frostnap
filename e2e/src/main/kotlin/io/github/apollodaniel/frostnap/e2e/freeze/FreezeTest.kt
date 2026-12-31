@@ -115,6 +115,15 @@ class FreezeTest : E2eTest() {
         }
     }
 
+    @Test
+    fun packageWithoutCode_isNotInTheList() {
+        val overlay = "com.android.internal.systemui.navbar.gestural"
+        assertTrue("$overlay is not on this device", "package:" in Device.run("pm path $overlay"))
+        Frostnap.tap("systemApps")
+        Frostnap.search(overlay)
+        Frostnap.find("noAppFound")
+    }
+
     /** The list was made before the app became protected, so only the service can refuse. */
     @Test
     fun service_refusesAProtectedApp() {

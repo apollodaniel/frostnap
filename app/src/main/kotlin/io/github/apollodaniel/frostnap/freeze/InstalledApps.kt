@@ -14,8 +14,12 @@ data class InstalledApp(val name: String, val label: String, val system: Boolean
 class InstalledApps(private val context: Context) {
     private val packages = context.packageManager
 
-    /** It takes a moment, so not on the main thread. */
-    fun read(): List<InstalledApp> = packages.getInstalledApplications(0).map {
+    /**
+     * It takes a moment, so not on the main thread.
+     *
+     * Android also counts packages that only bring pictures and measures, dozens of them. They never run, so they stay out.
+     */
+    fun read(): List<InstalledApp> = packages.getInstalledApplications(0).filter { it.flags and ApplicationInfo.FLAG_HAS_CODE != 0 }.map {
         InstalledApp(
             name = it.packageName,
             label = it.loadLabel(packages).toString().ifBlank { it.packageName },

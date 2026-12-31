@@ -113,7 +113,11 @@ object Frostnap {
 
     private fun scroll(direction: Direction) {
         try {
-            Device.ui.findObject(By.pkg(Device.target).scrollable(true))?.scroll(direction, 0.5f)
+            Device.ui.findObject(By.pkg(Device.target).scrollable(true))?.run {
+                // The list goes under the title, and a gesture that starts on the title moves nothing.
+                setGestureMarginPercentage(0.2f)
+                scroll(direction, 0.5f)
+            }
         } catch (_: StaleObjectException) {
             // The screen changed. The next try sees the new one.
         }

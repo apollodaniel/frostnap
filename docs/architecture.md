@@ -65,4 +65,4 @@ They are in one JSON file, written with Jetpack DataStore. `SettingsCodec`, in `
 
 No internet permission, no trackers, no ads and no proprietary libraries. A test reads the installed package and fails if the internet permission appears.
 
-It does ask for `QUERY_ALL_PACKAGES`, because the list has to show every app that can be frozen.
+It does ask for `QUERY_ALL_PACKAGES`, because the list has to show every app that can be frozen. Packages without code, such as the ones that only change how the system looks, stay out of it: they never run.
