@@ -89,6 +89,11 @@ describe('renderComment', () => {
     expect(md).toContain('- `A#y` on api-31');
     expect(md).toContain('- [e2e \\[x\\]\\(y\\)](https://github.com/o/r/job/1)');
   });
+  test('says when only documentation changed', () => {
+    const text = renderComment(report({ apk: null, results: [] }));
+    expect(text).toContain('Every check passed');
+    expect(text).toContain('Only documentation changed');
+  });
   test('says when there is no APK', () => {
     expect(renderComment(report({ apk: null, results: [], conclusion: 'failure' }))).toContain('There is no APK');
   });

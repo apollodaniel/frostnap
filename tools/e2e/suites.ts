@@ -37,6 +37,7 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['lifecycle.LaunchTest'] },
   ],
   stress: [{ do: 'test', tests: ['stress.EnduranceTest'] }],
+  touches: [{ do: 'test', tests: ['stress.RandomTouchesTest'] }],
   upgrade: [
     { do: 'installBaseline' },
     { do: 'test', tests: [`${RESTART}#before_choosesAndConnects`] },

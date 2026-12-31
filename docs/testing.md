@@ -2,6 +2,8 @@
 
 Every pull request builds the app, tests it on 18 emulators and gets one comment with the APK and the results. Nothing reaches `main` while the `gate` check is not green.
 
+That check is all a merge needs. The nightly tests come later, on `main`, and open an issue when something fails.
+
 ## On your computer
 
 You need Java 21, the Android SDK and [Bun](https://bun.sh/).
@@ -33,6 +35,7 @@ The workflow is [`ci.yml`](../.github/workflows/ci.yml).
 
 | Job | What it checks |
 |---|---|
+| `changes` | Finds out if the change is only documentation. If so, `unit`, `build` and `devices` are skipped |
 | `static` | Secrets, commit messages, scripts, workflows, code format, Android lint |
 | `unit` | Unit tests and coverage |
 | `build` | Builds the APK and the tests, and compares the size with `main` |
@@ -40,7 +43,7 @@ The workflow is [`ci.yml`](../.github/workflows/ci.yml).
 | `devices / lifecycle` | Android 12 to 17: launch, settings, rotation, the system closing the app, restart of the device |
 | `devices / ui` | Phone, tablet and foldable: light and dark, both languages, right to left, text at 200%, accessibility |
 | `devices / upgrade` | Updates from the last APK of `main` and checks that everything was kept |
-| `gate` | Passes only when all of the above did |
+| `gate` | Passes only when all of the above did, or were skipped for a change in documentation |
 
 The tests use the minified APK, the same kind people install. Minifying can break the connection to Shizuku in ways a debug build does not show.
 
@@ -54,6 +57,18 @@ The APK of a pull request is called **Frostnap Preview**. It has a package name 
 - system images with the Play Store, with 16 KB memory pages, and of newer and preview versions of Android;
 - other versions of Shizuku, and Hail and EnforceDoze installed side by side;
 - two builds on different machines, which must be identical byte by byte.
+
+### Only one suite or one device
+
+To repeat a test that failed, or to try a fix, there is no need to run everything:
+
+```bash
+gh workflow run nightly.yml --ref my-branch -f suite=access -f device=api-35
+```
+
+It takes any suite and device from this page, including those of a pull request. Leave one of them out to run all of its kind. A run like this publishes nothing, opens no issue and does not count for `gate`. The names are in [`matrix.ts`](../tools/lib/matrix.ts).
+
+### Results
 
 When everything passes and there is something new, the APK goes to the [`nightly`](https://github.com/apollodaniel/frostnap/releases/tag/nightly) pre-release. When something fails, one issue is opened, or updated if it is already open.
 

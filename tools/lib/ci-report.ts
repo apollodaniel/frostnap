@@ -1,7 +1,7 @@
 // The results the CI jobs write, and the pull request comment made from them.
 // The files come from a pull request run, so everything in them is checked before use.
 
-export const SUITES = ['access', 'lifecycle', 'ui', 'upgrade', 'coexist', 'stress'] as const;
+export const SUITES = ['access', 'lifecycle', 'ui', 'upgrade', 'coexist', 'stress', 'touches'] as const;
 export type Suite = (typeof SUITES)[number];
 
 export interface DeviceResult {
@@ -123,7 +123,7 @@ export function renderComment(report: Report): string {
     const size = `${formatBytes(bytes)}${diff === null ? '' : `, ${diff > 0 ? '+' : ''}${formatBytes(diff)} against main`}`;
     out.push(`**[Download ${escape(name)}](${url})** (${size})`, '');
     out.push('It installs as a separate app, "Frostnap Preview". GitHub asks you to sign in to download.', '', `SHA-256: \`${sha256}\``, '');
-  } else out.push('There is no APK for this commit.', '');
+  } else out.push(ok ? 'Only documentation changed, so the app was not built.' : 'There is no APK for this commit.', '');
 
   if (devices.length) {
     out.push('| Android | Shizuku access | App lifecycle |', '|---|---|---|');
