@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.e2e.access
 
+import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
@@ -38,6 +39,18 @@ class ConnectionTest : E2eTest() {
         Device.run("kill -9 ${before.pid}")
         val after = Device.waitFor("a new privileged process") { Device.processNamed(service)?.takeIf { it.pid != before.pid } }
         assertNotEquals(before.pid, after.pid)
+        Frostnap.waitForStatus(Status.READY)
+    }
+
+    /** In the background Android frees memory, and with it any reference the app forgot to hold. */
+    @Test
+    fun serviceKilledInTheBackground_connectsAgain() {
+        val before = Device.waitFor("the privileged process") { Device.processNamed(service) }
+        Device.ui.pressHome()
+        SystemClock.sleep(8_000)
+        Device.run("kill -9 ${before.pid}")
+        Device.waitUntil("a new privileged process") { Device.processNamed(service).let { it != null && it.pid != before.pid } }
+        Frostnap.open()
         Frostnap.waitForStatus(Status.READY)
     }
 

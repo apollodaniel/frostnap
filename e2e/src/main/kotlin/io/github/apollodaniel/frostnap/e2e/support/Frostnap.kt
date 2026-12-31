@@ -20,14 +20,17 @@ object Frostnap {
 
     fun open() {
         val activity = "${Device.target}/io.github.apollodaniel.frostnap.MainActivity"
-        val result = Device.run("am start -W -n $activity")
+        // The same intent as the launcher, so an app that was open comes back where it was.
+        val result = Device.run("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $activity")
         check("Error" !in result) { "The app did not open: $result" }
         Device.waitUntil("Frostnap on the screen") { Device.ui.hasObject(By.pkg(Device.target).depth(0)) }
     }
 
     fun forceStop() {
+        val before = pid()
         Device.run("am force-stop ${Device.target}")
-        Device.waitUntil("Frostnap to stop") { pid() == null }
+        // Shizuku can start the app again at once, to hand its connection over. That is another process.
+        Device.waitUntil("Frostnap to stop") { before == null || pid() != before }
     }
 
     fun reopen() {

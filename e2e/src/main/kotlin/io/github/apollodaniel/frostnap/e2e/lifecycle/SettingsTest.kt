@@ -49,8 +49,7 @@ class SettingsTest : E2eTest() {
             Device.run("am kill ${Device.target}")
             Frostnap.pid() != before
         }
-        // The same intent as the launcher brings the old screen back, with its saved state.
-        Device.run("monkey -p ${Device.target} -c android.intent.category.LAUNCHER 1")
+        Frostnap.open()
         expectChoices()
     }
 

@@ -6,6 +6,14 @@ export interface Output {
   out: string;
 }
 
+const BOOT_STATE = 'echo "boot=$(getprop sys.boot_completed)"; echo "animation=$(getprop init.svc.bootanim)"; pm path android';
+
+/** Reads the answer to BOOT_STATE. */
+export function isBooted(state: string): boolean {
+  const lines = state.split(/\r?\n/);
+  return lines.includes('boot=1') && !lines.includes('animation=running') && lines.some((l) => l.startsWith('package:'));
+}
+
 export class Adb {
   private readonly bin: string;
 
@@ -41,9 +49,8 @@ export class Adb {
   async waitForBoot(timeoutMs = 300_000): Promise<void> {
     const end = Date.now() + timeoutMs;
     while (Date.now() < end) {
-      const state = await this.try(['shell', 'getprop sys.boot_completed; getprop init.svc.bootanim; pm path android'], 15_000);
-      const [booted, animation, android] = state.out.split(/\r?\n/);
-      if (booted === '1' && animation === 'stopped' && android?.startsWith('package:')) return;
+      const state = await this.try(['shell', BOOT_STATE], 15_000);
+      if (isBooted(state.out)) return;
       await Bun.sleep(2_000);
     }
     throw new Error(`The device was not ready after ${timeoutMs / 1000} s.`);
@@ -51,7 +58,8 @@ export class Adb {
 
   async reboot(): Promise<void> {
     const before = await this.shell('cat /proc/sys/kernel/random/boot_id');
-    await this.try(['reboot'], 30_000);
+    // A clean restart, as from the power menu. "adb reboot" does not let Android save what is pending.
+    await this.try(['shell', 'svc power reboot'], 30_000);
     const end = Date.now() + 120_000;
     while (Date.now() < end) {
       const now = await this.try(['shell', 'cat /proc/sys/kernel/random/boot_id'], 10_000);
