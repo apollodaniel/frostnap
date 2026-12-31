@@ -1,14 +1,15 @@
-# Segredos (chaves, senhas, IPs). O modelo sem valores é o config.local.example.json.
+# Secrets and personal notes
 config.local.json
 AGENTS.local.md
+CLAUDE.local.md
 *.jks
 *.keystore
-# Chave pública de teste, usada só nos APKs de PR (ver docs/testing.md)
+# The public test key, only for the APKs of pull requests (see docs/testing.md)
 !keys/preview.keystore
 .env
 .env.*
 
-# Saídas
+# Output
 dist/
 build/
 logs/
@@ -16,10 +17,10 @@ cache/
 shots/
 backups/
 
-# Dependências
+# Dependencies
 node_modules/
 
-# Editor e sistema
+# Editor and system
 .DS_Store
 *.swp
 .vscode/
@@ -29,7 +30,7 @@ node_modules/
 # Python
 __pycache__/
 
-# Do projeto
+# Android
 .gradle/
 .kotlin/
 local.properties

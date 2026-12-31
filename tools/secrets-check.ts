@@ -7,7 +7,7 @@ import { collectSecrets, findPatterns, findSecrets, mask } from './lib/secrets';
 
 const ROOT = join(import.meta.dirname, '..');
 const CONFIG = join(ROOT, 'config.local.json');
-const NEVER_VERSIONED = ['config.local.json', 'AGENTS.local.md'];
+const NEVER_VERSIONED = ['config.local.json', 'AGENTS.local.md', 'CLAUDE.local.md'];
 
 function gitFiles(): string[] {
   const r = Bun.spawnSync(['git', 'ls-files', '-co', '--exclude-standard', '-z'], { cwd: ROOT });
