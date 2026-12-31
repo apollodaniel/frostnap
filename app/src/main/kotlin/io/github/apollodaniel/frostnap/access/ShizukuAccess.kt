@@ -59,7 +59,13 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
             scope.launch { greet(binder) }
         }
 
-        override fun onServiceDisconnected(name: ComponentName) = onServiceLost()
+        /**
+         * Not right away: the Shizuku library forgets every listener after this call returns, and with it
+         * a connection asked for in here. [Dispatchers.Main] waits for the next turn of the main thread.
+         */
+        override fun onServiceDisconnected(name: ComponentName) {
+            scope.launch(Dispatchers.Main) { onServiceLost() }
+        }
     }
 
     init {
