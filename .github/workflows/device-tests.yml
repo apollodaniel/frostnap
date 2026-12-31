@@ -90,8 +90,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run the tests
+        id: tests
+        continue-on-error: true
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
+        with: &emulator
           api-level: ${{ matrix.api }}
           system-image-api-level: ${{ matrix.image }}
           target: ${{ matrix.target }}
@@ -103,6 +105,20 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           script: bun tools/e2e/run.ts --suite $SUITE --device $DEVICE --app apks/$APP --tests apks/e2e-tests.apk --shizuku apks/shizuku.apk --target $TARGET --out out $OPTIONS
+
+      # The action sends a key as soon as Android says it is ready, and at times that is too early.
+      # Only for an emulator that did not start: once a test ran, a failure is a failure.
+      - name: Say that the emulator did not start
+        if: steps.tests.outcome == 'failure' && hashFiles('out/started.txt') == ''
+        run: echo "::warning::The emulator did not start, and no test ran. Starting it once more."
+      - name: Run the tests on a new emulator
+        id: again
+        if: steps.tests.outcome == 'failure' && hashFiles('out/started.txt') == ''
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with: *emulator
+      - name: Fail when a test failed
+        if: steps.tests.outcome == 'failure' && steps.again.outcome != 'success'
+        run: exit 1
 
       - name: Keep the result
         if: always()

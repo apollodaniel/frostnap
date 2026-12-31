@@ -44,6 +44,8 @@ const files = {
 const out = resolve(need('out'));
 const evidence = join(out, 'evidence');
 mkdirSync(evidence, { recursive: true });
+// The workflow starts the emulator again only when this file is not there.
+await Bun.write(join(out, 'started.txt'), new Date().toISOString());
 
 const adb = new Adb(opt.serial ?? process.env.ANDROID_SERIAL ?? 'emulator-5554');
 const started = Date.now();
