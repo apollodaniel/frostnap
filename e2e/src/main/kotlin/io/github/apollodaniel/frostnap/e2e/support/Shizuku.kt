@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.e2e.support
 
+import android.graphics.Rect
 import android.os.SystemClock
 import androidx.test.uiautomator.By
 
@@ -8,6 +9,7 @@ object Shizuku {
     const val PACKAGE = "moe.shizuku.privileged.api"
     private const val APK = "/data/local/tmp/shizuku.apk"
     private const val SERVER = "shizuku_server"
+    private const val TAP_AGAIN_MS = 3_000L
 
     fun isInstalled(): Boolean = "package:" in Device.run("pm path $PACKAGE")
 
@@ -58,9 +60,22 @@ object Shizuku {
         start()
     }
 
+    /** While the window opens, Android can give a place where the button will not be. So the tap waits until it holds still, and is repeated if it missed. */
     private fun answer(button: String) {
-        Device.waitFor("the permission window of Shizuku") { Device.ui.findObject(By.pkg(PACKAGE).res(button)) }.click()
-        Device.waitUntil("the permission window to close") { !Device.ui.hasObject(By.pkg(PACKAGE).res(button)) }
+        val selector = By.pkg(PACKAGE).res(button)
+        Device.waitFor("the permission window of Shizuku") { Device.ui.findObject(selector) }
+        var lastPlace: Rect? = null
+        var lastTap = 0L
+        Device.waitUntil("the permission window to close") {
+            val found = Device.ui.findObject(selector) ?: return@waitUntil true
+            val place = found.visibleBounds
+            if (place == lastPlace && SystemClock.uptimeMillis() - lastTap > TAP_AGAIN_MS) {
+                found.click()
+                lastTap = SystemClock.uptimeMillis()
+            }
+            lastPlace = place
+            false
+        }
     }
 
     /** The starter is a native library. Shizuku 13.5 leaves it inside its APK, and it only runs from a copy with this name. */
