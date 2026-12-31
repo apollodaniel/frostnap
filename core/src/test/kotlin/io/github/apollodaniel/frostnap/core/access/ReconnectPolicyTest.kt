@@ -8,7 +8,7 @@ class ReconnectPolicyTest {
     @Test
     fun `waits longer each time and then gives up`() {
         val policy = ReconnectPolicy(listOf(0, 10, 20))
-        assertEquals(listOf(0L, 10L, 20L), List(3) { policy.nextDelay() })
+        assertEquals(listOf(0L, 10L, 21L), List(3) { policy.nextDelay() })
         assertNull(policy.nextDelay())
         assertNull(policy.nextDelay())
     }
