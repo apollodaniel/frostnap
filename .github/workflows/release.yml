@@ -1,0 +1,15 @@
+# GitHub only offers a manual run for workflows that already exist on the main branch.
+# This file holds that place. The full workflow arrives with the app itself.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Nothing to do yet."
