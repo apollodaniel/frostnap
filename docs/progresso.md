@@ -4,7 +4,7 @@ A revisão em andamento é a `REVISAO-1.md`. O plano completo tem 3 revisões; o
 
 ## Preparação: termina com o merge do PR nº 1
 - [x] repositório público, com documentação e esqueleto do app (PR nº 1)
-- [x] CI: 18 emuladores verdes em cada versão do PR; o resultado fica no comentário do PR
+- [x] CI: 18 emuladores verdes na mesma execução; o resultado do último commit fica no comentário do PR
 - [x] ensaio de release: APK assinado com chave descartável, aprovado na matriz completa, nada publicado
 - [x] PR com teste quebrado: `gate` vermelho e merge bloqueado; push direto na `main` recusado
 - [x] o mesmo APK, byte a byte, gerado em duas máquinas
