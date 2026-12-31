@@ -44,6 +44,8 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.search(frozen.label)
         Frostnap.tap("freeze_${frozen.name}")
         Frostnap.waitForFrozen(frozen)
+        // The notice with the undo covers part of a line, and the checks would take that line for a small target.
+        Frostnap.openConnected()
     }
 
     @After

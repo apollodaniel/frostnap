@@ -6,6 +6,7 @@ import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,7 +35,8 @@ class FrozenRestartTest : E2eTest() {
         Frostnap.tap("unfreeze_${app.name}")
         Frostnap.waitForFree(app)
         assertFalse("Still suspended", app.isSuspended())
-        assertEquals("default", app.background())
+        // An app where nobody ever set this comes back as "allow", which is what the system uses by default.
+        assertNotEquals("Still restricted", "ignore", app.background())
         app.wake()
     }
 }

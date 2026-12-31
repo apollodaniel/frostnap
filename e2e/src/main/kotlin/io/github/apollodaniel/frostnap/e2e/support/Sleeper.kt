@@ -91,8 +91,10 @@ class Sleeper(number: Int) {
     /** Android 14 brought a mark that makes the system refuse to suspend an app. */
     fun isExempt(): Boolean = "allow" in Device.run("cmd appops get $name $EXEMPTION")
 
-    fun setExempt(exempt: Boolean) {
+    /** Right after an installation the system can still drop the change, so it is made until it stays. */
+    fun setExempt(exempt: Boolean) = Device.waitUntil("the exemption of $name to be $exempt") {
         Device.run("cmd appops set $name $EXEMPTION ${if (exempt) "allow" else "default"}")
+        isExempt() == exempt
     }
 
     private fun userState(): String = Device.run("dumpsys package $name").lines().firstOrNull { it.trim().startsWith("User 0:") }.orEmpty()
