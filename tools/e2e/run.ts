@@ -59,6 +59,8 @@ async function prepare() {
   // The screen stays on and unlocked, and nothing covers the app.
   for (const command of ['svc power stayon true', 'settings put system screen_off_timeout 1800000', 'locksettings set-disabled true', 'input keyevent KEYCODE_WAKEUP', 'wm dismiss-keyguard'])
     await adb.try(['shell', command]);
+  // The voicemail of the Android dialer sends text messages until Android covers the screen with a warning.
+  if (suite === 'stress') for (const dialer of ['com.android.dialer', 'com.google.android.dialer']) await adb.try(['shell', `pm disable-user --user 0 ${dialer}`]);
 }
 
 const packages = async () => (await adb.shell('pm list packages -3')).split(/\r?\n/).map((l) => l.replace('package:', '')).filter((p) => /^[\w.]+$/.test(p));
