@@ -2,8 +2,13 @@
 
 A revisão em andamento é a `REVISAO-1.md`. O plano completo tem 3 revisões; o detalhe de cada etapa está na revisão dela.
 
-## Preparação: em andamento
-- [ ] repositório público, com CI, documentação e esqueleto do app (PR nº 1)
+## Preparação: termina com o merge do PR nº 1
+- [x] repositório público, com documentação e esqueleto do app (PR nº 1)
+- [x] CI: 18 emuladores verdes em cada versão do PR; o resultado fica no comentário do PR
+- [x] ensaio de release: APK assinado com chave descartável, aprovado na matriz completa, nada publicado
+- [x] PR com teste quebrado: `gate` vermelho e merge bloqueado; push direto na `main` recusado
+- [x] o mesmo APK, byte a byte, gerado em duas máquinas
+- O nightly roda toda madrugada e abre uma issue sozinho quando falha: o estado atual está na aba Actions.
 
 ### Decisões e desvios
 - 2026-12-31: projeto criado com a skill `novo-projeto`; as revisões 1 a 3 foram planejadas com o usuário na criação.
