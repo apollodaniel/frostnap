@@ -1,15 +1,164 @@
-# GitHub only offers a manual run for workflows that already exist on the main branch.
-# This file holds that place. The full workflow arrives with the app itself.
+# What takes too long, or is too unusual, for every pull request: endurance, images with the
+# Play Store, 16 KB pages, other versions of Shizuku, other apps that use it, and build reproduction.
 name: Nightly
 
 on:
+  schedule:
+    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions: {}
 
+concurrency:
+  group: nightly
+
 jobs:
-  placeholder:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      apk: ${{ steps.name.outputs.apk }}
+      matrix: ${{ steps.devices.outputs.matrix }}
     steps:
-      - run: echo "Nothing to do yet."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/gradle
+      - id: devices
+        run: bun tools/ci/matrix.ts nightly
+      - id: name
+        run: |
+          stamp="$(date -u +%Y%m%d).${GITHUB_SHA:0:7}"
+          {
+            echo "apk=frostnap-nightly-$stamp.apk"
+            echo "suffix=-nightly.$stamp"
+          } >> "$GITHUB_OUTPUT"
+      - run: |
+          ./gradlew :app:assemblePreview :e2e:assemblePreview "-Pfrostnap.previewSuffix=$SUFFIX"
+          cp app/build/outputs/apk/preview/app-preview.apk "$APK"
+          cp e2e/build/outputs/apk/preview/e2e-preview.apk e2e-tests.apk
+        env:
+          APK: ${{ steps.name.outputs.apk }}
+          SUFFIX: ${{ steps.name.outputs.suffix }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.name.outputs.apk }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: e2e-tests.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 3
+
+  devices:
+    needs: build
+    permissions:
+      contents: read
+    uses: ./.github/workflows/device-tests.yml
+    with:
+      matrix: ${{ needs.build.outputs.matrix }}
+      app: ${{ needs.build.outputs.apk }}
+      target: io.github.apollodaniel.frostnap.preview
+
+  # F-Droid builds the app again from the source and compares. Two different machines have to agree.
+  rebuild:
+    strategy:
+      matrix:
+        machine: [ubuntu-24.04, ubuntu-22.04]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: ${{ matrix.machine }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: |
+          ./gradlew :app:assembleRelease --no-build-cache
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "../$MACHINE.apk"
+        working-directory: ${{ matrix.machine }}
+        env:
+          MACHINE: ${{ matrix.machine }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ matrix.machine }}.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
+  reproducible:
+    needs: rebuild
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ubuntu-*.apk
+          path: apks
+          merge-multiple: true
+          skip-decompress: true
+      - run: |
+          sha256sum apks/*
+          cmp apks/ubuntu-24.04.apk apks/ubuntu-22.04.apk
+
+  publish:
+    needs: [build, devices, reproducible]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.apk }}
+          path: files
+          skip-decompress: true
+      - name: Publish, if there is anything new
+        run: |
+          last="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq .object.sha 2> /dev/null || true)"
+          if [ "$last" = "$GITHUB_SHA" ]; then
+            echo "The last nightly already has this commit."
+            exit 0
+          fi
+          (cd files && sha256sum -- *.apk > SHA256SUMS)
+          if gh release view nightly --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release delete nightly --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          fi
+          gh release create nightly files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Nightly" --notes "$NOTES"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: |
+            The newest code that passed every nightly test. It can still have problems.
+
+            It installs next to the stable version, as "Frostnap Preview", and is signed with a public test key. For everyday use, take the [latest release](https://github.com/${{ github.repository }}/releases/latest).
+
+  report:
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch) }}
+    needs: [build, devices, rebuild, reproducible, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: bun tools/ci/nightly-issue.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NIGHTLY_OK: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}

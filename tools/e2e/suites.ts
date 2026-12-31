@@ -1,0 +1,46 @@
+// What each suite does, step by step. The tests are in e2e/src/main/kotlin.
+import type { Suite } from '../lib/ci-report';
+
+export type Step =
+  /** Runs test classes, or single tests written as Class#test. */
+  | { do: 'test'; tests: string[] }
+  /** Runs a test that must fail. If it passes, the suite cannot be trusted. */
+  | { do: 'mustFail'; test: string }
+  | { do: 'reboot' }
+  /** Installs and opens the other apps that use Shizuku. */
+  | { do: 'installOthers' }
+  /** Installs the older APK, before the first tests. */
+  | { do: 'installBaseline' }
+  /** Installs the APK under test over the older one. */
+  | { do: 'update' };
+
+export const PACKAGE = 'io.github.apollodaniel.frostnap.e2e';
+
+const RESTART = 'lifecycle.RestartTest';
+
+export const STEPS: Record<Suite, Step[]> = {
+  access: [
+    { do: 'mustFail', test: 'access.ConnectionTest#readyWithAdbAccess' },
+    { do: 'test', tests: ['access.WithoutShizukuTest'] },
+    { do: 'test', tests: ['access.PermissionTest', 'access.ConnectionTest'] },
+  ],
+  lifecycle: [
+    { do: 'test', tests: ['lifecycle.LaunchTest', 'lifecycle.SettingsTest'] },
+    { do: 'test', tests: [`${RESTART}#before_choosesAndConnects`] },
+    { do: 'reboot' },
+    { do: 'test', tests: [`${RESTART}#after_keepsChoicesAndConnectsAgain`] },
+  ],
+  ui: [{ do: 'test', tests: ['ui.LookTest'] }],
+  coexist: [
+    { do: 'installOthers' },
+    { do: 'test', tests: ['access.PermissionTest', 'access.ConnectionTest'] },
+    { do: 'test', tests: ['lifecycle.LaunchTest'] },
+  ],
+  stress: [{ do: 'test', tests: ['stress.EnduranceTest'] }],
+  upgrade: [
+    { do: 'installBaseline' },
+    { do: 'test', tests: [`${RESTART}#before_choosesAndConnects`] },
+    { do: 'update' },
+    { do: 'test', tests: [`${RESTART}#after_keepsChoicesAndConnectsAgain`] },
+  ],
+};

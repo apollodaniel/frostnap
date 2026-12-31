@@ -1,7 +1,7 @@
 // The results the CI jobs write, and the pull request comment made from them.
 // The files come from a pull request run, so everything in them is checked before use.
 
-export const SUITES = ['access', 'lifecycle', 'ui', 'upgrade'] as const;
+export const SUITES = ['access', 'lifecycle', 'ui', 'upgrade', 'coexist', 'stress'] as const;
 export type Suite = (typeof SUITES)[number];
 
 export interface DeviceResult {
@@ -99,9 +99,12 @@ function cell(r: DeviceResult | undefined): string {
   return `${icon} ${r.passed} passed${extra.length ? `, ${extra.join(', ')}` : ''}`;
 }
 
+/** One line per test, with every device where it happened. */
 function testList(title: string, devices: DeviceResult[], pick: (r: DeviceResult) => string[]): string[] {
-  const items = devices.flatMap((r) => pick(r).map((t) => `- \`${t}\` on ${escape(r.device)}`));
-  if (!items.length) return [];
+  const where = new Map<string, string[]>();
+  for (const r of devices) for (const t of pick(r)) where.set(t, [...(where.get(t) ?? []), escape(r.device)]);
+  if (!where.size) return [];
+  const items = [...where].sort(([a], [b]) => a.localeCompare(b)).map(([t, names]) => `- \`${t}\` on ${[...new Set(names)].sort().join(', ')}`);
   const more = items.length > MAX_LISTED ? [`- and ${items.length - MAX_LISTED} more, in the run`] : [];
   return ['', `**${title}**`, '', ...items.slice(0, MAX_LISTED), ...more];
 }
@@ -133,7 +136,10 @@ export function renderComment(report: Report): string {
   }
   out.push(...testList('Failed tests', devices, (r) => r.failed));
   out.push(...testList('Unstable tests: failed once, then passed', devices, (r) => r.flaky));
-  if (report.failedJobs.length) out.push('', '**Failed jobs**', '', ...report.failedJobs.slice(0, MAX_LISTED).map((j) => `- [${escape(j.name)}](${j.url})`));
+  // The table already shows the devices that sent a result.
+  const shown = new Set(devices.map((r) => `devices / ${r.suite}, ${r.device}`));
+  const jobs = report.failedJobs.filter((j) => !shown.has(j.name));
+  if (jobs.length) out.push('', '**Failed jobs**', '', ...jobs.slice(0, MAX_LISTED).map((j) => `- [${escape(j.name)}](${j.url})`));
   out.push('', `Commit ${report.sha.slice(0, 7)} · [full run](${report.runUrl})`);
   return out.join('\n') + '\n';
 }

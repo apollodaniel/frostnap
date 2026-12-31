@@ -6,4 +6,10 @@ What changes for people who use Frostnap. The format follows [Keep a Changelog](
 
 Nothing has been released yet.
 
+### Added
+
+- Connection to Shizuku. The home screen says what is missing and offers the one step that helps.
+- Light and dark themes, with the colors of the wallpaper.
+- English and Brazilian Portuguese.
+
 [Unreleased]: https://github.com/apollodaniel/frostnap/commits/main

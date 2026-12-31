@@ -113,6 +113,12 @@ O `docs/progresso.md` é o da revisão em andamento. **No início da Etapa 1 de 
 | Comando | O que faz |
 |---|---|
 | `bun test` | testes unitários dos scripts |
+| `bun run typecheck` | tipos dos scripts |
+| `./gradlew :core:check` | testes das regras, com cobertura mínima de 90% |
+| `./gradlew :app:testDebugUnitTest` | testes do app que não precisam de aparelho |
+| `./gradlew ktlintCheck :app:lintRelease` | formato do código e lint (`ktlintFormat` corrige o formato) |
+| `./gradlew :app:assemblePreview :e2e:assemblePreview` | o APK minificado de teste e o APK dos testes de ponta a ponta |
+| `gh workflow run release.yml --ref <branch>` | ensaio de release, sem publicar |
 | `bun run hooks:install` | instala os hooks do git (uma vez em cada clone) |
 | `bun run secrets:check` | procura segredos em todos os arquivos que o git vai versionar |
 
@@ -134,7 +140,9 @@ O `docs/progresso.md` é o da revisão em andamento. **No início da Etapa 1 de 
 - `PRODUCT.md`: quem usa o produto e para quê.
 - `tools/`: scripts em Bun. `lib/` tem a lógica com testes; `ci/` é o que os workflows usam.
 - `.github/`: workflows, formulários de issue, modelo de PR.
+- `core/`, `app/`, `e2e/`: regras, app e testes de ponta a ponta (ver `docs/architecture.md`).
 - `docs/`: documentação pública, em inglês (`docs/progresso.md` é o registro interno).
+- `docs/testing.md` e `docs/releasing.md`: como o CI testa e como se lança uma versão.
 - `docs/origin.md`: o que vem do Hail e do EnforceDoze, e o que muda em relação a eles.
 - `LICENSE` e `NOTICE`: GPL-3.0 e os créditos.
 

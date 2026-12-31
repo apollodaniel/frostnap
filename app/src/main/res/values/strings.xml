@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Frostnap</string>
+    <string name="back">Back</string>
+    <string name="settings">Settings</string>
+    <string name="about">About</string>
+
+    <string name="early_version">This is an early version. For now it only checks the connection to Shizuku. Freezing apps comes next.</string>
+
+    <string name="not_installed_title">Install Shizuku</string>
+    <string name="not_installed_text">Frostnap needs Shizuku, a free app that gives it the access to freeze other apps. Root is not needed.</string>
+    <string name="get_shizuku">Get Shizuku</string>
+    <string name="not_running_title">Start Shizuku</string>
+    <string name="not_running_text">Shizuku is installed but not running. Without root, Android stops it each time the phone restarts.</string>
+    <string name="open_shizuku">Open Shizuku</string>
+    <string name="outdated_title">Update Shizuku</string>
+    <string name="outdated_text">The version of Shizuku that is running is too old for Frostnap.</string>
+    <string name="needs_permission_title">Allow access</string>
+    <string name="needs_permission_text">Shizuku is running. Allow Frostnap to use it, and confirm in the window that opens.</string>
+    <string name="allow_access">Allow access</string>
+    <string name="blocked_title">Access is blocked</string>
+    <string name="blocked_text">Shizuku was told not to ask again. Open it and turn Frostnap on in the list of authorized apps.</string>
+    <string name="connecting_title">Connecting</string>
+    <string name="connecting_text">It takes a few seconds.</string>
+    <string name="failed_title">Could not connect</string>
+    <string name="failed_text">Shizuku is running, but it did not answer. Try again. If it goes on, stop Shizuku and start it again.</string>
+    <string name="try_again">Try again</string>
+    <string name="ready_title">Everything is ready</string>
+    <string name="ready_adb_text">Connected through Shizuku, with ADB access.</string>
+    <string name="ready_root_text">Connected through Shizuku, with root access.</string>
+
+    <string name="theme">Theme</string>
+    <string name="theme_system">Follow the system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="dynamic_color">Wallpaper colors</string>
+    <string name="dynamic_color_text">Takes the colors of the app from your wallpaper</string>
+
+    <string name="version">Version</string>
+    <string name="source_code">Source code</string>
+    <string name="license">License</string>
+    <string name="license_text">Free software, under the GPL-3.0</string>
+    <string name="report_problem">Report a problem</string>
+    <string name="report_problem_text">Opens the issues page of the project</string>
+    <string name="thanks">Built on the work of</string>
+    <string name="thanks_hail">Freezing apps</string>
+    <string name="thanks_enforcedoze">Forcing Doze. It continues ForceDoze.</string>
+    <string name="thanks_shizuku">Access without root</string>
+    <string name="created_by">Created by Apollo Daniel</string>
+</resources>

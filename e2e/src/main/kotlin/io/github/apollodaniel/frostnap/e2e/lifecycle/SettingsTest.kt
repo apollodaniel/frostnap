@@ -1,0 +1,76 @@
+package io.github.apollodaniel.frostnap.e2e.lifecycle
+
+import io.github.apollodaniel.frostnap.e2e.support.Device
+import io.github.apollodaniel.frostnap.e2e.support.E2eTest
+import io.github.apollodaniel.frostnap.e2e.support.Frostnap
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+
+class SettingsTest : E2eTest() {
+    @Before
+    fun openSettings() {
+        Frostnap.clearData()
+        Frostnap.open()
+        Frostnap.tap("openSettings")
+        Frostnap.waitUntilChosen("theme_system")
+    }
+
+    @After
+    fun upright() {
+        Device.ui.setOrientationNatural()
+        Device.ui.unfreezeRotation()
+    }
+
+    @Test
+    fun choices_surviveAForcedStop() {
+        choose()
+        Frostnap.reopen()
+        Frostnap.tap("openSettings")
+        expectChoices()
+    }
+
+    @Test
+    fun screen_survivesRotation() {
+        choose()
+        Device.ui.setOrientationLeft()
+        expectChoices()
+        Device.ui.setOrientationNatural()
+        expectChoices()
+    }
+
+    @Test
+    fun screen_survivesTheSystemClosingTheApp() {
+        choose()
+        Device.ui.pressHome()
+        val before = Device.waitFor("the app process") { Frostnap.pid() }
+        // Only closes an app that is in the background, as Android does when it needs memory.
+        Device.waitUntil("the system to close the app") {
+            Device.run("am kill ${Device.target}")
+            Frostnap.pid() != before
+        }
+        Frostnap.open()
+        expectChoices()
+    }
+
+    @Test
+    fun back_returnsToTheHomeScreen() {
+        Device.ui.pressBack()
+        Frostnap.find("openAbout")
+        Frostnap.tap("openAbout")
+        Frostnap.tap("back")
+        Frostnap.find("openAbout")
+    }
+
+    private fun choose() {
+        Frostnap.tap("theme_dark")
+        Frostnap.waitUntilChosen("theme_dark")
+        Frostnap.tap("dynamicColor")
+        Device.waitUntil("wallpaper colors off") { !Frostnap.find("dynamicColor").isChecked }
+    }
+
+    private fun expectChoices() {
+        Frostnap.waitUntilChosen("theme_dark")
+        Device.waitUntil("wallpaper colors still off") { !Frostnap.find("dynamicColor").isChecked }
+    }
+}

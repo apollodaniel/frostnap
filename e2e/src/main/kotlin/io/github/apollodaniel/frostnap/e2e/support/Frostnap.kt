@@ -1,0 +1,110 @@
+package io.github.apollodaniel.frostnap.e2e.support
+
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
+import androidx.test.uiautomator.UiObject2
+
+/** What the home screen can say about Shizuku. The tag of each one is in HomeScreen.kt. */
+enum class Status(val tag: String) {
+    NOT_INSTALLED("status_notInstalled"),
+    NOT_RUNNING("status_notRunning"),
+    NEEDS_PERMISSION("status_needsPermission"),
+    READY("status_ready")
+}
+
+/** Drives the app the way a person does: by what is on the screen. */
+object Frostnap {
+    private const val HOME = "status_"
+
+    fun open() {
+        val activity = "${Device.target}/io.github.apollodaniel.frostnap.MainActivity"
+        // The same intent as the launcher, so an app that was open comes back where it was.
+        val result = Device.run("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $activity")
+        check("Error" !in result) { "The app did not open: $result" }
+        Device.waitUntil("Frostnap on the screen") { Device.ui.hasObject(By.pkg(Device.target).depth(0)) }
+    }
+
+    fun forceStop() {
+        val before = pid()
+        Device.run("am force-stop ${Device.target}")
+        // Shizuku can start the app again at once, to hand its connection over. That is another process.
+        Device.waitUntil("Frostnap to stop") { before == null || pid() != before }
+    }
+
+    fun reopen() {
+        forceStop()
+        open()
+    }
+
+    /** Back to how it is right after the installation. */
+    fun clearData() {
+        val result = Device.run("pm clear ${Device.target}").trim()
+        check(result == "Success") { "pm clear: $result" }
+    }
+
+    fun pid(): String? = Device.processNamed(Device.target)?.pid
+
+    /** After the privileged process dies. Longer than this means that the first try was lost. */
+    fun waitForRecovery() = waitForStatus(Status.READY, 8_000)
+
+    fun waitForStatus(status: Status, timeoutMs: Long = 30_000) {
+        try {
+            Device.waitUntil("the status ${status.name}", timeoutMs) { Device.ui.hasObject(By.res(status.tag)) }
+        } catch (e: AssertionError) {
+            throw AssertionError("${e.message}. The screen shows: ${currentStatus()}", e)
+        }
+    }
+
+    /** Opens the app with Shizuku running and the permission given. */
+    fun openConnected() {
+        Shizuku.start()
+        reopen()
+        val answers = listOf(Status.READY.tag, Status.NEEDS_PERMISSION.tag)
+        Device.waitUntil("an answer from Shizuku", 30_000) { currentStatus() in answers }
+        if (currentStatus() == Status.NEEDS_PERMISSION.tag) {
+            tap("primaryAction")
+            Shizuku.allow()
+        }
+        waitForStatus(Status.READY)
+    }
+
+    fun currentStatus(): String = retryWhenStale { Device.ui.findObject(By.res(Regex("$HOME.*").toPattern()))?.resourceName ?: "none" }
+
+    /** Finds an element by its tag and scrolls down to it when needed. */
+    fun find(tag: String): UiObject2 = Device.waitFor("the element $tag") {
+        Device.ui.findObject(By.res(tag)) ?: run {
+            scrollDown()
+            null
+        }
+    }
+
+    fun tap(tag: String) = retryWhenStale { find(tag).click() }
+
+    fun waitUntilChosen(tag: String) = Device.waitUntil("$tag to be chosen") { find(tag).let { it.isChecked || it.isSelected } }
+
+    fun textOf(tag: String): String = retryWhenStale { find(tag).text.orEmpty() }
+
+    fun has(selector: BySelector): Boolean = Device.ui.hasObject(selector.pkg(Device.target))
+
+    private fun scrollDown() {
+        try {
+            Device.ui.findObject(By.pkg(Device.target).scrollable(true))?.scroll(Direction.DOWN, 0.5f)
+        } catch (_: StaleObjectException) {
+            // The screen changed. The next try sees the new one.
+        }
+    }
+
+    /** The tree can change between finding an element and using it. */
+    private fun <T> retryWhenStale(action: () -> T): T {
+        repeat(3) {
+            try {
+                return action()
+            } catch (_: StaleObjectException) {
+                Device.ui.waitForIdle()
+            }
+        }
+        return action()
+    }
+}

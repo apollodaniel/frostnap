@@ -1,0 +1,69 @@
+# Testing
+
+Every pull request builds the app, tests it on 18 emulators and gets one comment with the APK and the results. Nothing reaches `main` while the `gate` check is not green.
+
+## On your computer
+
+You need Java 21, the Android SDK and [Bun](https://bun.sh/).
+
+| Command | What it does |
+|---|---|
+| `./gradlew :core:check` | Tests of the rules, with the 90% coverage limit |
+| `./gradlew :app:testDebugUnitTest` | Tests of the app that need no device |
+| `./gradlew ktlintCheck :app:lintRelease` | Code format and Android lint. `ktlintFormat` fixes the format |
+| `bun test` and `bun run typecheck` | Tests and types of the project scripts |
+
+To run an end-to-end suite on an emulator or device that is already on:
+
+```bash
+./gradlew :app:assemblePreview :e2e:assemblePreview
+bun tools/ci/fetch.ts shizuku-13.6.0 out/shizuku.apk
+bun tools/e2e/run.ts --suite access --device local --serial emulator-5554 \
+  --app app/build/outputs/apk/preview/app-preview.apk \
+  --tests e2e/build/outputs/apk/preview/e2e-preview.apk \
+  --shizuku out/shizuku.apk --target io.github.apollodaniel.frostnap.preview --out out
+```
+
+> [!WARNING]
+> The tests remove and install Shizuku, clear the data of Frostnap Preview and change the theme, language and text size. Do not run them on the phone you use.
+
+## In a pull request
+
+The workflow is [`ci.yml`](../.github/workflows/ci.yml).
+
+| Job | What it checks |
+|---|---|
+| `static` | Secrets, commit messages, scripts, workflows, code format, Android lint |
+| `unit` | Unit tests and coverage |
+| `build` | Builds the APK and the tests, and compares the size with `main` |
+| `devices / access` | Android 12 to 17: Shizuku missing, stopped, denied, allowed, taken away, killed and restarted |
+| `devices / lifecycle` | Android 12 to 17: launch, settings, rotation, the system closing the app, restart of the device |
+| `devices / ui` | Phone, tablet and foldable: light and dark, both languages, right to left, text at 200%, accessibility |
+| `devices / upgrade` | Updates from the last APK of `main` and checks that everything was kept |
+| `gate` | Passes only when all of the above did |
+
+The tests use the minified APK, the same kind people install. Minifying can break the connection to Shizuku in ways a debug build does not show.
+
+The APK of a pull request is called **Frostnap Preview**. It has a package name of its own, so it installs next to the real app. It is signed with a [public test key](../keys): never trust that signature for anything else.
+
+## Every night
+
+[`nightly.yml`](../.github/workflows/nightly.yml) runs what is too long or too unusual for a pull request:
+
+- hundreds of forced failures and restarts, random touches, and the screen going off with Doze forced;
+- system images with the Play Store, with 16 KB memory pages, and of newer and preview versions of Android;
+- other versions of Shizuku, and Hail and EnforceDoze installed side by side;
+- two builds on different machines, which must be identical byte by byte.
+
+When everything passes and there is something new, the APK goes to the [`nightly`](https://github.com/apollodaniel/frostnap/releases/tag/nightly) pre-release. When something fails, one issue is opened, or updated if it is already open.
+
+## Rules that keep the tests honest
+
+- **No silent retries.** A test that fails runs once more. If it passes then, the comment lists it as unstable.
+- **The tests are tested.** Each run first tries the main connection test without Shizuku, where it must fail. If it passes, the suite is reported as broken.
+- **Evidence.** A failure keeps a video, a screenshot, the system log and the state of the services, for 14 days, in the artifacts of the run.
+- **Pinned downloads.** Shizuku and the other apps come from their official releases, and each file must have the expected SHA-256.
+
+## What emulators cannot tell
+
+Phones change Android. Battery managers of some brands stop apps in the background, wireless debugging behaves in its own way on each phone, and the Play Store needs an account. That part is tested by hand before each release, and [device reports](https://github.com/apollodaniel/frostnap/issues/new?template=2-device.yml) help a lot.

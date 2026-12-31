@@ -17,11 +17,17 @@ O Frostnap é um app Android livre que junta duas tarefas em um lugar só: conge
 > [!IMPORTANT]
 > O Frostnap está no começo do desenvolvimento e ainda não tem versão publicada. A tabela abaixo diz o que já funciona.
 
+<p align="center">
+  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/1_home.png" width="220" alt="Tela inicial: tudo pronto">
+  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/2_settings.png" width="220" alt="Ajustes no tema escuro">
+  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/3_about.png" width="220" alt="Tela Sobre">
+</p>
+
 ## Funções
 
 | Função | Situação |
 |---|---|
-| Conexão com o Shizuku, com uma verificação que mostra o que falta | Em andamento |
+| Conexão com o Shizuku, com uma verificação que mostra o que falta | Pronta |
 | Congelar e descongelar um app | Prevista para a 0.1 |
 | Perfis: congelar vários apps de uma vez, cada perfil com o seu modo | Prevista para a 0.1 |
 | Tela apagada: congelar e depois entrar em Doze profundo | Prevista para a 0.1 |
@@ -49,6 +55,12 @@ Se você precisa de algo agora, os dois são bons projetos. O [docs/origin.md](d
 ## Privacidade
 
 O Frostnap não tem permissão de internet, então não consegue enviar nada para lugar nenhum. Não tem anúncio, rastreador nem conta. Os seus perfis ficam no celular.
+
+## Como é feito e testado
+
+Cada mudança é testada em 18 emuladores, do Android 12 ao 17, em celular, tablet e dobrável, com o mesmo APK minificado que as pessoas instalam. Testes mais longos rodam toda noite. As versões são geradas e assinadas pelo GitHub Actions, com uma prova de origem que qualquer pessoa pode conferir.
+
+Em inglês: [arquitetura](docs/architecture.md) · [testes](docs/testing.md) · [lançamento](docs/releasing.md)
 
 ## Ajuda e sugestões
 

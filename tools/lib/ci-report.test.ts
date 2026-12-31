@@ -60,6 +60,21 @@ describe('renderComment', () => {
     expect(md).toContain('| Android 12 (API 31) | ✅ 8 passed | – no result |');
     expect(md).toContain('| Android 17 (API 37) | – no result | – no result |');
   });
+  test('a test that failed in many places takes one line, and its job is not repeated', () => {
+    const md = renderComment(
+      report({
+        conclusion: 'failure',
+        results: [device({ status: 'failed', failed: ['A#x'], device: 'api-32' }), device({ status: 'failed', failed: ['A#x'] })],
+        failedJobs: [
+          { name: 'devices / access, api-31', url: 'https://github.com/o/r/job/1' },
+          { name: 'static', url: 'https://github.com/o/r/job/2' },
+        ],
+      }),
+    );
+    expect(md).toContain('- `A#x` on api-31, api-32\n');
+    expect(md).not.toContain('job/1');
+    expect(md).toContain('[static](https://github.com/o/r/job/2)');
+  });
   test('lists failed and unstable tests and jobs', () => {
     const md = renderComment(
       report({
