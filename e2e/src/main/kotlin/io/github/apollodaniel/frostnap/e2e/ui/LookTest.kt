@@ -5,6 +5,7 @@ import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Output
+import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -21,8 +22,18 @@ import org.junit.runners.Parameterized
 @RunWith(Parameterized::class)
 class LookTest(private val language: String, private val night: Boolean, private val fontScale: String, private val mirrored: Boolean) :
     E2eTest() {
+    private val free = Sleeper(1)
+    private val frozen = Sleeper(2)
+
     @Before
     fun prepare() {
+        free.reset()
+        frozen.reset()
+        // Not by Frostnap, so that the list has both kinds of line without another tap.
+        Sleeper(3).run {
+            reset()
+            suspendOutside()
+        }
         Device.run("cmd uimode night ${if (night) "yes" else "no"}")
         Device.run("settings put system font_scale $fontScale")
         mirror(mirrored)
@@ -30,6 +41,9 @@ class LookTest(private val language: String, private val night: Boolean, private
         setLanguage("de")
         setLanguage(language)
         Frostnap.openConnected()
+        Frostnap.search(frozen.label)
+        Frostnap.tap("freeze_${frozen.name}")
+        Frostnap.waitForFrozen(frozen)
     }
 
     @After
@@ -42,8 +56,14 @@ class LookTest(private val language: String, private val night: Boolean, private
 
     @Test
     fun everyScreen_isReadableAndAccessible() {
-        checkScreen("home", "openAbout")
+        Frostnap.search("Sleeper")
+        Frostnap.waitForFrozen(frozen)
+        checkScreen("home", "app_${free.name}")
         assertEquals("The layout is mirrored", mirrored, actionsAreOnTheLeft())
+
+        Frostnap.tap("app_${free.name}")
+        checkScreen("app", "disable")
+        Frostnap.tap("back")
 
         Frostnap.tap("openSettings")
         checkScreen("settings", "dynamicColor")

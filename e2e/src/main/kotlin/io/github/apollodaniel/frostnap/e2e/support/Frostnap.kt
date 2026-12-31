@@ -85,6 +85,23 @@ object Frostnap {
 
     fun tap(tag: String) = retryWhenStale { find(tag).click() }
 
+    /** Leaves only this app in the list. */
+    fun search(text: String) {
+        Device.waitUntil("the search to have $text") {
+            Device.ui.findObject(By.res("search"))?.let { field ->
+                if (field.text != text) field.text = text
+                field.text == text
+            } ?: false
+        }
+    }
+
+    /** The button says what can be done to the app, so it also tells the state. */
+    fun waitForFrozen(app: Sleeper) = Device.waitUntil("${app.name} frozen in the list") { hasTag("unfreeze_${app.name}") }
+
+    fun waitForFree(app: Sleeper) = Device.waitUntil("${app.name} free in the list") { hasTag("freeze_${app.name}") }
+
+    fun hasTag(tag: String): Boolean = Device.ui.hasObject(By.res(tag))
+
     fun waitUntilChosen(tag: String) = Device.waitUntil("$tag to be chosen") { find(tag).let { it.isChecked || it.isSelected } }
 
     fun textOf(tag: String): String = retryWhenStale { find(tag).text.orEmpty() }

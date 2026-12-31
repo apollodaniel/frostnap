@@ -88,7 +88,11 @@ android {
         disable += listOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "OldTargetApi")
     }
 
-    testOptions.unitTests.all { it.useJUnitPlatform() }
+    testOptions.unitTests {
+        // The log of Android does nothing in a test on the computer, instead of failing.
+        isReturnDefaultValues = true
+        all { it.useJUnitPlatform() }
+    }
 }
 
 kotlin {

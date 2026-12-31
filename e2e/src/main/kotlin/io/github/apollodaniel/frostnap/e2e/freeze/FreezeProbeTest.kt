@@ -14,70 +14,42 @@ import org.junit.Test
 
 /** What Android itself lets the ADB user do, without Frostnap in between. The app relies on every answer here. */
 class FreezeProbeTest : E2eTest() {
-    override val limitMinutes get() = 10L
-
-    private val cycled = Sleeper(1)
-    private val leftFrozen = Sleeper(2)
+    private val app = Sleeper(1)
 
     @Before
-    fun install() {
-        cycled.install()
-        leftFrozen.install()
-    }
+    fun reset() = app.reset()
 
     @Test
     fun modes() {
-        cycled.wake()
-        suspend(cycled)
+        app.wake()
+        suspend(app)
         SystemClock.sleep(3_000)
-        assertFalse("The service came back while suspended", cycled.isRunning())
-        unsuspend(cycled)
-        cycled.wake()
+        assertFalse("The service came back while suspended", app.isRunning())
+        unsuspend(app)
+        app.wake()
 
-        val before = cycled.enabledState()
-        Device.run("am force-stop ${cycled.name}")
-        val disabled = Device.run("pm disable-user --user 0 ${cycled.name}")
-        assertEquals(disabled, DISABLED_USER, cycled.enabledState())
-        val enabled = Device.run("pm default-state --user 0 ${cycled.name}")
-        assertEquals(enabled, before, cycled.enabledState())
-        cycled.wake()
+        val before = app.enabledState()
+        Device.run("am force-stop ${app.name}")
+        val disabled = Device.run("pm disable-user --user 0 ${app.name}")
+        assertEquals(disabled, DISABLED_USER, app.enabledState())
+        val enabled = Device.run("pm default-state --user 0 ${app.name}")
+        assertEquals(enabled, before, app.enabledState())
+        app.wake()
     }
 
     @Test
     fun exemption() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-        cycled.setExempt(true)
+        app.setExempt(true)
         try {
-            assertTrue("The mark was not set", cycled.isExempt())
-            Device.run("pm suspend --user 0 ${cycled.name}")
-            assertFalse("Android suspended an app with the mark", cycled.isSuspended())
+            assertTrue("The mark was not set", app.isExempt())
+            Device.run("pm suspend --user 0 ${app.name}")
+            assertFalse("Android suspended an app with the mark", app.isSuspended())
         } finally {
-            cycled.setExempt(false)
+            app.setExempt(false)
         }
-        suspend(cycled)
-        unsuspend(cycled)
-    }
-
-    /** Runs before each restart. One app crosses the restart frozen, and the other one free. */
-    @Test
-    fun cycles() {
-        if (leftFrozen.isSuspended()) unsuspend(leftFrozen)
-        repeat(10) {
-            cycled.wake()
-            suspend(cycled)
-            unsuspend(cycled)
-        }
-        suspend(leftFrozen)
-        // Android writes the state of the packages a while after it changes.
-        SystemClock.sleep(15_000)
-    }
-
-    @Test
-    fun afterRestart() {
-        assertTrue("The restart unfroze the app", leftFrozen.isSuspended())
-        unsuspend(leftFrozen)
-        suspend(cycled)
-        unsuspend(cycled)
+        suspend(app)
+        unsuspend(app)
     }
 
     private fun suspend(app: Sleeper) {

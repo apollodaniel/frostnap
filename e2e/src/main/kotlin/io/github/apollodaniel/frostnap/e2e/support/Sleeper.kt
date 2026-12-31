@@ -1,12 +1,14 @@
 package io.github.apollodaniel.frostnap.e2e.support
 
+import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 
 /** One of the copies of the app that exists to be frozen. It is inside the APK of the tests. */
 class Sleeper(number: Int) {
     private val file = "sleeper-n$number-debug.apk"
-    val name = "io.github.apollodaniel.frostnap.sleeper.n$number"
+    val name = "$PACKAGE.n$number"
+    val label = "Sleeper $number"
 
     fun install() {
         if ("package:" in Device.run("pm path $name")) return
@@ -27,8 +29,53 @@ class Sleeper(number: Int) {
 
     /** Opens it and waits until its service runs. */
     fun wake() {
-        Device.run("am start -W -n $name/io.github.apollodaniel.frostnap.sleeper.SleeperActivity")
+        Device.run("am start -W -n $name/$PACKAGE.SleeperActivity")
         Device.waitUntil("$name to run") { isRunning() }
+    }
+
+    fun forceStop() {
+        Device.run("am force-stop $name")
+    }
+
+    /** The number of `AppOpsManager.MODE_*` as the system names it: allow, ignore, or default when nothing was set. */
+    fun background(): String {
+        val answer = Device.run("cmd appops get $name RUN_ANY_IN_BACKGROUND")
+        return Regex("RUN_ANY_IN_BACKGROUND: (\\w+)").find(answer)?.groupValues?.get(1) ?: "default"
+    }
+
+    fun setBackground(mode: String) {
+        Device.run("cmd appops set $name RUN_ANY_IN_BACKGROUND $mode")
+    }
+
+    /** As another tool would do it. */
+    fun suspendOutside() {
+        Device.run("pm suspend --user 0 $name")
+        Device.waitUntil("$name to be suspended") { isSuspended() }
+    }
+
+    fun unsuspendOutside() {
+        Device.run("pm unsuspend --user 0 $name")
+        Device.waitUntil("$name to be free") { !isSuspended() }
+    }
+
+    /** Nothing frozen, restricted or marked, whatever an earlier test left. */
+    fun reset() {
+        install()
+        Device.run("pm unsuspend --user 0 $name")
+        Device.run("pm default-state --user 0 $name")
+        setBackground("default")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) setExempt(false)
+        forceStop()
+    }
+
+    fun becomeAdmin() {
+        val answer = Device.run("dpm set-active-admin --user 0 $name/$PACKAGE.AdminReceiver")
+        check("Success" in answer) { "$name is not an administrator: $answer" }
+    }
+
+    fun resignAsAdmin() {
+        Device.run("am start -W -S -n $name/$PACKAGE.SleeperActivity --ez resign true")
+        Device.waitUntil("$name to stop being an administrator") { name !in Device.run("dumpsys device_policy") }
     }
 
     fun isRunning(): Boolean = Device.processNamed(name) != null
@@ -48,6 +95,7 @@ class Sleeper(number: Int) {
     private fun userState(): String = Device.run("dumpsys package $name").lines().firstOrNull { it.trim().startsWith("User 0:") }.orEmpty()
 
     private companion object {
+        const val PACKAGE = "io.github.apollodaniel.frostnap.sleeper"
         const val EXEMPTION = "SYSTEM_EXEMPT_FROM_SUSPENSION"
     }
 }

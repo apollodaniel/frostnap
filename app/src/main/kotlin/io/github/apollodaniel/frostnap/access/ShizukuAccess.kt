@@ -39,7 +39,10 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
      * Has to be held while connected. Android drops the notice that a process died when nothing points to
      * its binder anymore, and minifying removes a field that is never read. [refresh] reads it.
      */
-    private var service: IPrivilegedService? = null
+    private val mutableService = MutableStateFlow<IPrivilegedService?>(null)
+
+    /** Null while there is no connection. */
+    val service: StateFlow<IPrivilegedService?> = mutableService.asStateFlow()
     private val pending = PendingStep(scope)
 
     private val request = ConnectionRequest(context)
@@ -72,7 +75,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         Shizuku.addBinderReceivedListenerSticky { restart() }
         Shizuku.addBinderDeadListener {
             pending.cancel()
-            service = null
+            mutableService.value = null
             link = ServiceLink.Idle
             publish()
         }
@@ -81,7 +84,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
 
     /** Reads everything again. Call it when the app comes back to the screen. */
     fun refresh() {
-        if (link is ServiceLink.Connected && service?.asBinder()?.isBinderAlive != true) return onServiceLost()
+        if (link is ServiceLink.Connected && service.value?.asBinder()?.isBinderAlive != true) return onServiceLost()
         if (canConnect() && link == ServiceLink.Idle) connect() else publish()
         askForConnection()
     }
@@ -149,13 +152,13 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         if (uid == null) return onServiceLost()
         pending.cancel()
         reconnect.reset()
-        service = candidate
+        mutableService.value = candidate
         link = ServiceLink.Connected(uid)
         publish()
     }
 
     private fun onServiceLost() {
-        service = null
+        mutableService.value = null
         val wait = if (canConnect()) reconnect.nextDelay() else null
         link = if (wait == null && canConnect()) ServiceLink.Failed else ServiceLink.Idle
         publish()

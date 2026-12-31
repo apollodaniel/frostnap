@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.github.apollodaniel.frostnap.ui.FrostnapUi
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as FrostnapApp
@@ -12,12 +13,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { FrostnapUi(app.access, app.settings) }
+        setContent { FrostnapUi(app.access, app.settings, app.freezer, app.freezeActions) }
     }
 
     override fun onResume() {
         super.onResume()
         // Shizuku may have been installed, started or opened while this app was in the background.
         app.access.refresh()
+        // And apps may have been frozen or unfrozen by something else.
+        app.scope.launch { app.freezer.refresh() }
     }
 }

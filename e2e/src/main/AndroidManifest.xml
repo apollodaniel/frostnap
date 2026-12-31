@@ -4,4 +4,18 @@
     <!-- The tests ask the system about any app they drive. -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES" />
+
+    <application>
+        <receiver
+            android:name=".support.AdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+    </application>
 </manifest>

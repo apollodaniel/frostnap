@@ -1,5 +1,7 @@
 package io.github.apollodaniel.frostnap.e2e.stress
 
+import androidx.test.platform.app.InstrumentationRegistry
+import io.github.apollodaniel.frostnap.e2e.support.AdminReceiver
 import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
@@ -13,7 +15,13 @@ class RandomTouchesTest : E2eTest() {
     override val limitMinutes get() = 15L
 
     @Before
-    fun connected() = Frostnap.openConnected()
+    fun connected() {
+        // The touches freeze whatever they find. An administrator of the device is protected, so the tests go on.
+        val tests = InstrumentationRegistry.getInstrumentation().context.packageName
+        val answer = Device.run("dpm set-active-admin --user 0 $tests/${AdminReceiver::class.java.name}")
+        check("Success" in answer) { "The tests are not protected: $answer" }
+        Frostnap.openConnected()
+    }
 
     @Test
     fun randomTouches_doNotStopTheApp() {
