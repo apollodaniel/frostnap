@@ -10,6 +10,10 @@ A revisão em andamento é a `REVISAO-1.md`. O plano completo tem 3 revisões; o
 - 2026-12-31: o repositório nasce público, e build, testes e releases rodam no CI do GitHub. Antes o plano era repositório privado e release feita no computador.
 - 2026-12-31: só o dono mantém o projeto. O público participa por issues e Discussions; PRs de fora ficam fechados por enquanto.
 - 2026-12-31: ocultar apps saiu da Revisão 1. Sem root, o Shizuku não consegue (tabela do README do Hail); entra na Revisão 3.
+- 2026-12-31: a minificação (R8) apaga campos que ninguém lê. A referência ao serviço privilegiado sumia, e o app não percebia a morte dele. Referência que precisa viver tem de ser lida em algum ponto (`ShizukuAccess.refresh`).
+- 2026-12-31: no Android 17, o Shizuku 13.6.0 só entrega a conexão quando o processo do app inicia (RikkaApps/Shizuku, issue 1988). O app passou a pedi-la ao voltar para a tela (`ConnectionRequest`).
+- 2026-12-31: do Android 12 ao 14, uma permissão nova vai para o disco até 10 s depois. Teste que reinicia o aparelho espera 15 s antes.
+- 2026-12-31: o CodeQL só lê Kotlin até a versão 2.4.30, e o projeto usa a 2.5.0. Ele analisa só os workflows e os scripts; a issue 19 acompanha.
 
 ## Etapa 1: não iniciada
 - [ ] os itens do "Pronto quando" da Etapa 1 entram aqui quando a etapa começar (cada um com a forma como foi verificado)
