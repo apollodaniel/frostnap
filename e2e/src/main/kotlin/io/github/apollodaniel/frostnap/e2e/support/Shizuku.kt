@@ -63,12 +63,18 @@ object Shizuku {
         Device.waitUntil("the permission window to close") { !Device.ui.hasObject(By.pkg(PACKAGE).res(button)) }
     }
 
-    /** The starter is a native library. Older versions also accept the script they write to the storage. */
+    /** The starter is a native library. Shizuku 13.5 leaves it inside its APK, and it only runs from a copy with this name. */
     private fun starter(): String {
         val base = Device.run("pm path $PACKAGE").lines().first { it.startsWith("package:") }.removePrefix("package:").trim()
         val folder = base.substringBeforeLast('/')
         val abi = Device.run("getprop ro.product.cpu.abi").trim()
         val instructionSet = mapOf("x86_64" to "x86_64", "x86" to "x86", "arm64-v8a" to "arm64", "armeabi-v7a" to "arm").getValue(abi)
-        return "$folder/lib/$instructionSet/libshizuku.so"
+        val installed = "$folder/lib/$instructionSet/libshizuku.so"
+        if (Device.run("ls $installed").trim() == installed) return installed
+        val copy = "/data/local/tmp/shizuku_starter"
+        Device.run("unzip -o -d /data/local/tmp $base lib/$abi/libshizuku.so")
+        Device.run("cp /data/local/tmp/lib/$abi/libshizuku.so $copy")
+        Device.run("chmod 700 $copy")
+        return copy
     }
 }
