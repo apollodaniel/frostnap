@@ -75,8 +75,11 @@ class Sleeper(number: Int) {
 
     fun resignAsAdmin() {
         Device.run("am start -W -S -n $name/$PACKAGE.SleeperActivity --ez resign true")
-        Device.waitUntil("$name to stop being an administrator") { name !in Device.run("dumpsys device_policy") }
+        Device.waitUntil("$name to stop being an administrator") { !isAdmin() }
     }
+
+    /** Other parts of the report still name the app after it stops being one. */
+    private fun isAdmin(): Boolean = Device.run("dumpsys device_policy").lines().any { it.trim() == "$name/$PACKAGE.AdminReceiver:" }
 
     fun isRunning(): Boolean = Device.processNamed(name) != null
 

@@ -29,12 +29,13 @@ export const STEPS: Record<Suite, Step[]> = {
   ],
   lifecycle: [
     { do: 'test', tests: ['lifecycle.LaunchTest', 'lifecycle.SettingsTest'] },
-    { do: 'test', tests: ['freeze.FreezeTest'] },
     { do: 'test', tests: [`${RESTART}#before_choosesAndConnects`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#before_freezes'] },
     { do: 'reboot' },
     { do: 'test', tests: [`${RESTART}#after_keepsChoicesAndConnectsAgain`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
+    // It gives the permission and clears the data, and the restart needs a phone where nobody did that.
+    { do: 'test', tests: ['freeze.FreezeTest'] },
   ],
   ui: [{ do: 'test', tests: ['ui.LookTest'] }],
   coexist: [

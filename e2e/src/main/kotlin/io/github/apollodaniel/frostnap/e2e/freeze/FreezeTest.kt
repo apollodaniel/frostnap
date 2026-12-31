@@ -31,6 +31,8 @@ class FreezeTest : E2eTest() {
     @Test
     fun suspending_closesTheAppAndGivesEverythingBack() {
         app.setBackground("allow")
+        // Where this is also the default, as on Android 12, the system names it so.
+        val before = app.background()
         app.wake()
         Frostnap.open()
         freeze()
@@ -41,7 +43,7 @@ class FreezeTest : E2eTest() {
 
         unfreeze()
         assertFalse("Still suspended", app.isSuspended())
-        assertEquals("allow", app.background())
+        assertEquals(before, app.background())
         app.wake()
     }
 

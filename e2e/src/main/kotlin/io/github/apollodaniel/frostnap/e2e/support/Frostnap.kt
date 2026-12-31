@@ -78,20 +78,23 @@ object Frostnap {
     /** Finds an element by its tag and scrolls down to it when needed. */
     fun find(tag: String): UiObject2 = Device.waitFor("the element $tag") {
         Device.ui.findObject(By.res(tag)) ?: run {
-            scrollDown()
+            scroll(Direction.DOWN)
             null
         }
     }
 
     fun tap(tag: String) = retryWhenStale { find(tag).click() }
 
-    /** Leaves only this app in the list. */
+    /** Leaves only this app in the list. The field is at the top, so a list that was scrolled goes back first. */
     fun search(text: String) {
         Device.waitUntil("the search to have $text") {
-            Device.ui.findObject(By.res("search"))?.let { field ->
-                if (field.text != text) field.text = text
-                field.text == text
-            } ?: false
+            val field = Device.ui.findObject(By.res("search"))
+            if (field == null) {
+                scroll(Direction.UP)
+            } else if (field.text != text) {
+                field.text = text
+            }
+            field?.text == text
         }
     }
 
@@ -108,9 +111,9 @@ object Frostnap {
 
     fun has(selector: BySelector): Boolean = Device.ui.hasObject(selector.pkg(Device.target))
 
-    private fun scrollDown() {
+    private fun scroll(direction: Direction) {
         try {
-            Device.ui.findObject(By.pkg(Device.target).scrollable(true))?.scroll(Direction.DOWN, 0.5f)
+            Device.ui.findObject(By.pkg(Device.target).scrollable(true))?.scroll(direction, 0.5f)
         } catch (_: StaleObjectException) {
             // The screen changed. The next try sees the new one.
         }
