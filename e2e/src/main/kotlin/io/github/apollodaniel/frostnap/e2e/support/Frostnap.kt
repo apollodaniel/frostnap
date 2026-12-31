@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.e2e.support
 
+import android.os.SystemClock
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
@@ -42,6 +43,8 @@ object Frostnap {
     fun clearData() {
         val result = Device.run("pm clear ${Device.target}").trim()
         check(result == "Success") { "pm clear: $result" }
+        // Android stops the app once more a moment after it answers, and would close it if it were already open.
+        SystemClock.sleep(2_000)
     }
 
     fun pid(): String? = Device.processNamed(Device.target)?.pid

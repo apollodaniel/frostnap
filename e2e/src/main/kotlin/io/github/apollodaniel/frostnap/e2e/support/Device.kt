@@ -2,6 +2,7 @@ package io.github.apollodaniel.frostnap.e2e.support
 
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
@@ -51,6 +52,12 @@ object Device {
     fun waitUntil(what: String, timeoutMs: Long = 20_000, check: () -> Boolean) {
         waitFor(what, timeoutMs) { if (check()) true else null }
     }
+
+    /** Presses an element of another app through accessibility. Returns false when it is not there. */
+    fun press(owner: String, id: String): Boolean = instrumentation.uiAutomation.windows.mapNotNull { it.root }
+        .filter { it.packageName == owner }
+        .flatMap { it.findAccessibilityNodeInfosByViewId(id) }
+        .firstOrNull()?.performAction(AccessibilityNodeInfo.ACTION_CLICK) ?: false
 
     data class Process(val user: String, val pid: String, val name: String)
 }
