@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.e2e.stress
 
+import android.os.SystemClock
 import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
@@ -23,12 +24,15 @@ class EnduranceTest : E2eTest() {
     fun serviceKilled_100Times() = repeat(100) {
         val before = Device.waitFor("the privileged process, round $it") { Device.processNamed(service) }
         Device.run("kill -9 ${before.pid}")
-        Device.waitUntil("a new privileged process, round $it") {
-            Device.processNamed(service).let { now ->
-                now != null &&
-                    now.pid != before.pid
-            }
+        val after = Device.waitFor("a new privileged process, round $it") {
+            Device.processNamed(service)?.takeIf { now -> now.pid != before.pid }
         }
+        // The next round must not end a process that is still starting: Shizuku takes 30 s to forget one of those.
+        // The screen is not enough to know, because it shows the state from before for a moment.
+        Device.waitUntil("the new process to reach Shizuku, round $it") {
+            "send binder" in Device.run("logcat -d --pid=${after.pid} -s ShizukuServiceStarter")
+        }
+        SystemClock.sleep(300)
         Frostnap.waitForRecovery()
     }
 
