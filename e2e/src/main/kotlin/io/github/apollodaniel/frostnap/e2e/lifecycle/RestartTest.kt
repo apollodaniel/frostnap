@@ -21,7 +21,7 @@ class RestartTest : E2eTest() {
         Frostnap.waitForStatus(Status.READY)
         Frostnap.tap("openSettings")
         Frostnap.tap("theme_dark")
-        Device.waitUntil("the dark theme") { Frostnap.find("theme_dark").let { it.isChecked || it.isSelected } }
+        Frostnap.waitUntilChosen("theme_dark")
         // Android and Shizuku write a new permission to the storage up to 10 s later, and a restart does not wait for it.
         SystemClock.sleep(15_000)
     }
@@ -38,6 +38,6 @@ class RestartTest : E2eTest() {
         }
         Frostnap.waitForStatus(Status.READY)
         Frostnap.tap("openSettings")
-        Device.waitUntil("the dark theme to be kept") { Frostnap.find("theme_dark").let { it.isChecked || it.isSelected } }
+        Frostnap.waitUntilChosen("theme_dark")
     }
 }

@@ -3,6 +3,7 @@ package io.github.apollodaniel.frostnap.e2e.support
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -33,11 +34,15 @@ object Device {
 
     fun processNamed(name: String): Process? = processes().firstOrNull { it.name == name }
 
-    /** Repeats [check] until it returns something. The message says what never happened. */
+    /** Repeats [check] until it returns something, also when the screen changes under it. The message says what never happened. */
     fun <T : Any> waitFor(what: String, timeoutMs: Long = 20_000, check: () -> T?): T {
         val end = SystemClock.uptimeMillis() + timeoutMs
         while (true) {
-            check()?.let { return it }
+            try {
+                check()?.let { return it }
+            } catch (_: StaleObjectException) {
+                // An element was replaced between finding it and reading it, as in a rotation. The next try finds the new one.
+            }
             if (SystemClock.uptimeMillis() > end) throw AssertionError("After ${timeoutMs / 1000} s, still waiting for: $what")
             SystemClock.sleep(200)
         }

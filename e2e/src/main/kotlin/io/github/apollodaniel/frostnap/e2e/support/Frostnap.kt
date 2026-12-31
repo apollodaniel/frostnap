@@ -47,7 +47,11 @@ object Frostnap {
     fun pid(): String? = Device.processNamed(Device.target)?.pid
 
     fun waitForStatus(status: Status, timeoutMs: Long = 30_000) {
-        Device.waitFor("the status ${status.name} (now: ${currentStatus()})", timeoutMs) { Device.ui.findObject(By.res(status.tag)) }
+        try {
+            Device.waitUntil("the status ${status.name}", timeoutMs) { Device.ui.hasObject(By.res(status.tag)) }
+        } catch (e: AssertionError) {
+            throw AssertionError("${e.message}. The screen shows: ${currentStatus()}", e)
+        }
     }
 
     /** Opens the app with Shizuku running and the permission given. */
@@ -63,7 +67,7 @@ object Frostnap {
         waitForStatus(Status.READY)
     }
 
-    fun currentStatus(): String = Device.ui.findObject(By.res(Regex("$HOME.*").toPattern()))?.resourceName ?: "none"
+    fun currentStatus(): String = retryWhenStale { Device.ui.findObject(By.res(Regex("$HOME.*").toPattern()))?.resourceName ?: "none" }
 
     /** Finds an element by its tag and scrolls down to it when needed. */
     fun find(tag: String): UiObject2 = Device.waitFor("the element $tag") {
@@ -74,6 +78,8 @@ object Frostnap {
     }
 
     fun tap(tag: String) = retryWhenStale { find(tag).click() }
+
+    fun waitUntilChosen(tag: String) = Device.waitUntil("$tag to be chosen") { find(tag).let { it.isChecked || it.isSelected } }
 
     fun textOf(tag: String): String = retryWhenStale { find(tag).text.orEmpty() }
 

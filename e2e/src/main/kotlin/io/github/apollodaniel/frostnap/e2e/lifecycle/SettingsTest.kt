@@ -13,7 +13,7 @@ class SettingsTest : E2eTest() {
         Frostnap.clearData()
         Frostnap.open()
         Frostnap.tap("openSettings")
-        expectTheme("theme_system")
+        Frostnap.waitUntilChosen("theme_system")
     }
 
     @After
@@ -64,17 +64,13 @@ class SettingsTest : E2eTest() {
 
     private fun choose() {
         Frostnap.tap("theme_dark")
-        expectTheme("theme_dark")
+        Frostnap.waitUntilChosen("theme_dark")
         Frostnap.tap("dynamicColor")
         Device.waitUntil("wallpaper colors off") { !Frostnap.find("dynamicColor").isChecked }
     }
 
     private fun expectChoices() {
-        expectTheme("theme_dark")
+        Frostnap.waitUntilChosen("theme_dark")
         Device.waitUntil("wallpaper colors still off") { !Frostnap.find("dynamicColor").isChecked }
-    }
-
-    private fun expectTheme(tag: String) {
-        Device.waitUntil("$tag to be selected") { Frostnap.find(tag).let { it.isChecked || it.isSelected } }
     }
 }
