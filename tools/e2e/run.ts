@@ -60,14 +60,14 @@ async function prepare() {
   for (const command of ['svc power stayon true', 'settings put system screen_off_timeout 1800000', 'locksettings set-disabled true', 'input keyevent KEYCODE_WAKEUP', 'wm dismiss-keyguard'])
     await adb.try(['shell', command]);
   // The voicemail of the Android dialer sends text messages until Android covers the screen with a warning.
-  if (suite === 'stress') for (const dialer of ['com.android.dialer', 'com.google.android.dialer']) await adb.try(['shell', `pm disable-user --user 0 ${dialer}`]);
+  if (suite === 'stress' || suite === 'touches') for (const dialer of ['com.android.dialer', 'com.google.android.dialer']) await adb.try(['shell', `pm disable-user --user 0 ${dialer}`]);
 }
 
 const packages = async () => (await adb.shell('pm list packages -3')).split(/\r?\n/).map((l) => l.replace('package:', '')).filter((p) => /^[\w.]+$/.test(p));
 const install = (path: string) => adb.run(['install', '-r', '-t', path], 180_000);
 
 /** Longer than all the tests of a suite at their own limits, so that a slow test does not cut the next one. */
-const INSTRUMENT_LIMIT_MS = (suite === 'stress' ? 62 : 25) * 60_000;
+const INSTRUMENT_LIMIT_MS = (suite === 'stress' ? 47 : 25) * 60_000;
 
 async function instrument(tests: string[], extra: string[] = []): Promise<TestCase[]> {
   const classes = tests.map((t) => `${PACKAGE}.${t}`).join(',');

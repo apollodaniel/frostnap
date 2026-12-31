@@ -1,16 +1,28 @@
 # What takes too long, or is too unusual, for every pull request: endurance, images with the
 # Play Store, 16 KB pages, other versions of Shizuku, other apps that use it, and build reproduction.
+# Started by hand, it can also run one suite or one device, from here or from a pull request.
 name: Nightly
+run-name: ${{ (inputs.device || (inputs.suite || 'all') != 'all') && format('Only {0} {1}', inputs.suite, inputs.device) || 'Nightly' }}
 
 on:
   schedule:
     - cron: "23 5 * * *"
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Suite. Choosing one runs only its tests and publishes nothing.
+        type: choice
+        options: [all, access, lifecycle, ui, upgrade, coexist, stress, touches]
+        default: all
+      device:
+        description: Device, for example api-34 or tablet. Empty for all.
+        type: string
+        default: ""
 
 permissions: {}
 
 concurrency:
-  group: nightly
+  group: nightly-${{ inputs.suite || 'all' }}-${{ inputs.device }}
 
 jobs:
   build:
@@ -27,7 +39,10 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/gradle
       - id: devices
-        run: bun tools/ci/matrix.ts nightly
+        run: bun tools/ci/matrix.ts nightly "$SUITE" "$DEVICE"
+        env:
+          SUITE: ${{ inputs.suite }}
+          DEVICE: ${{ inputs.device }}
       - id: name
         run: |
           stamp="$(date -u +%Y%m%d).${GITHUB_SHA:0:7}"
@@ -67,6 +82,7 @@ jobs:
 
   # F-Droid builds the app again from the source and compares. Two different machines have to agree.
   rebuild:
+    if: ${{ !inputs.device && (inputs.suite || 'all') == 'all' }}
     strategy:
       matrix:
         machine: [ubuntu-24.04, ubuntu-22.04]
@@ -111,6 +127,7 @@ jobs:
           sha256sum apks/*
           cmp apks/ubuntu-24.04.apk apks/ubuntu-22.04.apk
 
+  # Without "reproducible", as in a run of chosen tests, nothing is published.
   publish:
     needs: [build, devices, reproducible]
     runs-on: ubuntu-latest
@@ -143,7 +160,7 @@ jobs:
             It installs next to the stable version, as "Frostnap Preview", and is signed with a public test key. For everyday use, take the [latest release](https://github.com/${{ github.repository }}/releases/latest).
 
   report:
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch) }}
+    if: ${{ !cancelled() && !inputs.device && (inputs.suite || 'all') == 'all' && (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch) }}
     needs: [build, devices, rebuild, reproducible, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 5

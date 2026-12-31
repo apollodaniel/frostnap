@@ -39,7 +39,8 @@ const screens = [
 const full = [...everyVersion, ...screens, job('upgrade', 'api-36', '36')];
 
 const nightly: DeviceJob[] = [
-  ...['31', '34', '36', '37'].map((v) => job('stress', `api-${v}`, sdkName(v))),
+  // The longest ones come first, so they do not wait for a free machine.
+  ...['31', '34', '36', '37'].flatMap((v) => (['stress', 'touches'] as const).map((suite) => job(suite, `api-${v}`, sdkName(v)))),
   // The images with the Play Store are locked down like a real phone.
   ...['35', '36'].flatMap((v) => (['access', 'lifecycle'] as const).map((suite) => job(suite, `api-${v}-play`, v, { target: 'google_apis_playstore' }))),
   // New phones use memory pages of 16 KB.
@@ -53,4 +54,13 @@ const nightly: DeviceJob[] = [
 
 export function devicesOf(group: Group): DeviceJob[] {
   return group === 'nightly' ? nightly : full;
+}
+
+/** The devices of any group with this suite and this name. An empty value, or "all", means any. */
+export function selectDevices(suite: string, device: string): DeviceJob[] {
+  const any = (value: string) => value === '' || value === 'all';
+  const every = [...full, ...nightly];
+  const found = every.filter((j) => (any(suite) || j.suite === suite) && (any(device) || j.device === device));
+  if (!found.length) throw new Error(`There is no "${suite}" on "${device}". These exist:\n${every.map((j) => `  ${j.suite} ${j.device}`).join('\n')}`);
+  return found;
 }

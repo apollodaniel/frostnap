@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import downloads from '../ci/downloads.json';
 import { STEPS } from '../e2e/suites';
-import { devicesOf, GROUPS } from './matrix';
+import { SUITES } from './ci-report';
+import { devicesOf, GROUPS, selectDevices } from './matrix';
 
 describe('devicesOf', () => {
   test('a pull request covers both main suites on every Android version', () => {
@@ -17,7 +18,8 @@ describe('devicesOf', () => {
       expect(new Set(names).size).toBe(names.length);
       for (const j of jobs) expect(j.device).toMatch(/^[a-z0-9.-]{1,30}$/);
     });
-    test(`${group}: fits in the 20 jobs that run at the same time`, () => expect(jobs.length).toBeLessThanOrEqual(20));
+    // Nobody waits for the nightly, so only it may be longer.
+    if (group !== 'nightly') test(`${group}: fits in the 20 jobs that run at the same time`, () => expect(jobs.length).toBeLessThanOrEqual(20));
     test(`${group}: suites and downloads exist`, () => {
       for (const j of jobs) {
         expect(STEPS[j.suite].length).toBeGreaterThan(0);
@@ -26,4 +28,25 @@ describe('devicesOf', () => {
     });
   }
   test('nothing is optional before a release', () => expect(devicesOf('release').some((j) => j.optional)).toBe(false));
+});
+
+describe('selectDevices', () => {
+  const names = (suite: string, device: string) => selectDevices(suite, device).map((j) => `${j.suite} ${j.device}`);
+  test('takes one device of any group', () => {
+    expect(names('touches', 'api-34')).toEqual(['touches api-34']);
+    expect(names('access', 'api-33')).toEqual(['access api-33']);
+  });
+  test('takes a whole suite, or everything on a device', () => {
+    expect(names('ui', '')).toEqual(['ui phone', 'ui tablet', 'ui foldable']);
+    expect(names('all', 'api-31')).toEqual(['access api-31', 'lifecycle api-31', 'stress api-31', 'touches api-31']);
+  });
+  test('says what exists when nothing matches', () => expect(() => selectDevices('ui', 'api-31')).toThrow('ui phone'));
+  test('a suite and a device point to one job only', () => {
+    const all = names('', '');
+    expect(new Set(all).size).toBe(all.length);
+  });
+  test('the form of the workflow offers every suite', async () => {
+    const workflow = Bun.YAML.parse(await Bun.file('.github/workflows/nightly.yml').text()) as { on: { workflow_dispatch: { inputs: { suite: { options: string[] } } } } };
+    expect(workflow.on.workflow_dispatch.inputs.suite.options).toEqual(['all', ...SUITES]);
+  });
 });
