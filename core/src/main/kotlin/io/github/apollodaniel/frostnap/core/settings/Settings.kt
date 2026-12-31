@@ -1,0 +1,46 @@
+package io.github.apollodaniel.frostnap.core.settings
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+
+@Serializable
+enum class ThemeMode {
+    @SerialName("system")
+    SYSTEM,
+
+    @SerialName("light")
+    LIGHT,
+
+    @SerialName("dark")
+    DARK
+}
+
+/** What the user chose. Every field has a default, so older files stay readable. */
+@Serializable
+data class Settings(val version: Int = CURRENT_VERSION, val theme: ThemeMode = ThemeMode.SYSTEM, val dynamicColor: Boolean = true) {
+    companion object {
+        const val CURRENT_VERSION = 1
+    }
+}
+
+/** The file could not be read as settings. */
+class CorruptSettingsException(cause: Throwable) : Exception("The settings file is not valid", cause)
+
+object SettingsCodec {
+    private val json = Json {
+        encodeDefaults = true
+        // A newer version of the app may have written fields or values this one does not know.
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
+
+    fun encode(settings: Settings): String = json.encodeToString(settings)
+
+    fun decode(text: String): Settings = try {
+        json.decodeFromString<Settings>(text)
+    } catch (e: SerializationException) {
+        throw CorruptSettingsException(e)
+    }
+}

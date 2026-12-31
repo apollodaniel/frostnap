@@ -1,0 +1,186 @@
+package io.github.apollodaniel.frostnap.access
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.ServiceConnection
+import android.content.pm.PackageManager
+import android.os.IBinder
+import android.util.Log
+import io.github.apollodaniel.frostnap.BuildConfig
+import io.github.apollodaniel.frostnap.core.access.AccessSnapshot
+import io.github.apollodaniel.frostnap.core.access.AccessState
+import io.github.apollodaniel.frostnap.core.access.Permission
+import io.github.apollodaniel.frostnap.core.access.ReconnectPolicy
+import io.github.apollodaniel.frostnap.core.access.ServiceLink
+import io.github.apollodaniel.frostnap.core.access.toState
+import io.github.apollodaniel.frostnap.privileged.IPrivilegedService
+import io.github.apollodaniel.frostnap.privileged.PrivilegedService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import rikka.shizuku.Shizuku
+
+/**
+ * Follows Shizuku and keeps the privileged service connected while it can.
+ *
+ * Everything here runs on the main thread, where Shizuku delivers its events. [scope] must use it too.
+ */
+class ShizukuAccess(private val context: Context, private val scope: CoroutineScope) {
+    private val reconnect = ReconnectPolicy()
+    private var link: ServiceLink = ServiceLink.Idle
+    private var service: IPrivilegedService? = null
+    private var pending: Job? = null
+
+    private val mutableState = MutableStateFlow(snapshot().toState())
+    val state: StateFlow<AccessState> = mutableState.asStateFlow()
+
+    private val serviceArgs = Shizuku.UserServiceArgs(ComponentName(context.packageName, PrivilegedService::class.java.name))
+        .daemon(false)
+        .processNameSuffix("privileged")
+        .debuggable(BuildConfig.DEBUG)
+        .version(BuildConfig.VERSION_CODE)
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder?) {
+            scope.launch { greet(binder) }
+        }
+
+        override fun onServiceDisconnected(name: ComponentName) = onServiceLost()
+    }
+
+    init {
+        Shizuku.addBinderReceivedListenerSticky { restart() }
+        Shizuku.addBinderDeadListener {
+            pending?.cancel()
+            service = null
+            link = ServiceLink.Idle
+            publish()
+        }
+        Shizuku.addRequestPermissionResultListener { _, _ -> restart() }
+    }
+
+    /** Reads everything again. Call it when the app comes back to the screen. */
+    fun refresh() {
+        if (canConnect() && link == ServiceLink.Idle) connect() else publish()
+    }
+
+    /** Starts over after a failure, by request of the user. */
+    fun retry() = restart()
+
+    /** Shows the Shizuku window that asks for permission. */
+    fun requestPermission() {
+        try {
+            Shizuku.requestPermission(PERMISSION_REQUEST)
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Shizuku stopped before the request", e)
+            publish()
+        }
+    }
+
+    private fun restart() {
+        reconnect.reset()
+        if (link !is ServiceLink.Connected) link = ServiceLink.Idle
+        refresh()
+    }
+
+    private fun connect() {
+        link = ServiceLink.Connecting
+        publish()
+        pending?.cancel()
+        pending = scope.launch {
+            try {
+                Shizuku.bindUserService(serviceArgs, connection)
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "Shizuku stopped before the connection", e)
+                onServiceLost()
+                return@launch
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Shizuku refused the connection", e)
+                onServiceLost()
+                return@launch
+            }
+            // Shizuku says nothing when the process cannot start.
+            delay(CONNECT_TIMEOUT_MS)
+            Log.w(TAG, "The service did not answer in $CONNECT_TIMEOUT_MS ms")
+            onServiceLost()
+        }
+    }
+
+    /** The first call proves that the service answers, and tells which access it has. */
+    private suspend fun greet(binder: IBinder?) {
+        val candidate = IPrivilegedService.Stub.asInterface(binder)
+        val uid = withContext(Dispatchers.IO) {
+            runCatching { candidate?.uid() }.onFailure { Log.w(TAG, "The service did not answer", it) }.getOrNull()
+        }
+        if (uid == null) return onServiceLost()
+        pending?.cancel()
+        reconnect.reset()
+        service = candidate
+        link = ServiceLink.Connected(uid)
+        publish()
+    }
+
+    private fun onServiceLost() {
+        service = null
+        val wait = if (canConnect()) reconnect.nextDelay() else null
+        link = if (wait == null && canConnect()) ServiceLink.Failed else ServiceLink.Idle
+        publish()
+        if (wait == null) return
+        val previous = pending
+        pending = scope.launch {
+            delay(wait)
+            if (canConnect() && link == ServiceLink.Idle) connect()
+        }
+        previous?.cancel()
+    }
+
+    private fun canConnect(): Boolean = Shizuku.pingBinder() && isSupported() && permission() == Permission.GRANTED
+
+    private fun publish() {
+        mutableState.value = snapshot().toState()
+    }
+
+    private fun snapshot(): AccessSnapshot {
+        val running = Shizuku.pingBinder()
+        return AccessSnapshot(
+            managerInstalled = isManagerInstalled(),
+            serverRunning = running,
+            serverSupported = !running || isSupported(),
+            permission = if (running) permission() else Permission.CAN_ASK,
+            service = link
+        )
+    }
+
+    private fun isSupported(): Boolean = !Shizuku.isPreV11() && serverVersion() >= MIN_SERVER_VERSION
+
+    private fun serverVersion(): Int = runCatching { Shizuku.getVersion() }.getOrDefault(0)
+
+    private fun permission(): Permission = runCatching {
+        when {
+            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED -> Permission.GRANTED
+            Shizuku.shouldShowRequestPermissionRationale() -> Permission.BLOCKED
+            else -> Permission.CAN_ASK
+        }
+    }.getOrDefault(Permission.CAN_ASK)
+
+    private fun isManagerInstalled(): Boolean = try {
+        context.packageManager.getPackageInfo(MANAGER_PACKAGE, 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    companion object {
+        const val MANAGER_PACKAGE = "moe.shizuku.privileged.api"
+        private const val TAG = "FrostnapAccess"
+        private const val PERMISSION_REQUEST = 1
+        private const val MIN_SERVER_VERSION = 13
+        private const val CONNECT_TIMEOUT_MS = 15_000L
+    }
+}
