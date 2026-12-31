@@ -20,7 +20,9 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **An app leaves a profile unfrozen.** Hail has a report of apps that could not be suspended again after they were taken off its list ([Hail#412](https://github.com/aistra0528/Hail/issues/412)).
 
-**Some apps can never be frozen:** Frostnap, Shizuku, the launcher, the keyboard, the phone app and essential system packages. Without them, the phone may have no way to undo it.
+**Some apps can never be frozen:** Frostnap, Shizuku, the launcher, the keyboard, the phone app and essential system packages. Without them, the phone may have no way to undo it. The same goes for the accessibility services in use, because someone may need one to reach the button, and for the apps that administer the device.
+
+**Android's exemption from suspension is respected until the person says otherwise.** Some apps have a mark that makes Android refuse to suspend them. Frostnap did not put it there, so it explains what is going on and offers a button that clears the mark.
 
 **Hiding waits for root.** The shell user cannot hide apps.
 

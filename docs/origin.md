@@ -3,7 +3,7 @@
 Frostnap is a new app that grew out of two others. This page says what comes from each one and what is done in another way. The copyright notices are in [NOTICE](../NOTICE).
 
 > [!NOTE]
-> No code has been ported yet. When a part lands, its row says where it came from.
+> No file was copied. "Adapted" means that the code was written again for Frostnap, from what the original does.
 
 ## Hail
 
@@ -11,11 +11,13 @@ Frostnap is a new app that grew out of two others. This page says what comes fro
 
 | What Frostnap uses | Origin | Status |
 |---|---|---|
-| The right system call for each Android version to suspend and disable apps | `utils/HShizuku.kt` | Planned |
-| Restricting the background when an app is suspended | `app/AppManager.kt` | Planned |
+| The right system call for each Android version to suspend and disable apps | `utils/HShizuku.kt` | Adapted in `SystemCalls.kt` |
+| Restricting the background when an app is suspended | `utils/HShizuku.kt` | Adapted in `PrivilegedService.kt` |
 
 What is different:
 
+- What an app had before is written down and given back. Hail always allows the background when it unfreezes.
+- Only what Frostnap froze is unfrozen, and some apps are never frozen.
 - The mode belongs to the profile, not to the whole app.
 - A profile is frozen in one call for all its apps, instead of one call for each.
 - Taking an app out of a profile unfreezes it first.

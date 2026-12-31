@@ -8,6 +8,8 @@ Nothing has been released yet.
 
 ### Added
 
+- A list of your apps, with search. One tap suspends an app or brings it back, and the details of each app can disable it instead.
+- Apps the phone cannot do without are protected, and apps frozen by something else are left alone.
 - Connection to Shizuku. The home screen says what is missing and offers the one step that helps.
 - Light and dark themes, with the colors of the wallpaper.
 - English and Brazilian Portuguese.
