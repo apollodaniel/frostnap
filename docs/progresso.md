@@ -21,6 +21,7 @@ A revisão em andamento é a `REVISAO-1.md`. O plano completo tem 3 revisões; o
 - 2026-12-31: sair no mesmo instante em que o Shizuku inicia o app trava o `am start -W` do Android. Os testes esperam 3 s depois de iniciar o servidor, e todo comando tem limite de 60 s.
 - 2026-12-31: a biblioteca do Shizuku apaga todos os ouvintes logo depois de avisar que o serviço caiu. Um pedido de conexão feito dentro do aviso se perde, e o app esperava 15 s à toa. O app agora reage no próximo turno da thread principal, e os testes exigem a volta em até 8 s. Achado pelo teste de resistência (100 quedas seguidas).
 - 2026-12-31: uma corrotina na thread principal começa antes de o `launch` devolver o `Job`. Guardar esse `Job` depois apagava o da tentativa seguinte, e o limite de 15 s vencia com o serviço já conectado e derrubava a conexão. A classe `PendingStep` guarda antes de iniciar.
+- 2026-12-31: se o serviço morre enquanto ainda inicia, o Shizuku só esquece o processo depois de 30 s. O app espera 15 s e tenta de novo, então a volta pode passar de 30 s. É raro; avaliar na Etapa 1 se vale pedir ao Shizuku para descartar o processo antes.
 - 2026-12-31: o CodeQL só lê Kotlin até a versão 2.4.30, e o projeto usa a 2.5.0. Ele analisa só os workflows e os scripts; a issue 19 acompanha.
 
 ## Etapa 1: não iniciada
