@@ -1,0 +1,19 @@
+{
+  "name": "frostnap",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Free Android app that freezes apps by profile and puts the phone into Doze when the screen turns off.",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "hooks:install": "bun tools/hooks.ts",
+    "commits:check": "bun tools/commit-lint.ts",
+    "secrets:check": "bun tools/secrets-check.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "typescript": "^7.1.2"
+  }
+}
