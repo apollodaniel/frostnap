@@ -42,6 +42,9 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
     private var service: IPrivilegedService? = null
     private var pending: Job? = null
 
+    private val request = ConnectionRequest(context)
+    private var asking: Job? = null
+
     private val mutableState = MutableStateFlow(snapshot().toState())
     val state: StateFlow<AccessState> = mutableState.asStateFlow()
 
@@ -74,6 +77,20 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
     fun refresh() {
         if (link is ServiceLink.Connected && service?.asBinder()?.isBinderAlive != true) return onServiceLost()
         if (canConnect() && link == ServiceLink.Idle) connect() else publish()
+        askForConnection()
+    }
+
+    /** More than once, because Shizuku may still be starting when the person comes back from it. */
+    private fun askForConnection() {
+        asking?.cancel()
+        if (Shizuku.pingBinder() || !isManagerInstalled()) return
+        asking = scope.launch {
+            for (wait in ASK_AFTER_MS) {
+                delay(wait)
+                if (Shizuku.pingBinder()) return@launch
+                request.send()
+            }
+        }
     }
 
     /** Starts over after a failure, by request of the user. */
@@ -188,5 +205,6 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         private const val PERMISSION_REQUEST = 1
         private const val MIN_SERVER_VERSION = 13
         private const val CONNECT_TIMEOUT_MS = 15_000L
+        private val ASK_AFTER_MS = longArrayOf(500, 2_000, 5_000)
     }
 }

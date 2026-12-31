@@ -25,6 +25,7 @@ Frostnap (normal app)                     Privileged process (ADB or root)
 - `IPrivilegedService.aidl` is the whole contract between the two. Every call returns an answer, and the app waits for it.
 - `PrivilegedService` ends when the app does. Nothing privileged keeps running alone.
 - `ShizukuAccess` follows Shizuku and connects again by itself when the process dies or Shizuku restarts. It waits longer after each failure and stops after a few, with a button to try again.
+- `ConnectionRequest` asks Shizuku for its connection when the app comes back to the screen. On Android 17, Shizuku 13.6.0 does not tell the apps that are already open that it started ([RikkaApps/Shizuku#1988](https://github.com/RikkaApps/Shizuku/issues/1988)).
 - `AccessSnapshot.toState()`, in `:core`, turns what is known about Shizuku into the one state the home screen shows.
 
 ## Settings
