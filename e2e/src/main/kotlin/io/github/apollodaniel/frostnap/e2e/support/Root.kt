@@ -1,9 +1,9 @@
 package io.github.apollodaniel.frostnap.e2e.support
 
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.InputStream
 import kotlin.concurrent.thread
 import org.junit.Assume.assumeTrue
 import org.junit.rules.ExternalResource
@@ -21,7 +21,7 @@ object Root {
 
     /** A shell may end when what it writes has nobody to read it. */
     private val open = mutableListOf<ParcelFileDescriptor>()
-    private var asked: InputStream? = null
+    private var watcher: Thread? = null
 
     /** While it is true, [Frostnap.openConnected] uses root, and not Shizuku. */
     @Volatile
@@ -33,32 +33,29 @@ object Root {
     /** The images with the Play Store have no `su`. */
     fun isAvailable(): Boolean = "uid=0" in runCatching { Device.run("su 0 id") }.getOrDefault("")
 
-    /** The last text that Frostnap wanted to run as root. */
-    fun command(): String? = Device.run("logcat -d -v raw -s $LOG").lines().lastOrNull { it.startsWith(ASKING) }?.removePrefix(ASKING)
+    /** The last line where Frostnap says what it wants to run as root, with the time, which makes each one different. */
+    private fun lastAsk(): String? = Device.run("logcat -d -v epoch -s $LOG").lines().lastOrNull { ASKING in it }
 
     fun allow() {
         allowing = true
         // After a restart of the device, Frostnap asked before the tests began.
-        if (service == null && Device.processNamed(Device.target) != null) command()?.let(::runAsRoot)
-        val stream = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("logcat -T 1 -v raw -s $LOG"))
-        asked = stream
-        thread(name = "root manager", isDaemon = true) {
-            var first = true
-            runCatching {
-                stream.bufferedReader().forEachLine { line ->
-                    // The log starts with the last line of before.
-                    if (!line.startsWith("-") && !first && allowing && line.startsWith(ASKING)) runAsRoot(line.removePrefix(ASKING))
-                    if (!line.startsWith("-")) first = false
-                }
-            }.onFailure { if (allowing) Log.w(E2eTest.TAG, "The log ended", it) }
+        if (service == null && Device.processNamed(Device.target) != null) lastAsk()?.let { runAsRoot(it.substringAfter(ASKING)) }
+        // Read again and again, because Android may hold back what a command writes until there is more of it.
+        var seen = lastAsk()
+        watcher = thread(name = "root manager", isDaemon = true) {
+            while (allowing) {
+                val ask = lastAsk()
+                if (ask != null && ask != seen && allowing) runAsRoot(ask.substringAfter(ASKING))
+                seen = ask ?: seen
+                SystemClock.sleep(500)
+            }
         }
     }
 
     fun refuse() {
         allowing = false
-        asked?.close()
-        asked = null
-        Device.run("pkill -f logcat.-T.1.-v.raw")
+        watcher?.join()
+        watcher = null
         synchronized(open) {
             open.forEach { it.close() }
             open.clear()
