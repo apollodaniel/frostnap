@@ -41,6 +41,10 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: [`${RESTART}#after_keepsChoicesAndConnectsAgain`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
     { do: 'test', tests: ['screen.ScreenOffTest', 'updates.UpdateTest'] },
+    // Last, because nothing else works while the device has an owner.
+    { do: 'test', tests: ['owner.OwnerTest', 'owner.OwnerRestartTest#before_freezes'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['owner.OwnerRestartTest#after_worksWithNothingToStart'] },
   ],
   ui: [{ do: 'test', tests: ['ui.LookTest'] }],
   coexist: [
@@ -51,7 +55,7 @@ export const STEPS: Record<Suite, Step[]> = {
   stress: [{ do: 'test', tests: ['stress.EnduranceTest'] }],
   touches: [{ do: 'test', tests: ['stress.RandomTouchesTest'] }],
   freeze: [
-    { do: 'test', tests: ['freeze.FreezeProbeTest', 'freeze.CrowdProbeTest', 'profiles.CrowdTest', 'doze.DozeProbeTest', 'doze.InUseProbeTest'] },
+    { do: 'test', tests: ['freeze.FreezeProbeTest', 'freeze.OwnerProbeTest', 'freeze.CrowdProbeTest', 'profiles.CrowdTest', 'doze.DozeProbeTest', 'doze.InUseProbeTest'] },
     ...Array.from({ length: 5 }, () => FREEZE_ROUND).flat(),
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
   ],
