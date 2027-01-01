@@ -62,10 +62,13 @@ object Frostnap {
 
     /** Back to how it is right after the installation. */
     fun clearData() {
+        val allowed = Shizuku.isAllowed()
         val result = Device.run("pm clear ${Device.target}").trim()
         check(result == "Success") { "pm clear: $result" }
         // Android stops the app once more a moment after it answers, and would close it if it were already open.
         SystemClock.sleep(2_000)
+        // Android took the permission away too. Shizuku goes on as if it had not, and forgets it only when it starts again.
+        if (allowed) Shizuku.grant()
     }
 
     fun pid(): String? = Device.processNamed(Device.target)?.pid

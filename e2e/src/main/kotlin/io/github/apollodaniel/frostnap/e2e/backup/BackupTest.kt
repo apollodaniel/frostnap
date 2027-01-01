@@ -67,7 +67,7 @@ class BackupTest : E2eTest() {
         Frostnap.find("planned_EnforceDoze")
         Frostnap.find("option_DOZE")
         Frostnap.find("option_DELAY")
-        Frostnap.find("missing_WIFI")
+        Frostnap.find("option_TURN_OFF")
         import()
         Frostnap.find("freezeProfile_EnforceDoze")
         assertFalse(one.isSuspended())

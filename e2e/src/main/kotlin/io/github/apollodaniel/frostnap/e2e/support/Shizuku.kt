@@ -7,6 +7,7 @@ import androidx.test.uiautomator.By
 object Shizuku {
     const val PACKAGE = "moe.shizuku.privileged.api"
     private const val APK = "/data/local/tmp/shizuku.apk"
+    private const val PERMISSION = "moe.shizuku.manager.permission.API_V23"
     private const val SERVER = "shizuku_server"
 
     fun isInstalled(): Boolean = "package:" in Device.run("pm path $PACKAGE")
@@ -51,10 +52,17 @@ object Shizuku {
     /** Taps "Deny" in the window of Shizuku. */
     fun deny() = answer("android:id/button3")
 
+    /** What Android says, which is what Shizuku reads when it starts. */
+    fun isAllowed(): Boolean = "$PERMISSION: granted=true" in Device.run("dumpsys package ${Device.target}")
+
+    fun grant() {
+        Device.run("pm grant ${Device.target} $PERMISSION")
+    }
+
     /** Takes the permission away. The server only reads it again when it starts. */
     fun revoke() {
         stop()
-        Device.run("pm revoke ${Device.target} moe.shizuku.manager.permission.API_V23")
+        Device.run("pm revoke ${Device.target} $PERMISSION")
         // About 10 seconds after an answer, Shizuku also writes it here. On Android 17, this is worth more than what Android says.
         Device.run("rm -f /data/user_de/0/com.android.shell/shizuku.json")
         start()

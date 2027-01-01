@@ -72,21 +72,23 @@ class PowerTest : E2eTest() {
 
     @Test
     fun battery_freezesOnceEachTimeItFallsBelowTheLimit() {
-        Frostnap.createProfile("Power", listOf(app), listOf("belowBattery"))
-        battery("set level 20")
+        // Far from the 20% at which Android warns about the battery: the interface of the image of Android 15 closes there.
+        battery("set level 60")
+        Frostnap.createProfile("Power", listOf(app), listOf("belowBattery", "battery_50"))
+        battery("set level 50")
         staysFree("It is at the limit, and not below it")
-        battery("set level 19")
+        battery("set level 49")
         waitUntilFrozen()
         unfreeze()
 
-        for (level in listOf(18, 20, 19)) battery("set level $level")
+        for (level in listOf(48, 50, 49)) battery("set level $level")
         staysFree("It was never above the limit again")
         Frostnap.reopen()
         Frostnap.waitForStatus(Status.READY)
         staysFree("The app was closed and opened")
 
-        battery("set level 21")
-        battery("set level 19")
+        battery("set level 51")
+        battery("set level 49")
         waitUntilFrozen()
     }
 
