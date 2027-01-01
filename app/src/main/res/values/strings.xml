@@ -318,18 +318,10 @@
     <string name="missing_hail_options">How Hail freezes and its other options: the profiles suspend the apps, and only when you ask</string>
     <string name="missing_hail_pinned">Pinned apps</string>
     <string name="missing_hail_whitelist">Apps that Hail does not freeze by itself: they are in the profiles like the others</string>
-    <string name="missing_wifi">Turning off Wi-Fi during Doze</string>
-    <string name="missing_mobile_data">Turning off mobile data during Doze</string>
     <string name="missing_airplane">Airplane mode during Doze</string>
-    <string name="missing_bluetooth">Turning off Bluetooth during Doze</string>
-    <string name="missing_location">Turning off the location during Doze</string>
-    <string name="missing_sensors">Turning off the sensors during Doze</string>
+    <string name="missing_sensor_app">Keeping the sensors on for one app</string>
     <string name="missing_motion_sensors">Turning off the motion sensors during Doze</string>
     <string name="missing_biometrics">Turning off the fingerprint and the face during Doze</string>
-    <string name="missing_battery_saver">Battery saver during Doze</string>
-    <string name="missing_notifications">Apps with the notifications blocked during Doze</string>
-    <string name="missing_hotspot">Keeping the networks on while the hotspot is on</string>
-    <string name="missing_music_network">Keeping the networks on while music plays</string>
     <string name="missing_periods">Times of the day for Doze</string>
     <string name="missing_while_charging">Doze while the phone charges</string>
     <string name="missing_lock_timeout">Waiting for the phone to lock before Doze</string>
@@ -418,4 +410,25 @@
     <string name="history_turned_off">Turned off: %1$s</string>
     <string name="history_battery_saver">Battery saver turned on</string>
     <string name="history_not_turned_off">Android did not change: %1$s</string>
+    <string name="export_history">Save as text</string>
+    <string name="export_done">History saved</string>
+    <string name="export_failed">The history could not be saved</string>
+    <string name="doze_exempt">Apps that escape Doze</string>
+    <string name="doze_exempt_text">The same list as in Android</string>
+    <string name="doze_exempt_more">These apps go on working while the phone is in Doze, and use battery in it. It is the list of Android itself, so a change here also shows in its settings.</string>
+    <string name="doze_exempt_system">Came with the phone and cannot be changed</string>
+    <string name="silent">Apps that stay silent in Doze</string>
+    <string name="silent_text">Their notifications wait until the screen turns on</string>
+    <string name="silent_more">While Frostnap keeps the phone in Doze, Android hides the notifications of these apps, without a sound. When the screen turns on, they appear. An alarm clock or a calling app also needs its notification, so leave it out.</string>
+    <string name="stats">Statistics</string>
+    <string name="stats_text">Time in Doze and battery used with the screen off</string>
+    <string name="stats_empty">Nothing yet. Frostnap measures while Doze is on, or while a profile waits for the screen to turn off.</string>
+    <string name="stats_total">Last 30 days</string>
+    <string name="stats_doze">In Doze: %1$s, of %2$s with the screen off</string>
+    <plurals name="stats_windows">
+        <item quantity="one">%1$d maintenance window</item>
+        <item quantity="other">%1$d maintenance windows</item>
+    </plurals>
+    <string name="stats_battery">Battery: %1$d%% in %2$s without the charger</string>
+    <string name="stats_note">In a maintenance window, Android lets the apps work for a moment, and that time does not count as Doze. A night counts for the day it ends on. These numbers stay on the phone.</string>
 </resources>

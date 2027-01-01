@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.system.Os
 import android.util.Log
 import androidx.annotation.Keep
+import io.github.apollodaniel.frostnap.core.doze.Distractions
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.freeze.PackageNames
 import io.github.apollodaniel.frostnap.core.screen.SkipReason
@@ -25,6 +26,7 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     private val roles by lazy { RoleReader(system.context) }
     private val idle = DeviceIdle()
     private val switches by lazy { SwitchCommands(system) }
+    private val dozeApps by lazy { DozeApps(system) }
 
     override fun destroy() {
         exitProcess(0)
@@ -147,6 +149,29 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     /** Without a turn, because they return at the same time, and do not depend on each other. */
     override fun setSwitch(id: String, on: Boolean, limitMs: Int): Int = answering { switches.set(id, on, limitMs) }.also {
         Log.i(TAG, "turn $id ${if (on) "on" else "off"}: $it")
+    }
+
+    override fun dozeExemptions(): Map<String, String> = answering { dozeApps.exemptions().mapValues { it.value.name } }
+
+    @Synchronized
+    override fun setDozeExemption(packageName: String, exempt: Boolean): Map<String, String> =
+        answering { dozeApps.setExempt(packageName, exempt).mapValues { it.value.name } }
+
+    override fun distractions(packageNames: Array<String>): IntArray = answering { dozeApps.distractions(packageNames) }
+
+    @Synchronized
+    override fun hideNotifications(packageNames: Array<String>): IntArray = answering {
+        val now = packageNames.zip(dozeApps.distractions(packageNames).toList()).toMap()
+        dozeApps.setDistractions(now.filterValues { it != Distractions.UNKNOWN }.mapValues { it.value or Distractions.HIDE_NOTIFICATIONS })
+        dozeApps.distractions(packageNames)
+    }
+
+    @Synchronized
+    override fun showNotifications(packageNames: Array<String>, before: IntArray): IntArray = answering {
+        val now = packageNames.zip(dozeApps.distractions(packageNames).toList()).toMap()
+        // Something else may have shown them in the meantime, and may have set another restriction.
+        dozeApps.setDistractions(packageNames.zip(before.toList()).toMap().filterKeys { Distractions.hides(now.getValue(it)) })
+        dozeApps.distractions(packageNames)
     }
 
     /** Only some exceptions reach the app. With any other, it would get an empty answer, as if everything had gone well. */

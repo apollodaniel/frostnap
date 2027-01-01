@@ -19,6 +19,8 @@ enum class ChangedOption(internal val field: String?) {
     CHARGER("waitForCharger"),
     OPEN_APP("keepOpenApp"),
     TILE("tileProfile"),
+    TURN_OFF("turnOff"),
+    SILENT("silentInDoze"),
 
     /** Any that has no line above, so that no change goes without notice. */
     OTHER(null)

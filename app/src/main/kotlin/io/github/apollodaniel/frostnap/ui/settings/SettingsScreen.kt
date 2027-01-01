@@ -27,6 +27,8 @@ import io.github.apollodaniel.frostnap.ui.backup.delayText
 import io.github.apollodaniel.frostnap.ui.common.Heading
 import io.github.apollodaniel.frostnap.ui.common.Page
 import io.github.apollodaniel.frostnap.ui.common.SwitchItem
+import io.github.apollodaniel.frostnap.ui.doze.DozeLinks
+import io.github.apollodaniel.frostnap.ui.doze.DozePage
 import io.github.apollodaniel.frostnap.ui.owner.DozeUnavailable
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import io.github.apollodaniel.frostnap.updates.Store
@@ -49,12 +51,14 @@ fun SettingsScreen(
     onOpenBackup: () -> Unit,
     onOpenAccess: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenDoze: (DozePage) -> Unit = {}
 ) {
     Page(title = stringResource(R.string.settings), modifier = modifier, onBack = onBack) {
         ScreenOffSettings(settings, onChange, onOpenHistory)
         SwitchSettings(settings, onChange)
         if (settings.watchesScreen) ExceptionSettings(settings, onChange)
+        DozeLinks(onOpenDoze)
         UpdateSettings(settings, stores, onChange, onUpdate)
         TileSettings(settings) { id -> onChange { it.copy(tileProfile = id) } }
         AutomationItem(onOpenAutomation)

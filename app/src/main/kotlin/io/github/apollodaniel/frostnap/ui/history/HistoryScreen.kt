@@ -46,7 +46,10 @@ fun HistoryScreen(runs: List<ScreenOffRun>?, labels: Map<String, String>, onBack
                 Text(stringResource(R.string.history_empty), Modifier.padding(16.dp).testTag("historyEmpty"))
             }
 
-            else -> items(runs, key = { it.at }) { Run(it, labels) }
+            else -> {
+                item(key = "export") { ExportHistory(runs) }
+                items(runs, key = { it.at }) { Run(it, labels) }
+            }
         }
     }
 }
@@ -122,10 +125,10 @@ private fun dozeOf(run: ScreenOffRun): String? = when (run.doze) {
 }
 
 @Composable
-private fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
+internal fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
 
 /** As in "2 hr 5 min". Seconds only matter when there is nothing longer. */
-private fun duration(millis: Long, locale: Locale): String {
+internal fun duration(millis: Long, locale: Locale): String {
     val seconds = millis / 1_000
     val parts = when {
         seconds < 60 -> listOf(Measure(seconds, MeasureUnit.SECOND))

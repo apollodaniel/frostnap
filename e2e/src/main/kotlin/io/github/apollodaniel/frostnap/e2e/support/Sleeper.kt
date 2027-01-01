@@ -54,6 +54,22 @@ class Sleeper private constructor(val name: String, val label: String, private v
         }
     }
 
+    /** Opens it, and it posts a notification. */
+    fun post() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Device.run("pm grant $name android.permission.POST_NOTIFICATIONS")
+        Device.run("am start -W -S -n $name/$PACKAGE.SleeperActivity --ez notify true")
+    }
+
+    /** If its notification can be seen. Null when there is none. */
+    fun showsNotification(): Boolean? {
+        val records = Device.run("dumpsys notification --noredact").split("NotificationRecord(").drop(1)
+        return records.firstOrNull { "pkg=$name " in it }?.let { "mHidden==true" !in it }
+    }
+
+    /** What Android restricts because the app distracts: 2 is to hide its notifications. */
+    fun distractions(): Int =
+        Regex("distractionFlags=(\\d+)").find(userState())?.groupValues?.get(1)?.toInt() ?: error("No state for $name")
+
     fun forceStop() {
         Device.run("am force-stop $name")
     }

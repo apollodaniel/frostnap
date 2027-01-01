@@ -59,7 +59,8 @@ internal object OwnFile {
         settings.updateTime in TIMES &&
         settings.profiles.map { it.id }.let { it.size == it.toSet().size } &&
         settings.profiles.all { it.id.isShort() && it.name.isShort() && it.apps.all(PackageNames::isValid) } &&
-        settings.profiles.all { it.belowBattery == null || it.belowBattery in 1..99 }
+        settings.profiles.all { it.belowBattery == null || it.belowBattery in 1..99 } &&
+        settings.silentInDoze.all(PackageNames::isValid)
 }
 
 /** Not empty, and not so long that Android cannot hand it from one app to another. */

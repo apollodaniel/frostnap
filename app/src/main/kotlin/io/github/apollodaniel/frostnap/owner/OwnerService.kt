@@ -7,6 +7,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Process
 import android.util.Log
+import io.github.apollodaniel.frostnap.core.doze.Distractions
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.screen.DozeState
 import io.github.apollodaniel.frostnap.core.screen.SkipReason
@@ -74,6 +75,18 @@ class OwnerService(private val context: Context, private val admin: ComponentNam
     override fun switchState(id: String): Int = -1
 
     override fun setSwitch(id: String, on: Boolean, limitMs: Int): Int = -1
+
+    /** Only the shell user and root see this list. */
+    override fun dozeExemptions(): Map<String, String> = emptyMap()
+
+    override fun setDozeExemption(packageName: String, exempt: Boolean): Map<String, String> = emptyMap()
+
+    /** Nothing that an owner can read or change. */
+    override fun distractions(packageNames: Array<String>): IntArray = IntArray(packageNames.size) { Distractions.UNKNOWN }
+
+    override fun hideNotifications(packageNames: Array<String>): IntArray = distractions(packageNames)
+
+    override fun showNotifications(packageNames: Array<String>, before: IntArray): IntArray = distractions(packageNames)
 
     /** Only the shell user and root can force Doze. */
     override fun dozeState(): String = DozeState.UNAVAILABLE

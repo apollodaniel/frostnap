@@ -141,6 +141,13 @@ class SystemCalls(context: Context) {
             .map { it.javaClass.getMethod("getClientUid").invoke(it) as Int }.toSet()
     }
 
+    /** `PackageManager.RESTRICTION_*`. Android keeps one number for each app, whoever sets it. */
+    fun setDistractions(packageNames: Array<String>, flags: Int) {
+        val int = Int::class.javaPrimitiveType
+        packageService.javaClass.getMethod("setDistractingPackageRestrictionsAsUser", Array<String>::class.java, int, int)
+            .invoke(packageService, packageNames, flags, 0)
+    }
+
     fun service(name: String, type: String): Any {
         val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, name)
         return Class.forName("$type\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, binder)!!

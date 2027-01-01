@@ -31,7 +31,9 @@ class ImportPlanTest {
         waitForMusic = true,
         waitForSharing = true,
         waitForCharger = true,
-        keepOpenApp = false
+        keepOpenApp = false,
+        turnOff = setOf("wifi", "battery_saver"),
+        silentInDoze = setOf("com.example.chat")
     )
 
     private fun Backup.plan(now: Settings, active: Set<String> = emptySet()) = plan(now, active, installed = emptySet())

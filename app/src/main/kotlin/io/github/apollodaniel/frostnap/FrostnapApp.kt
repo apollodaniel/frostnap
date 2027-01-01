@@ -12,6 +12,7 @@ import io.github.apollodaniel.frostnap.automation.Automation
 import io.github.apollodaniel.frostnap.automation.Callers
 import io.github.apollodaniel.frostnap.backup.Backups
 import io.github.apollodaniel.frostnap.core.access.AccessKind
+import io.github.apollodaniel.frostnap.doze.DozeParts
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.InstalledApps
@@ -59,7 +60,8 @@ class FrostnapApp : Application() {
     }
     val history by lazy { HistoryStore(dataStoreFile("history.json")) }
     val switches by lazy { Switches(dataStoreFile("switches.json"), access.service) }
-    val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this), switches) }
+    val doze by lazy { DozeParts(this, settings, access) }
+    val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this), switches, listOf(doze.silence)) }
     val reminder by lazy { UpdateReminder(this) }
     val accessActions by lazy { AccessActions(freezer, scope) }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
@@ -83,6 +85,7 @@ class FrostnapApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        scope.launch { doze.silence.watch() }
         scope.launch {
             try {
                 settings.settings.distinctUntilChangedBy { it.updateReminder to it.updateTime }.collect { reminder.update(it, freezer) }

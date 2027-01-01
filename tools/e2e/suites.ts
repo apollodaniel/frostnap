@@ -38,14 +38,16 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['freeze.FrozenRestartTest#before_freezes'] },
     { do: 'test', tests: ['screen.ScreenRestartTest#before_choosesWhatToDo'] },
     { do: 'test', tests: ['triggers.PowerRestartTest#before_freezesWithTheCharger'] },
+    { do: 'test', tests: ['doze.SilenceRestartTest#before_hides'] },
     { do: 'reboot' },
+    { do: 'test', tests: ['doze.SilenceRestartTest#after_comesBack'] },
     // First, because the others open the app.
     { do: 'test', tests: ['triggers.PowerRestartTest#after_theSameChargerDoesNotFreezeAgain'] },
     { do: 'test', tests: ['screen.ScreenRestartTest#after_worksWithoutOpeningTheApp'] },
     { do: 'test', tests: [`${RESTART}#after_keepsChoicesAndConnectsAgain`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
     { do: 'test', tests: ['screen.ScreenOffTest', 'screen.ExceptionTest'] },
-    { do: 'test', tests: ['updates.UpdateTest', 'triggers.PowerTest'] },
+    { do: 'test', tests: ['updates.UpdateTest', 'triggers.PowerTest', 'doze.DozeAppsTest'] },
     { do: 'test', tests: ['backup.BackupTest'] },
     { do: 'test', tests: ['screen.SwitchTest'] },
     // Last, because nothing else works while the device has an owner.
@@ -63,7 +65,7 @@ export const STEPS: Record<Suite, Step[]> = {
   stress: [{ do: 'test', tests: ['stress.EnduranceTest'] }],
   touches: [{ do: 'test', tests: ['stress.RandomTouchesTest'] }],
   freeze: [
-    { do: 'test', tests: ['freeze.FreezeProbeTest', 'freeze.OwnerProbeTest', 'freeze.CrowdProbeTest', 'profiles.CrowdTest', 'doze.DozeProbeTest', 'doze.InUseProbeTest', 'doze.ExceptionProbeTest'] },
+    { do: 'test', tests: ['freeze.FreezeProbeTest', 'freeze.OwnerProbeTest', 'freeze.CrowdProbeTest', 'profiles.CrowdTest', 'doze.DozeProbeTest', 'doze.DozeAppsProbeTest', 'doze.InUseProbeTest', 'doze.ExceptionProbeTest'] },
     ...Array.from({ length: 5 }, () => FREEZE_ROUND).flat(),
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
   ],

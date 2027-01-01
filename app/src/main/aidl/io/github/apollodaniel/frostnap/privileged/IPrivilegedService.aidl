@@ -49,4 +49,19 @@ interface IPrivilegedService {
 
     /** Changes it, waits for the change for at most this long, and returns the state after it. */
     int setSwitch(String id, boolean on, int limitMs) = 12;
+
+    /** The apps that escape Doze: the package name, and the name of its Exemption. */
+    Map<String, String> dozeExemptions() = 41;
+
+    /** Puts one app in that list or takes it out. Returns the list after it. */
+    Map<String, String> setDozeExemption(String packageName, boolean exempt) = 42;
+
+    /** What Android restricts in each app because it distracts, as the numbers of Distractions. */
+    int[] distractions(in String[] packageNames) = 43;
+
+    /** Hides the notifications of the apps, and keeps their other restrictions. Returns the numbers after it. */
+    int[] hideNotifications(in String[] packageNames) = 44;
+
+    /** Undoes it, with the numbers of before. It changes only the apps that are still hidden. Returns the numbers after it. */
+    int[] showNotifications(in String[] packageNames, in int[] before) = 45;
 }

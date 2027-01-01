@@ -19,7 +19,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            FrostnapUi(app.access, app.accessActions, app.settings, app.freezer, app.freezeActions, app.history, app.shortcuts, app.backups)
+            FrostnapUi(
+                app.access,
+                app.accessActions,
+                app.settings,
+                app.freezer,
+                app.freezeActions,
+                app.history,
+                app.shortcuts,
+                app.backups,
+                app.doze
+            )
         }
     }
 

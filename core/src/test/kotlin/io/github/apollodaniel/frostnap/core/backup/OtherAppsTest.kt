@@ -75,11 +75,18 @@ class OtherAppsTest {
         for (version in enforceDoze) {
             val backup = read(file("enforcedoze-$version.json"))
             assertEquals(BackupSource.ENFORCEDOZE, backup.source)
-            assertEquals(Settings(doze = true, screenOffDelay = 90, waitForCharger = true), backup.options(Settings()), version)
+            val options = Settings(
+                doze = true,
+                screenOffDelay = 90,
+                waitForCharger = true,
+                turnOff = setOf("wifi"),
+                silentInDoze = setOf("net.example.news_reader")
+            )
+            assertEquals(options, backup.options(Settings()), version)
             val profile = backup.profiles.single()
             assertEquals(listOf("EnforceDoze" to setOf(GAME, CHAT, OLD)), backup.names())
             assertTrue(profile.onScreenOff && profile.untilScreenOn && profile.mode == FreezeMode.SUSPEND)
-            val missing = setOf(Missing.WIFI, Missing.MOTION_SENSORS, Missing.NOTIFICATIONS, Missing.PERIODS, Missing.DOZE_TIMES)
+            val missing = setOf(Missing.MOTION_SENSORS, Missing.PERIODS, Missing.DOZE_TIMES)
             assertEquals(if (version == "1.10.10") missing + Missing.QUICK_DOZE else missing, backup.missing, version)
             assertEquals(emptySet<String>(), backup.unknown)
         }

@@ -321,18 +321,10 @@
     <string name="missing_hail_options">Como o Hail congela e as outras opções dele: os perfis suspendem os apps, e só quando você pede</string>
     <string name="missing_hail_pinned">Apps fixados</string>
     <string name="missing_hail_whitelist">Apps que o Hail não congela sozinho: estão nos perfis como os outros</string>
-    <string name="missing_wifi">Desligar o Wi-Fi durante o Doze</string>
-    <string name="missing_mobile_data">Desligar os dados móveis durante o Doze</string>
     <string name="missing_airplane">Modo avião durante o Doze</string>
-    <string name="missing_bluetooth">Desligar o Bluetooth durante o Doze</string>
-    <string name="missing_location">Desligar a localização durante o Doze</string>
-    <string name="missing_sensors">Desligar os sensores durante o Doze</string>
+    <string name="missing_sensor_app">Deixar os sensores ligados para um app</string>
     <string name="missing_motion_sensors">Desligar os sensores de movimento durante o Doze</string>
     <string name="missing_biometrics">Desligar a digital e o rosto durante o Doze</string>
-    <string name="missing_battery_saver">Economia de bateria durante o Doze</string>
-    <string name="missing_notifications">Apps com as notificações bloqueadas durante o Doze</string>
-    <string name="missing_hotspot">Manter as redes ligadas com o ponto de acesso ligado</string>
-    <string name="missing_music_network">Manter as redes ligadas com música tocando</string>
     <string name="missing_periods">Horários do dia para o Doze</string>
     <string name="missing_while_charging">Doze com o celular carregando</string>
     <string name="missing_lock_timeout">Esperar o celular bloquear antes do Doze</string>
@@ -422,4 +414,26 @@
     <string name="history_turned_off">Desligados: %1$s</string>
     <string name="history_battery_saver">Economia de bateria ligada</string>
     <string name="history_not_turned_off">O Android não mudou: %1$s</string>
+    <string name="export_history">Salvar como texto</string>
+    <string name="export_done">Histórico salvo</string>
+    <string name="export_failed">Não foi possível salvar o histórico</string>
+    <string name="doze_exempt">Apps que escapam do Doze</string>
+    <string name="doze_exempt_text">A mesma lista do Android</string>
+    <string name="doze_exempt_more">Estes apps continuam funcionando com o celular em Doze e gastam bateria nele. A lista é a do próprio Android, então uma mudança aqui também aparece nas configurações dele.</string>
+    <string name="doze_exempt_system">Veio com o celular e não pode ser mudado</string>
+    <string name="silent">Apps em silêncio durante o Doze</string>
+    <string name="silent_text">As notificações deles esperam a tela acender</string>
+    <string name="silent_more">Enquanto o Frostnap mantém o celular em Doze, o Android esconde as notificações destes apps, sem som. Quando a tela acende, elas aparecem. Um despertador ou um app de ligações também precisa da notificação dele, então deixe-o de fora.</string>
+    <string name="stats">Estatísticas</string>
+    <string name="stats_text">Tempo em Doze e bateria gasta com a tela apagada</string>
+    <string name="stats_empty">Nada ainda. O Frostnap mede enquanto o Doze está ligado, ou enquanto um perfil espera a tela apagar.</string>
+    <string name="stats_total">Últimos 30 dias</string>
+    <string name="stats_doze">Em Doze: %1$s, de %2$s com a tela apagada</string>
+    <plurals name="stats_windows">
+        <item quantity="one">%1$d janela de manutenção</item>
+        <item quantity="many">%1$d janelas de manutenção</item>
+        <item quantity="other">%1$d janelas de manutenção</item>
+    </plurals>
+    <string name="stats_battery">Bateria: %1$d%% em %2$s sem o carregador</string>
+    <string name="stats_note">Em uma janela de manutenção, o Android deixa os apps trabalharem por um momento, e esse tempo não conta como Doze. Uma noite conta para o dia em que termina. Estes números ficam no celular.</string>
 </resources>

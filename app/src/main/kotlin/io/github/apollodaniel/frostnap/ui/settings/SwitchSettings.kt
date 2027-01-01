@@ -47,7 +47,7 @@ internal fun SwitchLines(run: ScreenOffRun, line: @Composable (text: String, tag
 }
 
 @Composable
-private fun namesOf(switches: List<Switch>): String = switches.map { stringResource(nameOf(it)) }.joinToString()
+internal fun namesOf(switches: List<Switch>): String = switches.map { stringResource(nameOf(it)) }.joinToString()
 
 @StringRes
 private fun nameOf(switch: Switch): Int = when (switch) {

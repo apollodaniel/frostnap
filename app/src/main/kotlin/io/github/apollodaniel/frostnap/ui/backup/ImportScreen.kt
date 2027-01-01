@@ -34,10 +34,12 @@ import io.github.apollodaniel.frostnap.core.backup.Missing
 import io.github.apollodaniel.frostnap.core.backup.PlannedProfile
 import io.github.apollodaniel.frostnap.core.backup.ProfileFate
 import io.github.apollodaniel.frostnap.core.profiles.Profile
+import io.github.apollodaniel.frostnap.core.screen.Switch
 import io.github.apollodaniel.frostnap.core.settings.Settings
 import io.github.apollodaniel.frostnap.core.settings.ThemeMode
 import io.github.apollodaniel.frostnap.ui.common.Heading
 import io.github.apollodaniel.frostnap.ui.common.ListPage
+import io.github.apollodaniel.frostnap.ui.settings.namesOf
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import java.util.Calendar
 
@@ -123,6 +125,8 @@ private fun nameOf(option: ChangedOption): Int = when (option) {
     ChangedOption.CHARGER -> R.string.wait_charger
     ChangedOption.OPEN_APP -> R.string.keep_open_app
     ChangedOption.TILE -> R.string.import_tile
+    ChangedOption.TURN_OFF -> R.string.turn_off
+    ChangedOption.SILENT -> R.string.silent
     ChangedOption.OTHER -> R.string.import_other_options
 }
 
@@ -156,6 +160,10 @@ private fun valueOf(option: ChangedOption, settings: Settings): String? = when (
 
     ChangedOption.TILE -> settings.profiles.firstOrNull { it.id == settings.tileProfile }?.name
 
+    ChangedOption.TURN_OFF -> Switch.of(settings.turnOff).takeIf { it.isNotEmpty() }?.let { namesOf(it) } ?: onOrOff(false)
+
+    ChangedOption.SILENT -> settings.silentInDoze.size.let { pluralStringResource(R.plurals.profile_apps, it, it) }
+
     ChangedOption.OTHER -> null
 }
 
@@ -187,18 +195,10 @@ private fun textOf(missing: Missing): Int = when (missing) {
     Missing.HAIL_OPTIONS -> R.string.missing_hail_options
     Missing.HAIL_PINNED -> R.string.missing_hail_pinned
     Missing.HAIL_WHITELIST -> R.string.missing_hail_whitelist
-    Missing.WIFI -> R.string.missing_wifi
-    Missing.MOBILE_DATA -> R.string.missing_mobile_data
     Missing.AIRPLANE -> R.string.missing_airplane
-    Missing.BLUETOOTH -> R.string.missing_bluetooth
-    Missing.LOCATION -> R.string.missing_location
-    Missing.SENSORS -> R.string.missing_sensors
+    Missing.SENSOR_APP -> R.string.missing_sensor_app
     Missing.MOTION_SENSORS -> R.string.missing_motion_sensors
     Missing.BIOMETRICS -> R.string.missing_biometrics
-    Missing.BATTERY_SAVER -> R.string.missing_battery_saver
-    Missing.NOTIFICATIONS -> R.string.missing_notifications
-    Missing.HOTSPOT -> R.string.missing_hotspot
-    Missing.MUSIC_NETWORK -> R.string.missing_music_network
     Missing.PERIODS -> R.string.missing_periods
     Missing.WHILE_CHARGING -> R.string.missing_while_charging
     Missing.LOCK_TIMEOUT -> R.string.missing_lock_timeout
@@ -228,7 +228,7 @@ private fun ImportPreview() = FrostnapTheme {
             settings = Settings(doze = true, screenOffDelay = 90),
             profiles = listOf(PlannedProfile(profile, ProfileFate.NEW)),
             options = setOf(ChangedOption.DOZE, ChangedOption.DELAY),
-            missing = setOf(Missing.WIFI, Missing.PERIODS),
+            missing = setOf(Missing.AIRPLANE, Missing.PERIODS),
             unknown = emptySet(),
             notInstalled = setOf("com.example.game")
         ),

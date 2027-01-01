@@ -119,6 +119,15 @@ screen on  ─► Switches: the last one first ─► change ─► read it back
 - With the charger connected, the battery saver is left alone, because Android refuses it. `Switches.turnOff` receives what to leave alone, and when to stop.
 
 
+## Apps in Doze, and what it did
+
+- `Exemptions` shows the list of Android (`deviceidle whitelist`) and keeps no copy. Every change reads the list again. The apps that Android marks as `system` are shown and cannot be changed. The ones marked only as `system-excidle` still sleep in deep Doze, so they are not in the list.
+- `Silence` hides the notifications of the chosen apps with the restriction that Android has for apps that distract (`setDistractingPackageRestrictions`). Android keeps the notifications, without a sound, and shows them when the restriction ends. The app is not closed and keeps its permission.
+- The restriction outlives a restart, so the number of each app is in `silence.json` before it changes, and leaves the file only when Android says that it was given back. That happens when Doze ends, when the screen turns on, and when access returns with the screen on, also if nothing else needs Frostnap by then.
+- `DozeWork` is what `ScreenOff` calls right before Doze and when it ends. Anything that is changed only during Doze can be one.
+- `StatsWatcher` measures by what Android tells to every app, also when Frostnap did not ask for that Doze, and lives as long as `ScreenService`. `DozeStats`, in `:core`, adds it up by day and keeps 30 days in `doze-stats.json`. Maintenance windows are counted apart and are not time in Doze, as in the battery report of Android. If the process ends with the screen off, only what was seen until then counts.
+- The history is saved as text where the person chooses, in the window of Android for that. `toText`, in `:core`, writes package names, times and results, always in English, and leaves out the names of the profiles.
+
 ## Updating the apps
 
 A store cannot update an app that is frozen, and deep Doze stops its downloads. So the apps are free for a while, and that while is the update window.
@@ -204,6 +213,7 @@ file or copied list ─► BackupReader: whose is it, is every value right ─�
 - **The battery saver comes back after the charger.** Android turns it off while the phone charges and remembers to turn it on again (`low_power_sticky`). Meanwhile, the command to turn it off does nothing, so that memory has to be cleared too.
 - **Mobile data has a setting for each SIM card**, and its name changes with them. The phone service knows which one is in use.
 - **Android 12 and 12L have no `cmd bluetooth_manager`.** There, `svc bluetooth` does the same.
+- **The mode `POST_NOTIFICATION` of the app operations does not stop a notification**, neither on Android 12 nor on 16. Hiding it with the restriction for apps that distract works on both.
 - **Android takes a while to write the state of the packages to the storage.** The tests wait before they restart the device.
 
 ## Settings

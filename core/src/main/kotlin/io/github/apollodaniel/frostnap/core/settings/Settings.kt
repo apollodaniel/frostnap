@@ -54,7 +54,9 @@ data class Settings(
     /** How Frostnap gets what an app may not do. */
     val access: AccessKind = AccessKind.SHIZUKU,
     /** The [Switch.id] of what turns off with the screen. Names, so that an older version can read a newer file. */
-    val turnOff: Set<String> = emptySet()
+    val turnOff: Set<String> = emptySet(),
+    /** The apps whose notifications wait for the end of Doze. */
+    val silentInDoze: Set<String> = emptySet()
 ) {
     /** The choice stays when the access changes to one that cannot force Doze, and counts again after it. */
     val forcesDoze: Boolean get() = doze && Ability.DOZE in access.abilities
