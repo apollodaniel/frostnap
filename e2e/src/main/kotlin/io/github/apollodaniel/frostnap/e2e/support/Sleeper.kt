@@ -14,6 +14,16 @@ class Sleeper(number: Int) {
 
     fun install() {
         if ("package:" in Device.run("pm path $name")) return
+        install(file)
+    }
+
+    /** The same name and another signature. Only number 3 has it. */
+    fun installFromSomeoneElse() {
+        uninstall()
+        install(file.replace("debug", "other"))
+    }
+
+    private fun install(file: String) {
         val context = InstrumentationRegistry.getInstrumentation().context
         val shared = File(context.getExternalFilesDir(null), file)
         context.assets.open("sleepers/$file").use { from -> shared.outputStream().use(from::copyTo) }

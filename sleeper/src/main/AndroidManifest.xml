@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Without this, Android hides Frostnap from it. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <!-- An app for the tests to freeze. It is never published. -->
     <application
         android:allowBackup="false"
@@ -14,6 +22,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Asks Frostnap to start a profile, as an automation app does. -->
+        <activity
+            android:name="io.github.apollodaniel.frostnap.sleeper.CallerActivity"
+            android:exported="true" />
 
         <service
             android:name="io.github.apollodaniel.frostnap.sleeper.HeartbeatService"
