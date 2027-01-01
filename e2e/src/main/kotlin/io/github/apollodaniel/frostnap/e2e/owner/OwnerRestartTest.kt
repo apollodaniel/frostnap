@@ -1,6 +1,7 @@
 package io.github.apollodaniel.frostnap.e2e.owner
 
 import android.os.SystemClock
+import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Owner
@@ -33,7 +34,7 @@ class OwnerRestartTest : E2eTest() {
         val cleanup = Owner.Cleanup()
         try {
             assertFalse("Shizuku is running", Shizuku.isRunning())
-            assertTrue("The restart unfroze the app", app.isSuspended())
+            assertTrue("The restart unfroze the app. ${whatAndroidHas()}", app.isSuspended())
             Frostnap.open()
             Frostnap.waitForStatus(Status.READY)
             Frostnap.search(app.label)
@@ -45,5 +46,12 @@ class OwnerRestartTest : E2eTest() {
         } finally {
             cleanup.finish()
         }
+    }
+
+    /** The owner has a list of its own, apart from the state of each app. Both should have it. */
+    private fun whatAndroidHas(): String {
+        val owner = Device.run("dumpsys device_policy").lines().filter { "uspended" in it }
+        val app = Device.run("dumpsys package ${app.name}").lines().filter { "suspend" in it }
+        return (owner + app).joinToString(" / ") { it.trim() }
     }
 }
