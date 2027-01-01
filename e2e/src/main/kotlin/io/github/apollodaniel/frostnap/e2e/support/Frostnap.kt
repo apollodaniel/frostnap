@@ -65,6 +65,11 @@ object Frostnap {
     fun openConnected() {
         Shizuku.start()
         reopen()
+        allowAccess()
+    }
+
+    /** A Shizuku that was stopped soon after the permission was given may have forgotten it. */
+    fun allowAccess() {
         val answers = listOf(Status.READY.tag, Status.NEEDS_PERMISSION.tag)
         Device.waitUntil("an answer from Shizuku", 30_000) { currentStatus() in answers }
         if (currentStatus() == Status.NEEDS_PERMISSION.tag) {

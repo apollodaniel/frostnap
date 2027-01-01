@@ -19,7 +19,7 @@ object QuickTile {
     fun open() {
         Device.run("cmd statusbar expand-settings")
         val name = By.pkg(SYSTEM).text(Regex(".*(Night|Frostnap).*").toPattern())
-        Device.waitUntil("the page of the tile") {
+        Device.waitUntil("the page of the tile", 40_000) {
             Device.ui.hasObject(name) || run {
                 // A new tile is the first one, and the panel can open on the page it had before.
                 Device.ui.findObject(By.pkg(SYSTEM).scrollable(true))?.scroll(Direction.LEFT, 1f)

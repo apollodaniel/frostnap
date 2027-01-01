@@ -27,7 +27,7 @@ class TileTest : E2eTest() {
         apps.forEach { it.reset() }
         Shizuku.start()
         Frostnap.open()
-        Frostnap.waitForStatus(Status.READY)
+        Frostnap.allowAccess()
     }
 
     @After
