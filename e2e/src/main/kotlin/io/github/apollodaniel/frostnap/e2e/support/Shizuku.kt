@@ -55,6 +55,8 @@ object Shizuku {
     fun revoke() {
         stop()
         Device.run("pm revoke ${Device.target} moe.shizuku.manager.permission.API_V23")
+        // About 10 seconds after an answer, Shizuku also writes it here. On Android 17, this is worth more than what Android says.
+        Device.run("rm -f /data/user_de/0/com.android.shell/shizuku.json")
         start()
     }
 
