@@ -11,6 +11,7 @@ Frostnap is an Android app in Kotlin and Compose that freezes apps by profile an
 - `e2e/`: end-to-end tests that drive the installed app.
 - `sleeper/`: the app that the end-to-end tests freeze.
 - `tools/`: scripts in TypeScript, run with Bun. `tools/lib/` has the logic and its tests, and `tools/ci/` is what the workflows call.
+- `fastlane/` and `fdroid/`: the texts and pictures for the stores, and the recipe of F-Droid.
 - `docs/`: [architecture](docs/architecture.md), [decisions](docs/decisions.md), [roadmap](docs/roadmap.md), [testing](docs/testing.md), [releasing](docs/releasing.md), [origin of the code](docs/origin.md).
 
 ## Commands
@@ -23,6 +24,7 @@ Frostnap is an Android app in Kotlin and Compose that freezes apps by profile an
 | `./gradlew :app:assemblePreview :e2e:assemblePreview` | The minified app and its end-to-end tests |
 | `bun run e2e:local freeze.FreezeTest` | End-to-end tests on local emulators, on Linux. Options in [testing](docs/testing.md) |
 | `bun test` and `bun run typecheck` | The project scripts |
+| `bun run store:check` | The texts and pictures for the stores, and the recipe of F-Droid |
 | `bun run secrets:check` | Looks for secrets in every file git would version |
 
 ## Before a pull request

@@ -72,6 +72,10 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **The update window needs one tap.** The notification unfreezes the apps and opens the store. When the installations end, the window closes by itself.
 
+## Distribution
+
+**One APK for every source.** The releases page, F-Droid and IzzyOnDroid give the same file, with the same signature. With a key for each store, changing from one to another would mean uninstalling the app and losing what it knows about the frozen apps.
+
 ## Data and privacy
 
 **One JSON file and no database.** The app has few settings, and a file with a version number is easy to migrate, export and read.

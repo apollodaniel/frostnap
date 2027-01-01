@@ -1,10 +1,31 @@
 O Frostnap congela os apps que você não usa e força o sono profundo do Android, chamado Doze, quando a tela apaga. Um app só faz as duas coisas, então elas acontecem na ordem certa e uma não desfaz a outra.
 
-Funciona sem root, pelo Shizuku.
+Funciona sem root, pelo Shizuku, que precisa estar instalado e rodando.
+
+Congelar
+
+* Congele ou descongele um app com um toque, e desfaça se quiser
+* Junte apps em perfis e congele o grupo todo de uma vez
+* Suspenda um app, que mantém o lugar e os dados dele, ou desative
+* Os apps que fazem falta ao celular são protegidos, e os congelados por outra ferramenta ficam como estão
+
+Quando a tela apaga
+
+* Os perfis que você escolher são congelados, e depois o celular entra em Doze profundo, a não ser que esteja carregando
+* Apps em uso ou tocando áudio ficam de fora
+* Você escolhe quanto tempo esperar, e se um perfil é descongelado ao acender a tela
+* Um histórico diz o que aconteceu cada vez, e por que algo ficou de fora
+
+Atualizar os apps
+
+* Um lembrete diário, se você quiser: um toque descongela os apps e abre a Play Store ou o Droid-ify
+* Eles congelam de novo sozinhos 5 minutos depois da última atualização
+
+Privacidade
 
 * Sem permissão de internet, sem anúncios, sem rastreadores e sem conta
-* Cores do Material You, tema claro e escuro
-* Inglês e português do Brasil
 * Software livre, sob a GPL-3.0
 
-O Frostnap está no começo do desenvolvimento. A página do projeto diz o que já funciona.
+Segue as cores do seu papel de parede, tem tema claro e escuro, e fala português do Brasil e inglês.
+
+O Frostnap pede para ver todos os apps instalados, porque qualquer um deles pode ser congelado. A lista nunca sai do celular.

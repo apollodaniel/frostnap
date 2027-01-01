@@ -31,7 +31,7 @@ Frostnap grows in three versions. Each line links to the issue with the expected
 | [Root](https://github.com/apollodaniel/frostnap/issues/13) | Use Frostnap without Shizuku |
 | [Dhizuku and device owner](https://github.com/apollodaniel/frostnap/issues/14) | Freeze apps with nothing to start after a restart |
 | [Guided first use](https://github.com/apollodaniel/frostnap/issues/15) | Get to a working profile without reading the documentation |
-| [F-Droid and IzzyOnDroid](https://github.com/apollodaniel/frostnap/issues/16) | Install and update from the store you already use |
+| [Ready for F-Droid and IzzyOnDroid](https://github.com/apollodaniel/frostnap/issues/16) | Build the same APK from the source, as these stores do. Sending the app to them has no date |
 | [Release 1.0.0](https://github.com/apollodaniel/frostnap/issues/17) | |
 
 ## Not planned

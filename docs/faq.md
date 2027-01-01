@@ -69,4 +69,4 @@ See [Uninstall](install.md#uninstall).
 
 ## Why is it not on Google Play?
 
-It is not planned. The releases page comes first, and F-Droid later.
+It is not planned. The app comes from the releases page. The project is being made ready for F-Droid, but there is no date for it.

@@ -14,6 +14,7 @@ You need Java 21, the Android SDK and [Bun](https://bun.sh/).
 | `./gradlew :app:testDebugUnitTest` | Tests of the app that need no device |
 | `./gradlew ktlintCheck :app:lintRelease` | Code format and Android lint. `ktlintFormat` fixes the format |
 | `bun test` and `bun run typecheck` | Tests and types of the project scripts |
+| `bun run store:check` | The texts and pictures for the stores, and the recipe of F-Droid |
 
 ### End-to-end tests on emulators
 
@@ -52,7 +53,7 @@ The workflow is [`ci.yml`](../.github/workflows/ci.yml).
 | Job | What it checks |
 |---|---|
 | `changes` | Finds out if the change is only documentation. If so, `unit`, `build` and `devices` are skipped |
-| `static` | Secrets, commit messages, scripts, workflows, code format, Android lint |
+| `static` | Secrets, commit messages, scripts, the texts for the stores, workflows, code format, Android lint |
 | `unit` | Unit tests and coverage |
 | `build` | Builds the APK and the tests, and compares the size with `main` |
 | `devices / access` | Android 12 to 17: Shizuku missing, stopped, denied, allowed, taken away, killed and restarted. Freezing: both modes, undo, protected apps, apps frozen by something else. Profiles: one tap for all, apps in two of them, one that fails, editing and deleting. The quick settings tile and the shortcuts, with the app closed and without Shizuku. The first use, from the installation to the first profile in 6 taps. Requests from another app: allowed, not allowed, taken back, signed by someone else, and many at once. Root: the same tests for freezing and profiles, and root refused, lost and changed for Shizuku |
@@ -77,7 +78,7 @@ The APK of a pull request is called **Frostnap Preview**. It has a package name 
 - hundreds of forced failures and restarts, random touches, and the screen going off with Doze forced;
 - system images with the Play Store, with 16 KB memory pages, and of newer and preview versions of Android;
 - other versions of Shizuku, and Hail and EnforceDoze installed side by side;
-- two builds on different machines, which must be identical byte by byte.
+- two builds on different machines, and one with the image and the tools of the F-Droid server, which must be identical byte by byte.
 
 ### Only one suite or one device
 
@@ -86,6 +87,8 @@ To repeat a test that failed, or to try a fix, there is no need to run everythin
 ```bash
 gh workflow run nightly.yml --ref my-branch -f suite=access -f device=api-35
 ```
+
+`-f suite=reproducible` only repeats the last item of the list, without devices.
 
 It takes any suite and one or more devices from this page, as in `-f device=api-31,api-36`, including those of a pull request. Leave one of them out to run all of its kind. A run like this publishes nothing, opens no issue and does not count for `gate`. The names are in [`matrix.ts`](../tools/lib/matrix.ts).
 
