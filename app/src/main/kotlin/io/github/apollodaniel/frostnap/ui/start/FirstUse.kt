@@ -25,12 +25,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.apollodaniel.frostnap.R
+import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.access.AccessState
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import io.github.apollodaniel.frostnap.privileged.IPrivilegedService
 import io.github.apollodaniel.frostnap.ui.common.Page
 import io.github.apollodaniel.frostnap.ui.home.AccessCard
+import io.github.apollodaniel.frostnap.ui.home.HomeActions
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 
 private enum class Step { ACCESS, CHECK, PROFILE }
@@ -38,6 +40,7 @@ private enum class Step { ACCESS, CHECK, PROFILE }
 /** From the installation to the first profile: the access, a check that it works, and the apps. */
 @Composable
 fun FirstUse(
+    access: AccessKind,
     state: AccessState,
     choices: List<AccessChoice>,
     service: IPrivilegedService?,
@@ -68,7 +71,11 @@ fun FirstUse(
 
         Step.CHECK -> Page(stringResource(R.string.app_name), modifier, onBack = back, actions = { Skip(onEnd) }) {
             StepTitle(step, stringResource(R.string.first_check_title))
-            AccessCard(state, onRequestPermission, onRetry)
+            AccessCard(
+                access,
+                state,
+                HomeActions(onRequestPermission = onRequestPermission, onRetry = onRetry, onChooseAccess = back, onOpenOwner = back)
+            )
             if (state is AccessState.Ready) {
                 Button(
                     onClick = { reached = Step.PROFILE },
@@ -127,5 +134,5 @@ private fun AccessOption(choice: AccessChoice, onChoose: () -> Unit) {
 @Composable
 private fun FirstUsePreview() = FrostnapTheme {
     val choice = AccessChoice("access_shizuku", R.string.shizuku, R.string.shizuku_text) {}
-    FirstUse(AccessState.NeedsPermission, listOf(choice), null, emptyList(), emptySet(), {}, {}, {}, {})
+    FirstUse(AccessKind.SHIZUKU, AccessState.NeedsPermission, listOf(choice), null, emptyList(), emptySet(), {}, {}, {}, {})
 }

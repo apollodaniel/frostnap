@@ -22,6 +22,7 @@ import io.github.apollodaniel.frostnap.FrostnapApp
 import io.github.apollodaniel.frostnap.MainActivity
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.access.titleOf
+import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.access.AccessState
 import io.github.apollodaniel.frostnap.core.screen.PhoneUse
 import io.github.apollodaniel.frostnap.core.settings.Settings
@@ -227,7 +228,7 @@ class ScreenService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_ac_unit)
-            .setContentTitle(getString(if (ready) waiting else titleOf(state)))
+            .setContentTitle(getString(if (ready) waiting else titleOf(settings?.access ?: AccessKind.SHIZUKU, state)))
             .setContentText(getString(if (ready) R.string.waiting_text else R.string.waiting_no_access_text))
             .setContentIntent(open)
             .setOngoing(true)

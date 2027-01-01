@@ -77,7 +77,7 @@ class ScreenOff(
         if (done == started) return false
         val settings = settings.settings.first()
         val profiles = settings.profiles.filter { it.onScreenOff }
-        if (profiles.isEmpty() && !settings.doze) return false
+        if (profiles.isEmpty() && !settings.forcesDoze) return false
         // Doze would stop the downloads. When the window closes, this is called again.
         if (freezer.windowOpen.first()) return false
         val goingOn = isHeld
@@ -110,7 +110,7 @@ class ScreenOff(
             history.save(run.copy(held = run.held + it))
             return false
         }
-        if (settings.doze) run = enterDoze(run, on)
+        if (settings.forcesDoze) run = enterDoze(run, on)
         if (!run.isEmpty) history.save(run)
         // The phone may have been moved in that very moment, as when it goes into a pocket.
         return run.doze == DozeOutcome.FAILED

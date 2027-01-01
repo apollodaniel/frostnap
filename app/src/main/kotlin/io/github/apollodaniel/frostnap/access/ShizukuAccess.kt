@@ -31,7 +31,8 @@ import rikka.shizuku.Shizuku
  *
  * Everything here runs on the main thread, where Shizuku delivers its events. [scope] must use it too.
  */
-class ShizukuAccess(private val context: Context, private val scope: CoroutineScope) {
+class ShizukuAccess(private val context: Context, private val scope: CoroutineScope) : Access {
+    private var stopped = false
     private val reconnect = ReconnectPolicy()
     private var link: ServiceLink = ServiceLink.Idle
 
@@ -41,15 +42,14 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
      */
     private val mutableService = MutableStateFlow<IPrivilegedService?>(null)
 
-    /** Null while there is no connection. */
-    val service: StateFlow<IPrivilegedService?> = mutableService.asStateFlow()
+    override val service: StateFlow<IPrivilegedService?> = mutableService.asStateFlow()
     private val pending = PendingStep(scope)
 
     private val request = ConnectionRequest(context)
     private var asking: Job? = null
 
     private val mutableState = MutableStateFlow(snapshot().toState())
-    val state: StateFlow<AccessState> = mutableState.asStateFlow()
+    override val state: StateFlow<AccessState> = mutableState.asStateFlow()
 
     private val serviceArgs = Shizuku.UserServiceArgs(ComponentName(context.packageName, PrivilegedService::class.java.name))
         .daemon(false)
@@ -71,28 +71,25 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         }
     }
 
+    private val onReceived = Shizuku.OnBinderReceivedListener { restart() }
+    private val onDead = Shizuku.OnBinderDeadListener {
+        pending.cancel()
+        mutableService.value = null
+        link = ServiceLink.Idle
+        publish()
+    }
+    private val onPermission = Shizuku.OnRequestPermissionResultListener { _, _ -> restart() }
+
     init {
-        Shizuku.addBinderReceivedListenerSticky { restart() }
-        Shizuku.addBinderDeadListener {
-            pending.cancel()
-            mutableService.value = null
-            link = ServiceLink.Idle
-            publish()
-        }
-        Shizuku.addRequestPermissionResultListener { _, _ -> restart() }
+        Shizuku.addBinderReceivedListenerSticky(onReceived)
+        Shizuku.addBinderDeadListener(onDead)
+        Shizuku.addRequestPermissionResultListener(onPermission)
     }
 
-    /** Reads everything again. Call it when the app comes back to the screen. */
-    fun refresh() {
+    override fun refresh() {
         if (link is ServiceLink.Connected && service.value?.asBinder()?.isBinderAlive != true) return onServiceLost()
         if (canConnect() && link == ServiceLink.Idle) connect() else publish()
         askForConnection()
-    }
-
-    /** For who cannot show the steps one by one: waits until the connection works, or until it is clear what is missing. */
-    suspend fun await(): AccessState {
-        refresh()
-        return state.settled()
     }
 
     /** More than once, because Shizuku may still be starting when the person comes back from it. */
@@ -108,17 +105,29 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         }
     }
 
-    /** Starts over after a failure, by request of the user. */
-    fun retry() = restart()
+    override fun retry() = restart()
 
     /** Shows the Shizuku window that asks for permission. */
-    fun requestPermission() {
+    override fun requestPermission() {
         try {
             Shizuku.requestPermission(PERMISSION_REQUEST)
         } catch (e: IllegalStateException) {
             Log.w(TAG, "Shizuku stopped before the request", e)
             publish()
         }
+    }
+
+    override fun stop() {
+        stopped = true
+        Shizuku.removeBinderReceivedListener(onReceived)
+        Shizuku.removeBinderDeadListener(onDead)
+        Shizuku.removeRequestPermissionResultListener(onPermission)
+        asking?.cancel()
+        pending.cancel()
+        mutableService.value = null
+        // Its process has nothing more to do. Without Shizuku there is none.
+        runCatching { if (Shizuku.pingBinder()) Shizuku.unbindUserService(serviceArgs, connection, true) }
+            .onFailure { Log.w(TAG, "The service could not be ended", it) }
     }
 
     private fun restart() {
@@ -155,6 +164,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         val uid = withContext(Dispatchers.IO) {
             runCatching { candidate?.uid() }.onFailure { Log.w(TAG, "The service did not answer", it) }.getOrNull()
         }
+        if (stopped) return
         if (uid == null) return onServiceLost()
         pending.cancel()
         reconnect.reset()
@@ -175,7 +185,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         }
     }
 
-    private fun canConnect(): Boolean = Shizuku.pingBinder() && isSupported() && permission() == Permission.GRANTED
+    private fun canConnect(): Boolean = !stopped && Shizuku.pingBinder() && isSupported() && permission() == Permission.GRANTED
 
     private fun publish() {
         mutableState.value = snapshot().toState()

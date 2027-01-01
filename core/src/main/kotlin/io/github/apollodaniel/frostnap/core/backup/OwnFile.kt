@@ -49,8 +49,8 @@ internal object OwnFile {
         }
         if (!isValid(settings)) damaged()
         return Backup(BackupSource.FROSTNAP, settings.profiles) {
-            // A file never lets an app in. Only the person does that, on this phone.
-            settings.copy(version = it.version, profiles = it.profiles, automation = it.automation, firstUse = false)
+            // A file never lets an app in, nor changes the access: what is frozen may need the one in use. The person does both here.
+            settings.copy(version = it.version, profiles = it.profiles, automation = it.automation, access = it.access, firstUse = false)
         }
     }
 

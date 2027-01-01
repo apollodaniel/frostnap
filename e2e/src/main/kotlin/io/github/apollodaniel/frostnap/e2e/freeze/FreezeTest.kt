@@ -16,7 +16,7 @@ import org.junit.Before
 import org.junit.Test
 
 /** What a person does with one app, checked against what Android says about it. */
-class FreezeTest : E2eTest() {
+open class FreezeTest : E2eTest() {
     private val app = Sleeper(1)
     private val admin = Sleeper(3)
 

@@ -29,7 +29,9 @@ fun AppIcon(name: String, frozen: Boolean, size: Dp, modifier: Modifier = Modifi
     val icon by produceState<ImageBitmap?>(null, name, pixels) {
         value = withContext(Dispatchers.IO) {
             try {
-                packages.getApplicationIcon(name).toBitmap(pixels, pixels).asImageBitmap()
+                // So that a hidden app has its icon too.
+                val app = packages.getApplicationInfo(name, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+                packages.getApplicationIcon(app).toBitmap(pixels, pixels).asImageBitmap()
             } catch (_: PackageManager.NameNotFoundException) {
                 null
             }

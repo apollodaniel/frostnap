@@ -70,6 +70,29 @@ class SystemCalls(context: Context) {
             .invoke(packageService, packageName, state, 0, 0, SHELL)
     }
 
+    /** A hidden app is as good as gone for every other call. Null when it is not installed at all. */
+    fun hiddenAppInfo(packageName: String): ApplicationInfo? = try {
+        packages.getApplicationInfo(packageName, PackageManager.MATCH_UNINSTALLED_PACKAGES)
+            .takeIf { it.flags and ApplicationInfo.FLAG_INSTALLED != 0 }
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    fun isHidden(packageName: String): Boolean = packageService.javaClass
+        .getMethod("getApplicationHiddenSettingAsUser", String::class.java, Int::class.javaPrimitiveType)
+        .invoke(packageService, packageName, 0) as Boolean
+
+    fun setHidden(packageName: String, hidden: Boolean) {
+        packageService.javaClass
+            .getMethod(
+                "setApplicationHiddenSettingAsUser",
+                String::class.java,
+                Boolean::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType
+            )
+            .invoke(packageService, packageName, hidden, 0)
+    }
+
     fun forceStop(packageName: String) {
         ActivityManager::class.java.getMethod("forceStopPackage", String::class.java).invoke(activities, packageName)
     }

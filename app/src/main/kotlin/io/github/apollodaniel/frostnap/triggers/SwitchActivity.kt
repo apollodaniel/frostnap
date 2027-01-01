@@ -9,6 +9,7 @@ import io.github.apollodaniel.frostnap.FrostnapApp
 import io.github.apollodaniel.frostnap.MainActivity
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.access.titleOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** What a shortcut of the home screen opens. It shows nothing, switches the profile and goes away. */
@@ -26,7 +27,13 @@ class SwitchActivity : Activity() {
                 is Switched.Done -> switched.notice?.let { app.say(it) }
 
                 is Switched.NoAccess -> {
-                    app.say(getString(R.string.switch_no_access, switched.profile.name, getString(titleOf(switched.access))))
+                    app.say(
+                        getString(
+                            R.string.switch_no_access,
+                            switched.profile.name,
+                            getString(titleOf(app.settings.settings.first().access, switched.access))
+                        )
+                    )
                     startActivity(MainActivity.intent(this@SwitchActivity))
                 }
 

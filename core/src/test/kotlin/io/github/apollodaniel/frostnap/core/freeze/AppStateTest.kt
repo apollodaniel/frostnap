@@ -50,4 +50,13 @@ class AppStateTest {
             record.reconcile(system)
         )
     }
+
+    @Test
+    fun `a hidden app is frozen, by frostnap only when the record says so`() {
+        val hidden = free.copy(hidden = true)
+        val entry = FrozenApp(FreezeMode.HIDE, since = 5, before = Before(0, 0))
+        assertEquals(AppState.Frozen(FreezeMode.HIDE, 5), stateOf(hidden, entry, null))
+        assertEquals(AppState.FrozenElsewhere, stateOf(hidden, null, null))
+        assertEquals(AppState.Free, stateOf(free, entry, null))
+    }
 }

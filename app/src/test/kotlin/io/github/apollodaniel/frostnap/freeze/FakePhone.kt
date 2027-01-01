@@ -27,10 +27,12 @@ class FakePhone : IPrivilegedService {
     var onFreeze = {}
     var afterFreeze = {}
 
-    fun frozen() = apps.filterValues { it.suspended || it.enabled == DISABLED }.keys
+    fun frozen() = apps.filterValues { it.hidden || it.suspended || it.enabled == DISABLED }.keys
 
     fun read() = apps.filterValues { it.installed }
-        .map { (name, app) -> InstalledApp(name, name, system = false, state = SystemState(app.suspended, app.enabled == DISABLED)) }
+        .map { (name, app) ->
+            InstalledApp(name, name, system = false, state = SystemState(app.suspended, app.enabled == DISABLED, app.hidden))
+        }
 
     override fun uid() = 2000
 
@@ -114,6 +116,15 @@ class FakePhone : IPrivilegedService {
         return doze
     }
 
+    override fun hide(packageNames: Array<String>) = setHidden(packageNames, true)
+
+    override fun unhide(packageNames: Array<String>) = setHidden(packageNames, false)
+
+    private fun setHidden(names: Array<String>, hidden: Boolean) = names.map { name ->
+        if (name !in stuck) apps.getValue(name).hidden = hidden
+        if (name in stuck) FreezeResult.REFUSED.code else FreezeResult.DONE.code
+    }.toIntArray()
+
     override fun clearExemption(packageName: String): Int {
         refusals.remove(packageName)
         return FreezeResult.DONE.code
@@ -123,6 +134,7 @@ class FakePhone : IPrivilegedService {
 class FakeApp {
     var installed = true
     var suspended = false
+    var hidden = false
     var background = 0
     var enabled = 0
 }

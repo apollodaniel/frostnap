@@ -12,6 +12,8 @@ Nothing has been released yet.
 - Exceptions with the screen off: nothing happens during a call, and it goes on when the call ends. You can have it wait also for the music, a shared connection or the charger, and have the open app frozen too. The history says what it waited for.
 - Import from Hail and EnforceDoze. You see what comes in, what has no equivalent and what is not installed before anything changes, and importing freezes nothing. Hail only lets its list of apps out, without the tags, unless you have root.
 - A copy of your profiles and settings in a file, to bring back later or on another phone.
+- Root access, as another choice next to Shizuku. It starts by itself after a restart, and it can also hide apps. Your profiles and frozen apps stay when you change from one to the other.
+- Frostnap as the device owner, or through Dhizuku: freezes apps with nothing to start after a restart. A guide has the steps and the limits. This access cannot force Doze.
 - A daily reminder to update your apps. One tap unfreezes them and opens the Play Store or Droid-ify, and they freeze again by themselves 5 minutes after the last update.
 - Tasker, MacroDroid, Automate and other apps can freeze and unfreeze your profiles. It is off until you turn it on, and only the apps you allow are accepted.
 - A quick settings tile that freezes or unfreezes the profile you choose, and shows its state.

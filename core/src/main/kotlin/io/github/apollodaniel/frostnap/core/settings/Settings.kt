@@ -1,5 +1,7 @@
 package io.github.apollodaniel.frostnap.core.settings
 
+import io.github.apollodaniel.frostnap.core.access.Ability
+import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.automation.AutomationSettings
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import kotlinx.serialization.SerialName
@@ -47,10 +49,15 @@ data class Settings(
     /** The same, until the charger is disconnected. Without it, the apps freeze, and there is no Doze. */
     val waitForCharger: Boolean = false,
     /** The app on the screen is not frozen when it turns off. */
-    val keepOpenApp: Boolean = true
+    val keepOpenApp: Boolean = true,
+    /** How Frostnap gets what an app may not do. */
+    val access: AccessKind = AccessKind.SHIZUKU
 ) {
-    /** Something has to happen when the screen turns off. */
-    val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }
+    /** The choice stays when the access changes to one that cannot force Doze, and counts again after it. */
+    val forcesDoze: Boolean get() = doze && Ability.DOZE in access.abilities
+
+    /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
+    val watchesScreen: Boolean get() = forcesDoze || profiles.any { it.onScreenOff }
 
     /** A profile waits for the charger or the battery. */
     val watchesPower: Boolean get() = profiles.any { it.watchesPower }

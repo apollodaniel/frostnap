@@ -3,14 +3,23 @@ package io.github.apollodaniel.frostnap
 import android.app.Application
 import android.util.Log
 import androidx.datastore.dataStoreFile
+import io.github.apollodaniel.frostnap.access.Access
+import io.github.apollodaniel.frostnap.access.AccessActions
+import io.github.apollodaniel.frostnap.access.ChosenAccess
+import io.github.apollodaniel.frostnap.access.RootAccess
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
 import io.github.apollodaniel.frostnap.automation.Automation
 import io.github.apollodaniel.frostnap.automation.Callers
 import io.github.apollodaniel.frostnap.backup.Backups
+import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.InstalledApps
 import io.github.apollodaniel.frostnap.freeze.RecordStore
+import io.github.apollodaniel.frostnap.owner.DhizukuAccess
+import io.github.apollodaniel.frostnap.owner.OwnerAccess
+import io.github.apollodaniel.frostnap.owner.OwnerActions
+import io.github.apollodaniel.frostnap.owner.Ownership
 import io.github.apollodaniel.frostnap.screen.AndroidPhone
 import io.github.apollodaniel.frostnap.screen.HistoryStore
 import io.github.apollodaniel.frostnap.screen.ScreenOff
@@ -35,8 +44,8 @@ import kotlinx.coroutines.launch
 /** Holds the few objects that live as long as the app does. */
 class FrostnapApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    val access by lazy { ShizukuAccess(this, scope) }
     val settings by lazy { SettingsStore(dataStoreFile("settings.json"), usedBefore = dataStoreFile("frozen.json").exists()) }
+    val access by lazy { ChosenAccess(settings, scope, ::accessOf) }
     private val installed by lazy { InstalledApps(this) }
     val freezer by lazy {
         Freezer(RecordStore(dataStoreFile("frozen.json")), settings, access.service, installed::read).also { freezer ->
@@ -50,6 +59,7 @@ class FrostnapApp : Application() {
     val history by lazy { HistoryStore(dataStoreFile("history.json")) }
     val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this)) }
     val reminder by lazy { UpdateReminder(this) }
+    val accessActions by lazy { AccessActions(freezer, scope) }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
     val profileSwitch by lazy { ProfileSwitch(settings, freezeActions, access::await) }
     val powerTriggers by lazy { PowerTriggers(settings, freezer, PowerStore(dataStoreFile("power.json")), access::await) }
@@ -58,6 +68,16 @@ class FrostnapApp : Application() {
     val automation by lazy { Automation(settings, freezer, freezeActions, access::await) { reminder.show(freezer.own.first()) } }
 
     val backups by lazy { Backups(contentResolver, settings, freezer, { installed.read().map { it.name }.toSet() }, scope) }
+
+    val ownership by lazy { Ownership(this) }
+    val ownerActions by lazy { OwnerActions(freezer, settings.settings, ownership::leave, scope) }
+
+    private fun accessOf(kind: AccessKind): Access = when (kind) {
+        AccessKind.SHIZUKU -> ShizukuAccess(this, scope)
+        AccessKind.ROOT -> RootAccess(this, scope)
+        AccessKind.DHIZUKU -> DhizukuAccess(this, scope, ownership)
+        AccessKind.OWNER -> OwnerAccess(ownership)
+    }
 
     override fun onCreate() {
         super.onCreate()

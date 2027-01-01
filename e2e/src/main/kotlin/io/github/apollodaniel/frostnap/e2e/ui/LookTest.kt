@@ -125,7 +125,16 @@ class LookTest(private val language: String, private val night: Boolean, private
         checkScreen("import", "notInstalled")
         Frostnap.tap("back")
         Frostnap.tap("back")
+        Frostnap.tap("openAccess")
+        checkScreen("access", "accessChange")
         Frostnap.tap("back")
+        Frostnap.tap("back")
+
+        Frostnap.tap("openSettings")
+        Frostnap.tap("openAccess")
+        Frostnap.tap("access_owner")
+        checkScreen("owner", "copyCommand")
+        repeat(3) { Frostnap.tap("back") }
 
         Frostnap.tap("openAbout")
         checkScreen("about", "author")

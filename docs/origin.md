@@ -45,3 +45,7 @@ What is different:
 ## Shizuku
 
 Both apps use [Shizuku](https://github.com/RikkaApps/Shizuku-API) to run single commands. Frostnap uses its user service: a small part of the app that runs with the access of ADB and answers typed calls.
+
+## Dhizuku
+
+Frostnap includes the [Dhizuku API](https://github.com/iamr0s/Dhizuku-API), a library under the MIT license, which fits the GPL-3.0. It uses it for one thing: to ask [Dhizuku](https://github.com/iamr0s/Dhizuku) for the scope of Android to freeze apps (`DELEGATION_PACKAGE_ACCESS`). Hiding and suspending as the device owner also exist in Hail, and the code of Frostnap follows the documentation of Android.

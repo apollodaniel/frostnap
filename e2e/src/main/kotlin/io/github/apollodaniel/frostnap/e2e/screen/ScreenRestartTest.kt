@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** In two parts, with a restart of the device between them. */
-class ScreenRestartTest : E2eTest() {
+open class ScreenRestartTest : E2eTest() {
     private val app = Sleeper(3)
 
     @Test
@@ -31,7 +31,7 @@ class ScreenRestartTest : E2eTest() {
             "ScreenService" in
                 Device.run("dumpsys activity services ${Device.target}")
         }
-        Shizuku.start()
+        if (!asRoot) Shizuku.start()
         // Android 17 does not tell Frostnap that Shizuku started. It finds out when the screen turns off or on.
         Doze.screenOff()
         Doze.screenOn()

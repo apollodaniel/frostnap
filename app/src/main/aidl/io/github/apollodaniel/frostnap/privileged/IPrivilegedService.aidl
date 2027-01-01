@@ -37,4 +37,10 @@ interface IPrivilegedService {
 
     /** When Android began to remember the use of the apps, and then the last use of each one, or 0. In milliseconds. */
     long[] lastUses(in String[] packageNames) = 15;
+
+    /** Hides the apps, which only root can do. Returns the code of a FreezeResult for each one. */
+    int[] hide(in String[] packageNames) = 30;
+
+    /** Undoes hide. */
+    int[] unhide(in String[] packageNames) = 31;
 }
