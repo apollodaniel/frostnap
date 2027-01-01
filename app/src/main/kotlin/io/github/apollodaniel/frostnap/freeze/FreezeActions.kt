@@ -5,6 +5,8 @@ import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +66,16 @@ class FreezeActions(private val freezer: Freezer, private val scope: CoroutineSc
 
     fun unfreezeProfile(profile: Profile) = run(profile.id) { failure(profile, froze = false, freezer.unfreezeProfile(profile.id)) }
 
+    /**
+     * For a tap outside of the app, which has to tell by itself how it ended. Unfreezes the profile if it is active, and
+     * freezes it if it is not. Null when another change of it is on its way.
+     */
+    suspend fun switchProfile(profile: Profile): Notice.OfProfile? = start(profile.id) {
+        val froze = profile.id !in freezer.active()
+        val results = if (froze) freezer.freezeProfile(profile.id) else freezer.unfreezeProfile(profile.id)
+        Notice.OfProfile(profile, froze, failuresOf(results), activated = froze)
+    }?.await()
+
     fun saveProfile(profile: Profile) = run(profile.id) {
         val (stuck, frozen) = freezer.saveProfile(profile)
         failure(profile, froze = false, stuck) ?: failure(profile, froze = true, frozen)
@@ -77,11 +89,16 @@ class FreezeActions(private val freezer: Freezer, private val scope: CoroutineSc
     private fun failuresOf(results: Results): Results = results.filterValues { it != FreezeResult.DONE && it != FreezeResult.NOT_INSTALLED }
 
     private fun run(key: String, action: suspend () -> Notice?) {
-        if (key in mutableBusy.value) return
+        val change = start(key, action) ?: return
+        scope.launch { change.await()?.let { mutableNotices.send(it) } }
+    }
+
+    private fun <T> start(key: String, action: suspend () -> T): Deferred<T>? {
+        if (key in mutableBusy.value) return null
         mutableBusy.update { it + key }
-        scope.launch {
+        return scope.async {
             try {
-                action()?.let { mutableNotices.send(it) }
+                action()
             } finally {
                 mutableBusy.update { it - key }
             }

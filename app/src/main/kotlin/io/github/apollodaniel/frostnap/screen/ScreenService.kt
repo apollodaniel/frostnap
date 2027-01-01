@@ -21,7 +21,10 @@ import androidx.core.content.ContextCompat
 import io.github.apollodaniel.frostnap.FrostnapApp
 import io.github.apollodaniel.frostnap.MainActivity
 import io.github.apollodaniel.frostnap.R
+import io.github.apollodaniel.frostnap.access.titleOf
 import io.github.apollodaniel.frostnap.core.access.AccessState
+import io.github.apollodaniel.frostnap.core.settings.Settings
+import io.github.apollodaniel.frostnap.triggers.PowerWatch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +33,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -37,8 +42,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Watches the screen and runs [ScreenOff]. A scheduled job would wait for Doze to end, and Android only tells about the
- * screen to an app that is already running, so this has to be a foreground service.
+ * Watches the screen and runs [ScreenOff], and the charger and the battery for the profiles that wait for them. A scheduled
+ * job would wait for Doze to end, and Android only tells about them to an app that is already running, so this has to be a
+ * foreground service.
  */
 class ScreenService : Service() {
     private enum class Event { OFF, ON, WOKE, STILL }
@@ -84,11 +90,11 @@ class ScreenService : Service() {
     override fun onCreate() {
         super.onCreate()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.channel_screen), NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, getString(R.string.channel_service), NotificationManager.IMPORTANCE_LOW)
         )
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         try {
-            ServiceCompat.startForeground(this, NOTIFICATION, notification(app.access.state.value), type)
+            ServiceCompat.startForeground(this, NOTIFICATION, notification(app.access.state.value, null), type)
         } catch (e: ForegroundServiceStartNotAllowedException) {
             // Android closed the app, started the service again and now refuses it. It starts when the app is opened.
             Log.w(TAG, "Android did not let the service start again", e)
@@ -117,10 +123,19 @@ class ScreenService : Service() {
             }
         }
         scope.launch {
-            app.access.state.collect { getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(it)) }
+            combine(app.access.state, app.settings.settings, ::notification).collect {
+                getSystemService(NotificationManager::class.java).notify(NOTIFICATION, it)
+            }
         }
         scope.launch {
-            app.settings.settings.map { it.watchesScreen }.distinctUntilChanged().first { !it }
+            app.settings.settings.map { it.watchesPower }.distinctUntilChanged().collectLatest { watches ->
+                if (watches) PowerWatch(app, app.powerTriggers).run() else app.powerTriggers.forget()
+            }
+        }
+        scope.launch {
+            app.settings.settings.first { !it.needsService }
+            // Here too, because stopping ends the other one.
+            app.powerTriggers.forget()
             stopSelf()
         }
     }
@@ -181,13 +196,20 @@ class ScreenService : Service() {
         }
     }
 
-    private fun notification(state: AccessState): Notification {
+    /** The [settings] are null until they are read. */
+    private fun notification(state: AccessState, settings: Settings?): Notification {
         val ready = state is AccessState.Ready || state == AccessState.Connecting
+        val waiting = when {
+            settings == null -> R.string.waiting_title
+            !settings.watchesPower -> R.string.waiting_screen_title
+            !settings.watchesScreen -> R.string.waiting_power_title
+            else -> R.string.waiting_both_title
+        }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_ac_unit)
-            .setContentTitle(getString(if (ready) R.string.screen_waiting_title else R.string.screen_no_access_title))
-            .setContentText(getString(if (ready) R.string.screen_waiting_text else R.string.screen_no_access_text))
+            .setContentTitle(getString(if (ready) waiting else titleOf(state)))
+            .setContentText(getString(if (ready) R.string.waiting_text else R.string.waiting_no_access_text))
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

@@ -44,7 +44,10 @@ import io.github.apollodaniel.frostnap.ui.apps.textOf
 import io.github.apollodaniel.frostnap.ui.common.ListPage
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 
-/** One profile: what is going on with each app, and the button that changes all of them. */
+/**
+ * One profile: what is going on with each app, and the button that changes all of them. [onPin] is null when the home screen
+ * of the phone takes no shortcuts.
+ */
 @Composable
 fun ProfileScreen(
     item: ProfileItem,
@@ -56,6 +59,7 @@ fun ProfileScreen(
     onOpenApp: (AppItem) -> Unit,
     onUnfreezeAndOpen: (AppItem) -> Unit,
     onEdit: () -> Unit,
+    onPin: (() -> Unit)?,
     onDelete: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -77,7 +81,7 @@ fun ProfileScreen(
             }
         }
     ) {
-        item(key = "profile") { Summary(item, waiting, onFreeze, onUnfreeze) }
+        item(key = "profile") { Summary(item, waiting, onFreeze, onUnfreeze, onPin) }
         items(item.apps, key = { it.name }) { app ->
             val problem = problems[app.name].takeIf { item.active }
             ProfileAppRow(app, problem, waiting || app.name in busy, { onOpenApp(app) }, { onUnfreezeAndOpen(app) })
@@ -99,7 +103,7 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun Summary(item: ProfileItem, busy: Boolean, onFreeze: () -> Unit, onUnfreeze: () -> Unit) {
+private fun Summary(item: ProfileItem, busy: Boolean, onFreeze: () -> Unit, onUnfreeze: () -> Unit, onPin: (() -> Unit)?) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             ProfileBadge(item.profile, 56.dp)
@@ -124,6 +128,12 @@ private fun Summary(item: ProfileItem, busy: Boolean, onFreeze: () -> Unit, onUn
         } else if (item.apps.isNotEmpty()) {
             Button(onClick = onFreeze, enabled = !busy, modifier = Modifier.testTag("freezeProfile")) {
                 Text(stringResource(R.string.freeze))
+            }
+        }
+        if (onPin != null) {
+            // In line with the buttons above it.
+            TextButton(onClick = onPin, contentPadding = PaddingValues(), modifier = Modifier.testTag("pinProfile")) {
+                Text(stringResource(R.string.pin_profile))
             }
         }
     }
@@ -182,5 +192,5 @@ private fun ProfilePreview() = FrostnapTheme {
         AppItem("com.example.chat", "Chat", system = false, state = AppState.Free)
     )
     val item = ProfileItem(Profile("1", "Games", apps = apps.map { it.name }.toSet()), active = true, apps)
-    ProfileScreen(item, mapOf("com.example.chat" to FreezeResult.EXEMPT), emptySet(), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {})
+    ProfileScreen(item, mapOf("com.example.chat" to FreezeResult.EXEMPT), emptySet(), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, {})
 }

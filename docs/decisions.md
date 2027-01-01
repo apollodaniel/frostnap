@@ -40,6 +40,12 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **Write first, change after.** Before Frostnap changes something in the system, the old value goes to disk. If the app is closed in the middle, it still knows what to give back.
 
+## Starting a profile
+
+**Each change of the charger or the battery counts once.** What was last seen goes to the disk before anything is frozen. If the change cannot be answered, it is lost: an app frozen late, when nobody expects it, is worse.
+
+**Only a tap may close the app in use.** The charger and the battery leave it alone, as the screen does. The tile and the shortcut freeze everything, because the person has just asked for it.
+
 ## Updates
 
 **The update window needs one tap.** The notification unfreezes the apps and opens the store. When the installations end, the window closes by itself.

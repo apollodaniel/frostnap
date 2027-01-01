@@ -36,6 +36,7 @@ import io.github.apollodaniel.frostnap.freeze.Notice
 import io.github.apollodaniel.frostnap.screen.HistoryStore
 import io.github.apollodaniel.frostnap.screen.ScreenService
 import io.github.apollodaniel.frostnap.settings.SettingsStore
+import io.github.apollodaniel.frostnap.triggers.ProfileShortcuts
 import io.github.apollodaniel.frostnap.ui.about.AboutScreen
 import io.github.apollodaniel.frostnap.ui.apps.AppScreen
 import io.github.apollodaniel.frostnap.ui.apps.textOf
@@ -63,7 +64,14 @@ private val placesSaver = listSaver<List<Place>, String?>(
 )
 
 @Composable
-fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, actions: FreezeActions, history: HistoryStore) {
+fun FrostnapUi(
+    access: ShizukuAccess,
+    store: SettingsStore,
+    freezer: Freezer,
+    actions: FreezeActions,
+    history: HistoryStore,
+    shortcuts: ProfileShortcuts
+) {
     // Nothing is drawn until the settings are read, so the screen never flashes in the wrong theme.
     val settings = store.settings.collectAsStateWithLifecycle(null).value ?: return
     val state by access.state.collectAsStateWithLifecycle()
@@ -74,6 +82,7 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
     val windowOpen by freezer.windowOpen.collectAsStateWithLifecycle(false)
     val own by freezer.own.collectAsStateWithLifecycle(emptySet())
     val context = LocalContext.current
+    val canPin = remember(shortcuts) { shortcuts.areSupported }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val lists = rememberSaveableStateHolder()
@@ -85,10 +94,10 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
     // The end-to-end tests find elements by these tags.
     val root = Modifier.semantics { testTagsAsResourceId = true }
 
-    WatchScreen(settings.watchesScreen)
     // Also when Android closed the service and did not let it come back.
     LaunchedEffect(windowOpen) { if (windowOpen) UpdateService.start(context) }
     AskToNotify(settings.updateReminder)
+    RunService(settings.needsService)
     FrostnapTheme(settings) {
         BackHandler(enabled = places.size > 1, onBack = back)
         Notices(
@@ -180,6 +189,7 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
                             onOpenApp = { open(Screen.APP, it.name) },
                             onUnfreezeAndOpen = actions::unfreezeAndOpen,
                             onEdit = { open(Screen.EDITOR, item.profile.id) },
+                            onPin = { shortcuts.pin(item.profile) }.takeIf { canPin },
                             onDelete = { actions.deleteProfile(item.profile) },
                             onBack = back,
                             modifier = root
@@ -202,9 +212,9 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
     }
 }
 
-/** Starts the service that watches the screen. It stops by itself when nothing needs it. */
+/** Starts the service that watches the screen and the power. It stops by itself when nothing needs it. */
 @Composable
-private fun WatchScreen(needed: Boolean) {
+private fun RunService(needed: Boolean) {
     val context = LocalContext.current
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ScreenService.start(context) }
     var before by rememberSaveable { mutableStateOf(needed) }

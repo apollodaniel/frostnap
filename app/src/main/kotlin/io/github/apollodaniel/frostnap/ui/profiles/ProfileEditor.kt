@@ -19,6 +19,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -88,6 +89,9 @@ fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> 
     var chosen by rememberSaveable(stateSaver = namesSaver) { mutableStateOf(original.apps) }
     var onScreenOff by rememberSaveable { mutableStateOf(original.onScreenOff) }
     var untilScreenOn by rememberSaveable { mutableStateOf(original.untilScreenOn) }
+    var onConnected by rememberSaveable { mutableStateOf(original.onChargerConnected) }
+    var onDisconnected by rememberSaveable { mutableStateOf(original.onChargerDisconnected) }
+    var belowBattery by rememberSaveable { mutableStateOf(original.belowBattery) }
     var query by rememberSaveable { mutableStateOf("") }
     var withSystem by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
@@ -98,7 +102,10 @@ fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> 
         mode = mode,
         apps = chosen,
         onScreenOff = onScreenOff,
-        untilScreenOn = untilScreenOn
+        untilScreenOn = untilScreenOn,
+        onChargerConnected = onConnected,
+        onChargerDisconnected = onDisconnected,
+        belowBattery = belowBattery
     )
     val back = { if (draft == original) onBack() else leaving = true }
     // The chosen ones are always there, so they can be taken out.
@@ -127,6 +134,9 @@ fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> 
         item(key = "mode") { Modes(mode) { mode = it } }
         item(key = "screen") {
             WithScreen(onScreenOff, untilScreenOn, onScreenOff = { onScreenOff = it }, onUntilScreenOn = { untilScreenOn = it })
+        }
+        item(key = "power") {
+            WithPower(onConnected, onDisconnected, belowBattery, { onConnected = it }, { onDisconnected = it }, { belowBattery = it })
         }
         item(key = "chosen") { Heading(pluralStringResource(R.plurals.chosen_apps, chosen.size, chosen.size)) }
         item(key = "filters") { AppFilters(query, { query = it }, withSystem, { withSystem = it }) }
@@ -236,6 +246,56 @@ private fun WithScreen(off: Boolean, untilOn: Boolean, onScreenOff: (Boolean) ->
         }
     }
 }
+
+@Composable
+private fun WithPower(
+    connected: Boolean,
+    disconnected: Boolean,
+    below: Int?,
+    onConnected: (Boolean) -> Unit,
+    onDisconnected: (Boolean) -> Unit,
+    onBelow: (Int?) -> Unit
+) {
+    Column {
+        Heading(stringResource(R.string.power))
+        SwitchItem(
+            stringResource(R.string.on_charger_connected),
+            stringResource(R.string.freeze_on_screen_off_text),
+            connected,
+            "onChargerConnected",
+            onConnected
+        )
+        SwitchItem(
+            stringResource(R.string.on_charger_disconnected),
+            stringResource(R.string.freeze_on_screen_off_text),
+            disconnected,
+            "onChargerDisconnected",
+            onDisconnected
+        )
+        SwitchItem(
+            stringResource(R.string.below_battery),
+            stringResource(R.string.below_battery_text),
+            below != null,
+            "belowBattery"
+        ) { on -> onBelow(if (on) DEFAULT_LIMIT else null) }
+        if (below != null) {
+            FlowRow(Modifier.padding(horizontal = 16.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
+                LIMITS.forEach { limit ->
+                    FilterChip(
+                        selected = limit == below,
+                        onClick = { onBelow(limit) },
+                        label = { Text(stringResource(R.string.percentage, limit)) },
+                        modifier = Modifier.testTag("battery_$limit")
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Percentages of the battery. */
+private val LIMITS = listOf(10, 15, 20, 30, 50)
+private const val DEFAULT_LIMIT = 20
 
 @Composable
 private fun Choice(app: AppItem, chosen: Boolean, onChange: (Boolean) -> Unit) {

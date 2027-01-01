@@ -2,6 +2,7 @@ package io.github.apollodaniel.frostnap.e2e.support
 
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.StaleObjectException
@@ -61,6 +62,13 @@ object Device {
         .filter { it.packageName == owner }
         .flatMap { it.findAccessibilityNodeInfosByViewId(id) }
         .firstOrNull()?.performAction(AccessibilityNodeInfo.ACTION_CLICK) ?: false
+
+    /** What the short message at the bottom of the screen says, after [action]. Android can add the name of the app to it. */
+    fun messageAfter(action: () -> Unit): String = instrumentation.uiAutomation.executeAndWaitForEvent(
+        action,
+        { it.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED && it.className == "android.widget.Toast" },
+        20_000
+    ).text.first().toString()
 
     data class Process(val user: String, val pid: String, val name: String)
 }

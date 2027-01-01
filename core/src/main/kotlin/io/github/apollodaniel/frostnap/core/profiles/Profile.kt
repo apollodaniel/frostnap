@@ -41,8 +41,17 @@ data class Profile(
     /** Freezes when the screen turns off. */
     val onScreenOff: Boolean = false,
     /** With [onScreenOff], unfreezes when the screen turns on. Without it, the apps stay frozen. */
-    val untilScreenOn: Boolean = false
-)
+    val untilScreenOn: Boolean = false,
+    /** Freezes when the charger is connected. */
+    val onChargerConnected: Boolean = false,
+    /** Freezes when the charger is disconnected. */
+    val onChargerDisconnected: Boolean = false,
+    /** Freezes when the battery falls below this percentage, or never. */
+    val belowBattery: Int? = null
+) {
+    /** It waits for something that only the charger or the battery can tell. */
+    val watchesPower: Boolean get() = onChargerConnected || onChargerDisconnected || belowBattery != null
+}
 
 /** In the place of the one with the same identifier, or at the end. */
 fun List<Profile>.with(profile: Profile): List<Profile> =
