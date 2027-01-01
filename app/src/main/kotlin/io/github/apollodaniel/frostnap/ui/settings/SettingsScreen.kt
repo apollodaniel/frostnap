@@ -1,29 +1,25 @@
 package io.github.apollodaniel.frostnap.ui.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.core.settings.Settings
 import io.github.apollodaniel.frostnap.core.settings.ThemeMode
+import io.github.apollodaniel.frostnap.ui.common.Heading
 import io.github.apollodaniel.frostnap.ui.common.Page
+import io.github.apollodaniel.frostnap.ui.common.SwitchItem
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 
 @StringRes
@@ -34,14 +30,16 @@ private fun nameOf(mode: ThemeMode): Int = when (mode) {
 }
 
 @Composable
-fun SettingsScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    settings: Settings,
+    onChange: ((Settings) -> Settings) -> Unit,
+    onOpenHistory: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Page(title = stringResource(R.string.settings), modifier = modifier, onBack = onBack) {
-        Text(
-            text = stringResource(R.string.theme),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() }
-        )
+        ScreenOffSettings(settings, onChange, onOpenHistory)
+        Heading(stringResource(R.string.theme))
         Column(Modifier.selectableGroup()) {
             ThemeMode.entries.forEach { mode ->
                 val selected = settings.theme == mode
@@ -55,20 +53,55 @@ fun SettingsScreen(settings: Settings, onChange: ((Settings) -> Settings) -> Uni
                 }
             }
         }
-        ListItem(
-            supportingContent = { Text(stringResource(R.string.dynamic_color_text)) },
-            trailingContent = { Switch(checked = settings.dynamicColor, onCheckedChange = null) },
-            modifier = Modifier
-                .toggleable(settings.dynamicColor, role = Role.Switch) { on -> onChange { it.copy(dynamicColor = on) } }
-                .testTag("dynamicColor")
-        ) {
-            Text(stringResource(R.string.dynamic_color))
+        SwitchItem(
+            stringResource(R.string.dynamic_color),
+            stringResource(R.string.dynamic_color_text),
+            settings.dynamicColor,
+            "dynamicColor"
+        ) { on ->
+            onChange { it.copy(dynamicColor = on) }
         }
     }
 }
 
+@Composable
+private fun ScreenOffSettings(settings: Settings, onChange: ((Settings) -> Settings) -> Unit, onOpenHistory: () -> Unit) {
+    Column {
+        Heading(stringResource(R.string.screen_off))
+        SwitchItem(stringResource(R.string.enter_doze), stringResource(R.string.enter_doze_text), settings.doze, "doze") { on ->
+            onChange { it.copy(doze = on) }
+        }
+        ListItem(
+            supportingContent = { Text(stringResource(R.string.history_text)) },
+            modifier = Modifier.clickable(role = Role.Button, onClick = onOpenHistory).testTag("openHistory")
+        ) {
+            Text(stringResource(R.string.history))
+        }
+        // Without Doze or a profile that freezes with the screen, there is nothing to delay.
+        if (settings.watchesScreen) Delays(settings.screenOffDelay) { delay -> onChange { it.copy(screenOffDelay = delay) } }
+    }
+}
+
+@Composable
+private fun Delays(chosen: Int, onChoose: (Int) -> Unit) {
+    Heading(stringResource(R.string.screen_off_delay))
+    Column(Modifier.selectableGroup()) {
+        DELAYS.forEach { (seconds, text) ->
+            ListItem(
+                leadingContent = { RadioButton(selected = seconds == chosen, onClick = null) },
+                modifier = Modifier.selectable(seconds == chosen, role = Role.RadioButton) { onChoose(seconds) }.testTag("delay_$seconds")
+            ) {
+                Text(stringResource(text))
+            }
+        }
+    }
+}
+
+/** In seconds. */
+private val DELAYS = listOf(0 to R.string.delay_none, 30 to R.string.delay_30s, 60 to R.string.delay_1min, 300 to R.string.delay_5min)
+
 @Preview
 @Composable
 private fun SettingsPreview() = FrostnapTheme {
-    SettingsScreen(Settings(), {}, {})
+    SettingsScreen(Settings(doze = true), {}, {}, {})
 }

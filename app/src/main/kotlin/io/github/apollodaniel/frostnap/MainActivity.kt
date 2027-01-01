@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { FrostnapUi(app.access, app.settings, app.freezer, app.freezeActions) }
+        setContent { FrostnapUi(app.access, app.settings, app.freezer, app.freezeActions, app.history) }
     }
 
     override fun onResume() {

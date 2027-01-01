@@ -117,6 +117,37 @@
     <string name="ready_adb_text">Connected through Shizuku, with ADB access.</string>
     <string name="ready_root_text">Connected through Shizuku, with root access.</string>
 
+    <string name="screen_off">When the screen turns off</string>
+    <string name="enter_doze">Enter Doze right away</string>
+    <string name="enter_doze_text">The deepest sleep of Android, which usually takes an hour to begin. Alarms and calls still work, but messages can arrive later. Not while charging.</string>
+    <string name="screen_off_delay">Wait before it</string>
+    <string name="delay_none">Do not wait</string>
+    <string name="delay_30s">30 seconds</string>
+    <string name="delay_1min">1 minute</string>
+    <string name="delay_5min">5 minutes</string>
+    <string name="freeze_on_screen_off">Freeze this profile</string>
+    <string name="freeze_on_screen_off_text">The app that is open and the ones that play audio are left alone</string>
+    <string name="until_screen_on">Unfreeze when it turns on</string>
+    <string name="until_screen_on_text">Without it, the apps stay frozen until you unfreeze them</string>
+    <string name="history">History</string>
+    <string name="history_text">What happened each time the screen turned off</string>
+    <string name="history_empty">Nothing yet. Choose Doze in the settings, or a profile to freeze when the screen turns off.</string>
+    <string name="history_no_access">Nothing was done, because Shizuku was not running</string>
+    <string name="history_frozen">Frozen: %1$s</string>
+    <string name="history_in_use">In use, so left alone: %1$s</string>
+    <string name="history_playing">Playing audio, so left alone: %1$s</string>
+    <string name="history_not_frozen">%1$s: %2$s</string>
+    <string name="history_doze">In Doze for %1$s</string>
+    <string name="history_doze_now">In Doze</string>
+    <string name="history_doze_interrupted">The screen turned on before Doze</string>
+    <string name="history_doze_charging">No Doze, because the phone was charging</string>
+    <string name="history_doze_failed">Android did not enter Doze</string>
+    <string name="channel_screen">Watching the screen</string>
+    <string name="screen_waiting_title">Waiting for the screen to turn off</string>
+    <string name="screen_waiting_text">This notification keeps Frostnap ready</string>
+    <string name="screen_no_access_title">Shizuku is not running</string>
+    <string name="screen_no_access_text">Nothing is frozen when the screen turns off. Tap to fix it.</string>
+
     <string name="theme">Theme</string>
     <string name="theme_system">Follow the system</string>
     <string name="theme_light">Light</string>

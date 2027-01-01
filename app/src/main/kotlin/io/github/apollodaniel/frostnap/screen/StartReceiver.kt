@@ -1,0 +1,24 @@
+package io.github.apollodaniel.frostnap.screen
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import io.github.apollodaniel.frostnap.FrostnapApp
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/** After a restart or an update of Frostnap, goes on watching the screen without waiting for the app to be opened. */
+class StartReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        val app = context.applicationContext as FrostnapApp
+        val pending = goAsync()
+        app.scope.launch {
+            try {
+                if (app.settings.settings.first().watchesScreen) ScreenService.start(app)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+}

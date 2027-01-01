@@ -9,6 +9,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
+import io.github.apollodaniel.frostnap.core.screen.AudioReport
 
 /**
  * The calls to Android that only the ADB or root user can make. Many are not public, so they are found by name.
@@ -101,14 +102,18 @@ class SystemCalls(context: Context) {
             .flatMap { listOfNotNull(it.topActivity, it.baseActivity) }.map { it.packageName }.toSet()
     }
 
-    /** For an app, Android hides who is playing. That is why the service is asked directly. */
+    /** For an app, Android hides who is playing. On Android 12 it also does for the shell user, but not in the report. */
     fun playingApps(): Set<String> {
+        val uids = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) playersFromService() else AudioReport.playing(report("audio"))
+        return uids.flatMap { packages.getPackagesForUid(it).orEmpty().toList() }.toSet()
+    }
+
+    private fun playersFromService(): Set<Int> {
         val audio = service("audio", "android.media.IAudioService")
         val players = audio.javaClass.getMethod("getActivePlaybackConfigurations").invoke(audio) as List<*>
         return players.filterNotNull()
             .filter { it.javaClass.getMethod("getPlayerState").invoke(it) == PLAYING }
-            .map { it.javaClass.getMethod("getClientUid").invoke(it) as Int }
-            .flatMap { packages.getPackagesForUid(it).orEmpty().toList() }.toSet()
+            .map { it.javaClass.getMethod("getClientUid").invoke(it) as Int }.toSet()
     }
 
     private fun service(name: String, type: String): Any {

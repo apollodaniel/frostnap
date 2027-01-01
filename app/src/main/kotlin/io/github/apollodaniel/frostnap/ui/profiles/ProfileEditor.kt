@@ -58,7 +58,9 @@ import io.github.apollodaniel.frostnap.ui.apps.AppFilters
 import io.github.apollodaniel.frostnap.ui.apps.AppIcon
 import io.github.apollodaniel.frostnap.ui.apps.Loading
 import io.github.apollodaniel.frostnap.ui.apps.NoAppFound
+import io.github.apollodaniel.frostnap.ui.common.Heading
 import io.github.apollodaniel.frostnap.ui.common.ListPage
+import io.github.apollodaniel.frostnap.ui.common.SwitchItem
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import java.util.UUID
 
@@ -84,11 +86,20 @@ fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> 
     var color by rememberSaveable { mutableStateOf(original.color) }
     var mode by rememberSaveable { mutableStateOf(original.mode) }
     var chosen by rememberSaveable(stateSaver = namesSaver) { mutableStateOf(original.apps) }
+    var onScreenOff by rememberSaveable { mutableStateOf(original.onScreenOff) }
+    var untilScreenOn by rememberSaveable { mutableStateOf(original.untilScreenOn) }
     var query by rememberSaveable { mutableStateOf("") }
     var withSystem by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
 
-    val draft = original.copy(name = name.trim(), color = color, mode = mode, apps = chosen)
+    val draft = original.copy(
+        name = name.trim(),
+        color = color,
+        mode = mode,
+        apps = chosen,
+        onScreenOff = onScreenOff,
+        untilScreenOn = untilScreenOn
+    )
     val back = { if (draft == original) onBack() else leaving = true }
     // The chosen ones are always there, so they can be taken out.
     val shown = remember(apps, query, withSystem, chosen) {
@@ -114,6 +125,9 @@ fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> 
         }
         item(key = "color") { Colors(color) { color = it } }
         item(key = "mode") { Modes(mode) { mode = it } }
+        item(key = "screen") {
+            WithScreen(onScreenOff, untilScreenOn, onScreenOff = { onScreenOff = it }, onUntilScreenOn = { untilScreenOn = it })
+        }
         item(key = "chosen") { Heading(pluralStringResource(R.plurals.chosen_apps, chosen.size, chosen.size)) }
         item(key = "filters") { AppFilters(query, { query = it }, withSystem, { withSystem = it }) }
         when {
@@ -148,14 +162,6 @@ private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
         }
     }
 }
-
-@Composable
-private fun Heading(text: String) = Text(
-    text = text,
-    style = MaterialTheme.typography.titleSmall,
-    color = MaterialTheme.colorScheme.primary,
-    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }
-)
 
 @Composable
 private fun Colors(chosen: ProfileColor, onChoose: (ProfileColor) -> Unit) {
@@ -204,6 +210,29 @@ private fun Modes(chosen: FreezeMode, onChoose: (FreezeMode) -> Unit) {
             ) {
                 Text(stringResource(if (suspend) R.string.suspend else R.string.disable))
             }
+        }
+    }
+}
+
+@Composable
+private fun WithScreen(off: Boolean, untilOn: Boolean, onScreenOff: (Boolean) -> Unit, onUntilScreenOn: (Boolean) -> Unit) {
+    Column {
+        Heading(stringResource(R.string.screen_off))
+        SwitchItem(
+            stringResource(R.string.freeze_on_screen_off),
+            stringResource(R.string.freeze_on_screen_off_text),
+            off,
+            "onScreenOff",
+            onScreenOff
+        )
+        if (off) {
+            SwitchItem(
+                stringResource(R.string.until_screen_on),
+                stringResource(R.string.until_screen_on_text),
+                untilOn,
+                "untilScreenOn",
+                onUntilScreenOn
+            )
         }
     }
 }

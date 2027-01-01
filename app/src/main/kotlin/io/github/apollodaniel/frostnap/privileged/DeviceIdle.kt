@@ -29,15 +29,19 @@ class DeviceIdle {
         return state()
     }
 
-    private fun run(vararg arguments: String): String {
-        val process = ProcessBuilder("dumpsys", "-t", "$LIMIT_SECONDS", "deviceidle", *arguments).redirectErrorStream(true).start()
-        val answer = process.inputStream.bufferedReader().readText().trim()
-        if (!process.waitFor(LIMIT_SECONDS, TimeUnit.SECONDS)) process.destroyForcibly()
-        return answer
-    }
+    private fun run(vararg arguments: String): String = report("deviceidle", *arguments)
 
     private companion object {
         const val TAG = "FrostnapPrivileged"
-        const val LIMIT_SECONDS = 5L
     }
+}
+
+private const val LIMIT_SECONDS = 5L
+
+/** What `dumpsys` says about a service of the system. It gives up by itself after a few seconds. */
+internal fun report(vararg arguments: String): String {
+    val process = ProcessBuilder("dumpsys", "-t", "$LIMIT_SECONDS", *arguments).redirectErrorStream(true).start()
+    val answer = process.inputStream.bufferedReader().readText().trim()
+    if (!process.waitFor(LIMIT_SECONDS, TimeUnit.SECONDS)) process.destroyForcibly()
+    return answer
 }
