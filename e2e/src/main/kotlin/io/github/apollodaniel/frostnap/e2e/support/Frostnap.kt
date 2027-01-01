@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.e2e.support
 
+import android.graphics.Rect
 import android.os.Build
 import android.os.SystemClock
 import androidx.test.uiautomator.By
@@ -87,10 +88,31 @@ object Frostnap {
         }
     }
 
+    /** Like [find], with all of the element in view, and not only the edge of it. */
+    fun findWhole(tag: String): UiObject2 {
+        repeat(3) {
+            val element = findStill(tag)
+            val list = Device.ui.findObject(By.pkg(Device.target).scrollable(true)) ?: return element
+            if (element.visibleBounds.bottom < list.visibleBounds.bottom) return element
+            if (!scroll(Direction.DOWN, 0.2f)) return element
+        }
+        return findStill(tag)
+    }
+
+    /** While the list still moves, a tap only stops it. */
+    private fun findStill(tag: String): UiObject2 {
+        var before: Rect? = null
+        return Device.waitFor("$tag to stay in its place") {
+            val element = find(tag)
+            val now = element.visibleBounds
+            element.takeIf { now == before }.also { before = now }
+        }
+    }
+
     /** A button is off while the change of the tap before is on its way. */
     fun tap(tag: String) {
         retryWhenStale { Device.waitUntil("$tag to be on") { find(tag).isEnabled } }
-        retryWhenStale { find(tag).click() }
+        retryWhenStale { findStill(tag).click() }
     }
 
     /** Leaves only this app in the list. The field is at the top, so a list that was scrolled goes back first. */
@@ -163,12 +185,12 @@ object Frostnap {
      * False at the end of the list. What the gesture itself answers is not enough: with large text, it also says that the
      * list ended in the middle of it.
      */
-    private fun scroll(direction: Direction): Boolean = try {
+    private fun scroll(direction: Direction, distance: Float = 0.5f): Boolean = try {
         Device.ui.findObject(By.pkg(Device.target).scrollable(true))?.run {
             val before = places(this)
             // The list goes under the title, and a gesture that starts on the title moves nothing.
             setGestureMarginPercentage(0.2f)
-            scroll(direction, 0.5f)
+            scroll(direction, distance)
             Device.ui.waitForIdle()
             places(this) != before
         } ?: false

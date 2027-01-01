@@ -133,7 +133,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         assertTrue("No picture of $name", Device.ui.takeScreenshot(file))
         val top = Accessibility.problems()
 
-        val bounds = Frostnap.find(last).visibleBounds
+        val bounds = Frostnap.findWhole(last).visibleBounds
         assertTrue(
             "$last is outside the screen: $bounds",
             bounds.left >= 0 && bounds.right <= Device.ui.displayWidth && bounds.height() > 0
