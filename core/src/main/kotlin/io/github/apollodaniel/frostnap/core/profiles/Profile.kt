@@ -37,7 +37,11 @@ data class Profile(
     val name: String,
     val color: ProfileColor = ProfileColor.BLUE,
     val mode: FreezeMode = FreezeMode.SUSPEND,
-    val apps: Set<String> = emptySet()
+    val apps: Set<String> = emptySet(),
+    /** Freezes when the screen turns off. */
+    val onScreenOff: Boolean = false,
+    /** With [onScreenOff], unfreezes when the screen turns on. Without it, the apps stay frozen. */
+    val untilScreenOn: Boolean = false
 )
 
 /** In the place of the one with the same identifier, or at the end. */

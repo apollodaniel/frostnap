@@ -32,9 +32,13 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['lifecycle.LaunchTest', 'lifecycle.SettingsTest'] },
     { do: 'test', tests: [`${RESTART}#before_choosesAndConnects`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#before_freezes'] },
+    { do: 'test', tests: ['screen.ScreenRestartTest#before_choosesWhatToDo'] },
     { do: 'reboot' },
+    // First, because the others open the app.
+    { do: 'test', tests: ['screen.ScreenRestartTest#after_worksWithoutOpeningTheApp'] },
     { do: 'test', tests: [`${RESTART}#after_keepsChoicesAndConnectsAgain`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
+    { do: 'test', tests: ['screen.ScreenOffTest'] },
   ],
   ui: [{ do: 'test', tests: ['ui.LookTest'] }],
   coexist: [
@@ -45,10 +49,11 @@ export const STEPS: Record<Suite, Step[]> = {
   stress: [{ do: 'test', tests: ['stress.EnduranceTest'] }],
   touches: [{ do: 'test', tests: ['stress.RandomTouchesTest'] }],
   freeze: [
-    { do: 'test', tests: ['freeze.FreezeProbeTest', 'freeze.CrowdProbeTest', 'profiles.CrowdTest'] },
+    { do: 'test', tests: ['freeze.FreezeProbeTest', 'freeze.CrowdProbeTest', 'profiles.CrowdTest', 'doze.DozeProbeTest', 'doze.InUseProbeTest'] },
     ...Array.from({ length: 5 }, () => FREEZE_ROUND).flat(),
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
   ],
+  screen: [{ do: 'test', tests: ['screen.ScreenServiceTest'] }],
   upgrade: [
     { do: 'installBaseline' },
     { do: 'test', tests: [`${RESTART}#before_choosesAndConnects`] },

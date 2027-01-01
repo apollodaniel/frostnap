@@ -9,6 +9,8 @@ import android.util.Log
 import androidx.annotation.Keep
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.freeze.PackageNames
+import io.github.apollodaniel.frostnap.core.screen.SkipReason
+import java.io.IOException
 import kotlin.system.exitProcess
 
 /**
@@ -21,6 +23,7 @@ import kotlin.system.exitProcess
 class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     private val system by lazy { SystemCalls(context) }
     private val roles by lazy { RoleReader(system) }
+    private val idle = DeviceIdle()
 
     override fun destroy() {
         exitProcess(0)
@@ -95,6 +98,27 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
             }
         }
     }.single()
+
+    override fun inUse(): Map<String, String> = answering {
+        system.playingApps().associateWith { SkipReason.PLAYING.name } + system.openApps().associateWith { SkipReason.IN_USE.name }
+    }
+
+    override fun dozeState(): String = answering { idle.state() }
+
+    @Synchronized
+    override fun enterDoze(): String = answering { idle.enter() }.also { Log.i(TAG, "enter Doze: $it") }
+
+    @Synchronized
+    override fun leaveDoze(): String = answering { idle.leave() }.also { Log.i(TAG, "leave Doze: $it") }
+
+    /** Only some exceptions reach the app. With any other, it would get an empty answer, as if everything had gone well. */
+    private fun <T> answering(call: () -> T): T = try {
+        call()
+    } catch (e: ReflectiveOperationException) {
+        throw IllegalStateException("${e.cause ?: e}", e)
+    } catch (e: IOException) {
+        throw IllegalStateException("$e", e)
+    }
 
     /**
      * Restricted first, so that nothing starts the apps again, and closed last, because that takes much longer than the rest.

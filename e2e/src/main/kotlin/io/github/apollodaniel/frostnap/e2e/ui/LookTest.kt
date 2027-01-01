@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.test.uiautomator.By
 import io.github.apollodaniel.frostnap.e2e.support.Accessibility
 import io.github.apollodaniel.frostnap.e2e.support.Device
+import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Output
@@ -43,12 +44,17 @@ class LookTest(private val language: String, private val night: Boolean, private
         // Android works out the direction when the language changes, so it changes twice.
         setLanguage("de")
         setLanguage(language)
+        Frostnap.allowNotifications()
         Frostnap.openConnected()
         val tab = if (language == "en") "Profiles" else "Perfis"
         assertTrue("The app is not in $language", Frostnap.has(By.text(tab)))
         // The profile of the case before serves this one too.
         Device.waitUntil("the profiles") { Frostnap.hasTag("profile_$PROFILE") || Frostnap.hasTag("noProfile") }
-        if (Frostnap.hasTag("noProfile")) Frostnap.createProfile(PROFILE, listOf(free, frozen))
+        if (Frostnap.hasTag("noProfile")) {
+            Frostnap.turnOnDoze()
+            Frostnap.createProfile(PROFILE, listOf(free, frozen), listOf("onScreenOff", "untilScreenOn"))
+            turnScreenOffAndOn()
+        }
         Frostnap.search(frozen.label)
         Frostnap.tap("freeze_${frozen.name}")
         Frostnap.waitForFrozen(frozen)
@@ -86,6 +92,12 @@ class LookTest(private val language: String, private val night: Boolean, private
 
         Frostnap.tap("openSettings")
         checkScreen("settings", "dynamicColor")
+        // The check leaves the list at the end, where the line of the history may be under the title.
+        Frostnap.tap("back")
+        Frostnap.tap("openSettings")
+        Frostnap.tap("openHistory")
+        checkScreen("history", "runDoze")
+        Frostnap.tap("back")
         Frostnap.tap("back")
 
         Frostnap.tap("openAbout")
@@ -101,6 +113,15 @@ class LookTest(private val language: String, private val night: Boolean, private
         }
     }
 
+    /** So that the history has something to show. */
+    private fun turnScreenOffAndOn() {
+        val apps = listOf(free, frozen)
+        Doze.screenOff()
+        Device.waitUntil("the apps to be frozen") { apps.all { it.isSuspended() } }
+        Doze.screenOn()
+        Device.waitUntil("the apps to be free") { apps.none { it.isSuspended() } }
+    }
+
     /** Takes a picture, runs the accessibility checks, and makes sure the last element can be reached. */
     private fun checkScreen(name: String, last: String) {
         Frostnap.find(if (name in HOME) "status_ready" else "back")
@@ -112,7 +133,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         assertTrue("No picture of $name", Device.ui.takeScreenshot(file))
         val top = Accessibility.problems()
 
-        val bounds = Frostnap.find(last).visibleBounds
+        val bounds = Frostnap.findWhole(last).visibleBounds
         assertTrue(
             "$last is outside the screen: $bounds",
             bounds.left >= 0 && bounds.right <= Device.ui.displayWidth && bounds.height() > 0

@@ -44,7 +44,10 @@ object Device {
             } catch (_: StaleObjectException) {
                 // An element was replaced between finding it and reading it, as in a rotation. The next try finds the new one.
             }
-            if (SystemClock.uptimeMillis() > end) throw AssertionError("After ${timeoutMs / 1000} s, still waiting for: $what")
+            if (SystemClock.uptimeMillis() > end) {
+                Output.keepScreen()
+                throw AssertionError("After ${timeoutMs / 1000} s, still waiting for: $what")
+            }
             SystemClock.sleep(200)
         }
     }

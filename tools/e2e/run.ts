@@ -69,7 +69,7 @@ const packages = async () => (await adb.shell('pm list packages -3')).split(/\r?
 const install = (path: string) => adb.run(['install', '-r', '-t', path], 180_000);
 
 /** Longer than all the tests of a suite at their own limits, so that a slow test does not cut the next one. */
-const INSTRUMENT_LIMIT_MS = (suite === 'stress' ? 47 : 25) * 60_000;
+const INSTRUMENT_LIMIT_MS = ({ stress: 47, screen: 132 }[suite as string] ?? 25) * 60_000;
 
 async function instrument(tests: string[], extra: string[] = []): Promise<TestCase[]> {
   const classes = tests.map((t) => `${PACKAGE}.${t}`).join(',');
@@ -149,6 +149,8 @@ try {
   log(`Installing. Suite ${suite} on ${device}.`);
   // A device that ran tests before still has the permissions that were given, and Shizuku running.
   await adb.try(['shell', `pkill -9 -f shizuku_server; pm uninstall moe.shizuku.privileged.api; pm uninstall ${target}`]);
+  // They are inside the APK of the tests, which only installs the ones that are missing.
+  await adb.try(['shell', 'for app in $(pm list packages io.github.apollodaniel.frostnap.sleeper); do pm uninstall ${app#package:}; done']);
   await install(files.tests);
   await adb.run(['push', files.shizuku, '/data/local/tmp/shizuku.apk'], 120_000);
   if (suite !== 'upgrade') await install(files.app);

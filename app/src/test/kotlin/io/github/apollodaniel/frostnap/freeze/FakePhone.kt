@@ -1,0 +1,122 @@
+package io.github.apollodaniel.frostnap.freeze
+
+import android.os.IBinder
+import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
+import io.github.apollodaniel.frostnap.core.freeze.SystemState
+import io.github.apollodaniel.frostnap.privileged.IPrivilegedService
+
+const val GAME = "com.example.game"
+const val CHAT = "com.example.chat"
+const val MAIL = "com.example.mail"
+const val RESTRICTED = 1
+const val DISABLED = 3
+
+/** A phone with three apps, and the privileged service that changes them. */
+class FakePhone : IPrivilegedService {
+    val game = FakeApp()
+    val chat = FakeApp()
+    val mail = FakeApp()
+    private val apps = mapOf(GAME to game, CHAT to chat, MAIL to mail)
+
+    val refusals = mutableMapOf<String, FreezeResult>()
+    val stuck = mutableSetOf<String>()
+    var protection: String? = null
+    var freezes = 0
+    var onBefore = {}
+    var onFreeze = {}
+    var afterFreeze = {}
+
+    fun frozen() = apps.filterValues { it.suspended || it.enabled == DISABLED }.keys
+
+    fun read() = apps.filterValues { it.installed }
+        .map { (name, app) -> InstalledApp(name, name, system = false, state = SystemState(app.suspended, app.enabled == DISABLED)) }
+
+    override fun uid() = 2000
+
+    override fun destroy() = Unit
+
+    override fun asBinder(): IBinder? = null
+
+    override fun protectedApps(): Map<String, String> = protection?.let { mapOf(GAME to it) }.orEmpty()
+
+    override fun before(packageNames: Array<String>): IntArray {
+        onBefore()
+        return packageNames.flatMap { name -> apps.getValue(name).let { listOf(it.background, it.enabled) } }.toIntArray()
+    }
+
+    override fun freeze(packageNames: Array<String>, disable: Boolean): IntArray {
+        freezes++
+        events += "freeze"
+        onFreeze()
+        val results = packageNames.map { name ->
+            val app = apps.getValue(name)
+            val result = if (app.installed) refusals[name] ?: FreezeResult.DONE else FreezeResult.NOT_INSTALLED
+            if (result == FreezeResult.DONE) {
+                if (disable) {
+                    app.enabled = DISABLED
+                } else {
+                    app.background = RESTRICTED
+                    app.suspended = true
+                }
+            }
+            result.code
+        }
+        afterFreeze()
+        return results.toIntArray()
+    }
+
+    override fun unfreeze(packageNames: Array<String>, disabled: Boolean, before: IntArray) = packageNames.mapIndexed { index, name ->
+        val app = apps.getValue(name)
+        when {
+            !app.installed -> FreezeResult.NOT_INSTALLED
+
+            name in stuck -> FreezeResult.REFUSED
+
+            else -> {
+                if (disabled) {
+                    if (app.enabled == DISABLED) app.enabled = before[index * 2 + 1]
+                } else {
+                    app.suspended = false
+                    if (app.background == RESTRICTED) app.background = before[index * 2]
+                }
+                FreezeResult.DONE
+            }
+        }.code
+    }.toIntArray()
+
+    /** What the phone did, in order. */
+    val events = mutableListOf<String>()
+    var inUse: Map<String, String>? = emptyMap()
+    var doze = "ACTIVE"
+    var afterDoze = "IDLE"
+    var onDoze = {}
+
+    override fun inUse() = inUse
+
+    override fun dozeState() = doze
+
+    override fun enterDoze(): String {
+        events += "doze"
+        onDoze()
+        doze = afterDoze
+        return doze
+    }
+
+    override fun leaveDoze(): String {
+        events += "awake"
+        doze = "ACTIVE"
+        return doze
+    }
+
+    override fun clearExemption(packageName: String): Int {
+        refusals.remove(packageName)
+        return FreezeResult.DONE.code
+    }
+}
+
+class FakeApp {
+    var installed = true
+    var suspended = false
+    var background = 0
+    var enabled = 0
+}

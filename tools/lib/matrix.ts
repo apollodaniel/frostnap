@@ -40,6 +40,7 @@ const full = [...everyVersion, ...screens, job('upgrade', 'api-36', '36')];
 
 const nightly: DeviceJob[] = [
   // The longest ones come first, so they do not wait for a free machine.
+  ...['31', '34', '36', '37'].map((v) => job('screen', `api-${v}`, sdkName(v))),
   ...['31', '34', '36', '37'].flatMap((v) => (['stress', 'touches'] as const).map((suite) => job(suite, `api-${v}`, sdkName(v)))),
   ...VERSIONS.map((v) => job('freeze', `api-${v}`, sdkName(v))),
   // The images with the Play Store are locked down like a real phone.

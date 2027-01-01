@@ -1,6 +1,10 @@
 package io.github.apollodaniel.frostnap.ui
 
+import android.Manifest
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -17,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -28,10 +33,13 @@ import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.Notice
+import io.github.apollodaniel.frostnap.screen.HistoryStore
+import io.github.apollodaniel.frostnap.screen.ScreenService
 import io.github.apollodaniel.frostnap.settings.SettingsStore
 import io.github.apollodaniel.frostnap.ui.about.AboutScreen
 import io.github.apollodaniel.frostnap.ui.apps.AppScreen
 import io.github.apollodaniel.frostnap.ui.apps.textOf
+import io.github.apollodaniel.frostnap.ui.history.HistoryScreen
 import io.github.apollodaniel.frostnap.ui.home.HomeActions
 import io.github.apollodaniel.frostnap.ui.home.HomeScreen
 import io.github.apollodaniel.frostnap.ui.profiles.ProfileEditor
@@ -41,7 +49,7 @@ import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR }
+private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, HISTORY }
 
 /** A screen, and the app or the profile it is about. */
 private data class Place(val screen: Screen, val about: String? = null)
@@ -52,7 +60,7 @@ private val placesSaver = listSaver<List<Place>, String?>(
 )
 
 @Composable
-fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, actions: FreezeActions) {
+fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, actions: FreezeActions, history: HistoryStore) {
     // Nothing is drawn until the settings are read, so the screen never flashes in the wrong theme.
     val settings = store.settings.collectAsStateWithLifecycle(null).value ?: return
     val state by access.state.collectAsStateWithLifecycle()
@@ -71,6 +79,7 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
     // The end-to-end tests find elements by these tags.
     val root = Modifier.semantics { testTagsAsResourceId = true }
 
+    WatchScreen(settings.watchesScreen)
     FrostnapTheme(settings) {
         BackHandler(enabled = places.size > 1, onBack = back)
         Notices(
@@ -109,11 +118,19 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
             Screen.SETTINGS -> SettingsScreen(
                 settings = settings,
                 onChange = { change -> scope.launch { store.update(change) } },
+                onOpenHistory = { open(Screen.HISTORY, null) },
                 onBack = back,
                 modifier = root
             )
 
             Screen.ABOUT -> AboutScreen(onBack = back, modifier = root)
+
+            Screen.HISTORY -> HistoryScreen(
+                runs = history.history.collectAsStateWithLifecycle(null).value?.runs,
+                labels = apps.orEmpty().associate { it.name to it.label },
+                onBack = back,
+                modifier = root
+            )
 
             Screen.APP -> {
                 val app = apps?.firstOrNull { it.name == place.about }
@@ -169,6 +186,24 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
                 modifier = root
             )
         }
+    }
+}
+
+/** Starts the service that watches the screen. It stops by itself when nothing needs it. */
+@Composable
+private fun WatchScreen(needed: Boolean) {
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ScreenService.start(context) }
+    var before by rememberSaveable { mutableStateOf(needed) }
+    LaunchedEffect(needed) {
+        if (needed) ScreenService.start(context)
+        // Only when the person has just asked for it. The service works without the permission, but out of sight.
+        if (needed && !before &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        ) {
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        before = needed
     }
 }
 

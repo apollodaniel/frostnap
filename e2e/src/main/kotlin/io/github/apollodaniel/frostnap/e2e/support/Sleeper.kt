@@ -35,6 +35,15 @@ class Sleeper(number: Int) {
         Device.waitUntil("$name to run") { isRunning() }
     }
 
+    /** Goes on playing after another app is opened. */
+    fun play() {
+        Device.run("am start -W -S -n $name/$PACKAGE.SleeperActivity --ez play true")
+        val user = Regex("(?:userId|appId)=(\\d+)").find(Device.run("dumpsys package $name"))!!.groupValues[1]
+        Device.waitUntil("$name to play") {
+            Device.run("dumpsys audio").lines().any { "AudioPlaybackConfiguration" in it && "u/pid:$user/" in it && "state:started" in it }
+        }
+    }
+
     fun forceStop() {
         Device.run("am force-stop $name")
     }

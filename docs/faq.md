@@ -20,6 +20,8 @@ Since Android 14 an app can have a mark that exempts it from suspension. The det
 
 It is Android's own deep sleep: with the phone still and the screen off, apps lose network access and wait for short maintenance moments. Android takes a long time to get there. Frostnap asks for it as soon as the screen turns off.
 
+Frostnap does not do it while the phone is charging. Picking up the phone can also end it, and it comes back after the phone is still again.
+
 ## Will I miss messages?
 
 A frozen app shows nothing until it is unfrozen, so do not freeze messengers you count on. During Doze, high priority messages still arrive, because Android lets them through.

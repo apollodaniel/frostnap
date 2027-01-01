@@ -24,8 +24,15 @@ data class Settings(
     val version: Int = CURRENT_VERSION,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
-    val profiles: List<Profile> = emptyList()
+    val profiles: List<Profile> = emptyList(),
+    /** Puts the phone into deep Doze when the screen turns off. */
+    val doze: Boolean = false,
+    /** How long the screen has to be off before anything happens, in seconds. */
+    val screenOffDelay: Int = 0
 ) {
+    /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
+    val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }
+
     companion object {
         const val CURRENT_VERSION = 1
     }

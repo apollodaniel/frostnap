@@ -7,6 +7,9 @@ import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.InstalledApps
 import io.github.apollodaniel.frostnap.freeze.RecordStore
+import io.github.apollodaniel.frostnap.screen.AndroidPhone
+import io.github.apollodaniel.frostnap.screen.HistoryStore
+import io.github.apollodaniel.frostnap.screen.ScreenOff
 import io.github.apollodaniel.frostnap.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,5 +32,7 @@ class FrostnapApp : Application() {
             scope.launch { for (change in changes) freezer.refresh() }
         }
     }
+    val history by lazy { HistoryStore(dataStoreFile("history.json")) }
+    val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this)) }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
 }

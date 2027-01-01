@@ -22,4 +22,16 @@ interface IPrivilegedService {
 
     /** Clears the mark that makes Android refuse to suspend the app. Returns the code of a FreezeResult. */
     int clearExemption(String packageName) = 6;
+
+    /** The apps on the screen, or that were on it when it turned off, and the ones that play audio, with the name of a SkipReason. */
+    Map<String, String> inUse() = 7;
+
+    /** The name that Android gives to the state of deep Doze. */
+    String dozeState() = 8;
+
+    /** Enters deep Doze, and leaves nothing forced. Returns the state after it. */
+    String enterDoze() = 9;
+
+    /** Ends Doze. Returns the state after it. */
+    String leaveDoze() = 10;
 }

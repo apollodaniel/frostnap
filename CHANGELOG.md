@@ -8,6 +8,8 @@ Nothing has been released yet.
 
 ### Added
 
+- When the screen turns off: freezes the profiles you choose, except the apps in use or playing audio, and then enters deep Doze. You choose how long to wait, and if a profile is unfrozen when the screen turns on.
+- A history of what happened each time the screen turned off, with the reason for what was left alone.
 - Profiles: groups of apps that freeze together with one tap, each with its own color and mode. An app can be in several, and a frozen one can be opened from there.
 - A list of your apps, with search. One tap suspends an app or brings it back, and the details of each app can disable it instead.
 - Apps the phone cannot do without are protected, and apps frozen by something else are left alone.
