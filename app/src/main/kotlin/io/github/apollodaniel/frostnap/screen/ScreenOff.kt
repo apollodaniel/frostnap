@@ -6,8 +6,13 @@ import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import io.github.apollodaniel.frostnap.core.screen.DozeOutcome
 import io.github.apollodaniel.frostnap.core.screen.DozeState
+import io.github.apollodaniel.frostnap.core.screen.HoldReason
+import io.github.apollodaniel.frostnap.core.screen.PhoneUse
 import io.github.apollodaniel.frostnap.core.screen.ScreenOffRun
 import io.github.apollodaniel.frostnap.core.screen.SkipReason
+import io.github.apollodaniel.frostnap.core.screen.holdFor
+import io.github.apollodaniel.frostnap.core.screen.leftAlone
+import io.github.apollodaniel.frostnap.core.settings.Settings
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.privileged.IPrivilegedService
 import io.github.apollodaniel.frostnap.settings.SettingsStore
@@ -24,6 +29,8 @@ interface Phone {
     fun isScreenOn(): Boolean
 
     fun isCharging(): Boolean
+
+    fun use(): PhoneUse
 }
 
 /**
@@ -50,6 +57,15 @@ class ScreenOff(
     /** The run that this process saw begin. Of any other, nobody knows what happened while Frostnap was closed. */
     private var seen: Long? = null
 
+    /** The value of [timesOn] when a call, or another exception, stopped the work in the middle. */
+    private var held: Int? = null
+
+    /** The work waits for something to end. When it does, call [turnedOff] again. */
+    val isHeld: Boolean get() = held == timesOn.value
+
+    /** Nothing holds the work anymore, and it can go on. */
+    suspend fun canGoOn(): Boolean = isHeld && settings.settings.first().holdFor(phone.use()) == null
+
     /** Call it as soon as the screen turns on, from any thread, also in the middle of [turnedOff]. */
     fun interrupt() {
         timesOn.value++
@@ -64,23 +80,36 @@ class ScreenOff(
         if (profiles.isEmpty() && !settings.doze) return false
         // Doze would stop the downloads. When the window closes, this is called again.
         if (freezer.windowOpen.first()) return false
-        withTimeoutOrNull(settings.screenOffDelay * 1_000L) { timesOn.first { it != started } }
+        val goingOn = isHeld
+        if (!goingOn) withTimeoutOrNull(settings.screenOffDelay * 1_000L) { timesOn.first { it != started } }
         val on = { timesOn.value != started || phone.isScreenOn() }
         if (on()) return false
 
         // The screen turned on without an answer from the service. What was left to undo is now up to this run.
-        val open = openRuns()
-        var run = ScreenOffRun(at = now(), activated = open.flatMap { it.activated }.toSet())
+        val (same, open) = openRuns().partition { goingOn && it.at == seen }
+        var run = same.firstOrNull() ?: ScreenOffRun(at = now())
+        run = run.copy(activated = run.activated + open.flatMap { it.activated })
         seen = run.at
         if (!run.isEmpty) history.save(run)
         open.forEach { history.save(it.endUnseen(run.at)) }
+        hold(settings, started)?.let {
+            history.save(run.copy(held = run.held + it))
+            return false
+        }
         if (service.value == null) {
             history.save(run.copy(noAccess = true))
             return false
         }
 
         done = started
-        if (profiles.isNotEmpty()) run = freeze(profiles, run, on)
+        // It had already finished, and only waited to enter Doze once more.
+        if (run.doze == DozeOutcome.ENTERED || run.doze == DozeOutcome.FAILED) return again()
+        if (profiles.isNotEmpty()) run = freeze(settings, profiles, run, on)
+        // It may have begun while the apps were being frozen.
+        hold(settings, started)?.let {
+            history.save(run.copy(held = run.held + it))
+            return false
+        }
         if (settings.doze) run = enterDoze(run, on)
         if (!run.isEmpty) history.save(run)
         // The phone may have been moved in that very moment, as when it goes into a pocket.
@@ -102,22 +131,40 @@ class ScreenOff(
 
     /** Android says that Doze ended, with the screen off. True when it is worth to try [again] later. */
     suspend fun woke(): Boolean {
+        val started = timesOn.value
         val run = current()?.takeIf { it.dozeSince != null } ?: return false
         if (phone.isScreenOn()) return false
         // A maintenance moment ends by itself.
         val state = ask("read Doze") { it.dozeState() }?.let { DozeState.of(it) } ?: return false
         if (state.isDeep) return false
         history.save(run.awake(now()))
+        // Then it is the end of the call that brings Doze back, and not the time.
+        if (holdDoze(started)) return false
         return !phone.isCharging()
     }
 
     /** Enters Doze once more, after the phone was moved. True when it has to be tried later. */
     suspend fun again(): Boolean {
+        val started = timesOn.value
         val run = current()?.takeIf { it.dozeSince == null } ?: return false
-        if (phone.isScreenOn() || phone.isCharging()) return false
+        if (phone.isScreenOn() || holdDoze(started) || phone.isCharging()) return false
         val deep = ask("enter Doze again") { it.enterDoze() }?.let { DozeState.of(it) }?.isDeep == true
         if (deep) history.save(run.copy(doze = DozeOutcome.ENTERED, dozeSince = now()))
         return !deep
+    }
+
+    /** With nothing between reading and keeping it, so that the end of a call cannot be missed. */
+    private fun hold(settings: Settings, started: Int): HoldReason? {
+        val reason = settings.holdFor(phone.use())
+        held = if (reason == null) null else started
+        if (reason != null) done = null
+        return reason
+    }
+
+    private suspend fun holdDoze(started: Int): Boolean {
+        val reason = hold(settings.settings.first(), started) ?: return false
+        current()?.let { history.save(it.copy(held = it.held + reason)) }
+        return true
     }
 
     private suspend fun openRuns() = history.history.first().runs.filter { it.isOpen }
@@ -125,10 +172,10 @@ class ScreenOff(
     private suspend fun current() =
         openRuns().firstOrNull { it.at == seen && (it.doze == DozeOutcome.ENTERED || it.doze == DozeOutcome.FAILED) }
 
-    private suspend fun freeze(profiles: List<Profile>, before: ScreenOffRun, on: () -> Boolean): ScreenOffRun {
+    private suspend fun freeze(settings: Settings, profiles: List<Profile>, before: ScreenOffRun, on: () -> Boolean): ScreenOffRun {
         var run = before
         // Without an answer, freezing could close the app that is playing.
-        val inUse = ask("find the apps in use") { it.inUse() }?.mapValues { (_, reason) -> reasonOf(reason) }
+        val inUse = ask("find the apps in use") { it.inUse() }?.mapValues { (_, reason) -> reasonOf(reason) }?.let(settings::leftAlone)
             ?: return if (service.value == null) run.copy(noAccess = true) else run.copy(useUnknown = true)
         for (profile in profiles) {
             if (on()) break

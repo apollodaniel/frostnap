@@ -32,7 +32,15 @@ data class Settings(
     /** A notification each day, to update the apps. */
     val updateReminder: Boolean = false,
     /** When it comes, in minutes after midnight. */
-    val updateTime: Int = 20 * 60
+    val updateTime: Int = 20 * 60,
+    /** With the screen off, nothing happens until the music ends. Without it, only the app that plays is left alone. */
+    val waitForMusic: Boolean = false,
+    /** The same, while other devices use the connection of the phone. */
+    val waitForSharing: Boolean = false,
+    /** The same, until the charger is disconnected. Without it, the apps freeze, and there is no Doze. */
+    val waitForCharger: Boolean = false,
+    /** The app on the screen is not frozen when it turns off. */
+    val keepOpenApp: Boolean = true
 ) {
     /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
     val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }

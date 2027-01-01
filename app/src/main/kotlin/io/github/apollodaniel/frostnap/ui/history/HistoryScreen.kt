@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.screen.DozeOutcome
+import io.github.apollodaniel.frostnap.core.screen.HoldReason
 import io.github.apollodaniel.frostnap.core.screen.ScreenOffRun
 import io.github.apollodaniel.frostnap.core.screen.SkipReason
 import io.github.apollodaniel.frostnap.ui.apps.Loading
@@ -58,6 +59,7 @@ private fun Run(run: ScreenOffRun, labels: Map<String, String>) {
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.semantics { heading() }
         )
+        for (reason in run.held) Line(stringResource(textOf(reason)), "held_${reason.name.lowercase()}")
         if (run.noAccess) Line(stringResource(R.string.history_no_access), "runNoAccess")
         if (run.useUnknown) Line(stringResource(R.string.history_use_unknown), "runUseUnknown")
         if (run.frozen.isNotEmpty()) {
@@ -88,6 +90,14 @@ private fun Line(text: String, tag: String) = Text(
 private fun textOf(reason: SkipReason): Int = when (reason) {
     SkipReason.IN_USE -> R.string.history_in_use
     SkipReason.PLAYING -> R.string.history_playing
+}
+
+@StringRes
+private fun textOf(reason: HoldReason): Int = when (reason) {
+    HoldReason.CALL -> R.string.history_held_call
+    HoldReason.PLAYING -> R.string.history_held_music
+    HoldReason.SHARING -> R.string.history_held_sharing
+    HoldReason.CHARGING -> R.string.history_held_charger
 }
 
 @Composable
