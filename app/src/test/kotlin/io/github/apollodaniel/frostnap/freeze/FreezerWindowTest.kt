@@ -100,4 +100,28 @@ class FreezerWindowTest {
         freezer.closeWindow()
         assertEquals(setOf(MAIL), phone.frozen())
     }
+
+    @Test
+    fun `access lost in the middle of opening is not taken for success`() = runBlocking {
+        freezeAll()
+        phone.answers = false
+        assertNull(freezer.openWindow())
+        assertTrue(isOpen())
+        phone.answers = true
+        freezer.closeWindow()
+        assertEquals(setOf(GAME, CHAT, MAIL), phone.frozen())
+    }
+
+    @Test
+    fun `changing a profile waits for the window to close`() = runBlocking {
+        freezer.refresh()
+        freezer.saveProfile(Profile("1", "Games", apps = setOf(GAME)))
+        freezer.freezeProfile("1")
+        freezer.openWindow()
+        freezer.saveProfile(Profile("1", "Play", apps = setOf(GAME, CHAT)))
+        assertEquals(emptySet<String>(), phone.frozen())
+        assertEquals(setOf(GAME, CHAT), freezer.own.first())
+        freezer.closeWindow()
+        assertEquals(setOf(GAME, CHAT), phone.frozen())
+    }
 }

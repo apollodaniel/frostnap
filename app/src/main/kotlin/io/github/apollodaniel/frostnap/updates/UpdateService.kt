@@ -34,7 +34,11 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -55,6 +59,12 @@ class UpdateService : Service() {
     private var last = SystemClock.elapsedRealtime()
     private var waiting: Job? = null
 
+    /** The person asked for it, and there was no access yet. */
+    private var asked = false
+
+    /** How many times in a row it could not be closed. */
+    private var failures = 0
+
     private val sessions = object : PackageInstaller.SessionCallback() {
         override fun onCreated(id: Int) = moved()
 
@@ -68,7 +78,10 @@ class UpdateService : Service() {
     }
 
     private val screen = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = moved()
+        override fun onReceive(context: Context, intent: Intent) {
+            app.access.refresh()
+            moved()
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -78,6 +91,8 @@ class UpdateService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.channel_window), NotificationManager.IMPORTANCE_LOW)
         )
+        // Also for the case where Android refuses this start, or closes the app later and does not bring it back.
+        app.reminder.watchWindow()
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         try {
             ServiceCompat.startForeground(this, NOTIFICATION, notification(), type)
@@ -93,19 +108,22 @@ class UpdateService : Service() {
         }
         ContextCompat.registerReceiver(this, screen, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         watching = true
+        app.access.refresh()
 
         scope.launch {
-            app.freezer.windowOpen.first { !it }
+            combine(app.freezer.windowOpen, opening) { open, opening -> open || opening > 0 }.first { !it }
+            app.reminder.stopWatching()
             stopSelf()
         }
         // Without Shizuku nothing can be frozen, and after a restart of the phone it may take long to come back.
-        scope.launch { app.access.service.collect { waitForQuiet() } }
+        scope.launch { app.access.service.collect { if (asked && it != null) freezeAll() else waitForQuiet() } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_FREEZE) {
+            asked = true
             if (app.access.service.value == null) Toast.makeText(this, R.string.freeze_again_no_access, Toast.LENGTH_LONG).show()
-            scope.launch { withContext(NonCancellable) { close { emptySet() } } }
+            scope.launch { freezeAll() }
         }
         return START_STICKY
     }
@@ -120,7 +138,10 @@ class UpdateService : Service() {
         super.onDestroy()
     }
 
+    private suspend fun freezeAll() = withContext(NonCancellable) { if (close { emptySet() }) asked = false }
+
     private fun moved() {
+        failures = 0
         last = SystemClock.elapsedRealtime()
         waitForQuiet()
     }
@@ -141,11 +162,17 @@ class UpdateService : Service() {
                 delay(step)
             }
             // From here on, turning the screen on does not leave half of the apps free.
-            withContext(NonCancellable) { close(::playing) }
-            // Something still plays, or nobody answered. It gets the same time again.
+            val closed = withContext(NonCancellable) {
+                // After some tries, a song that stops is better than apps that are free all night.
+                close { playing() ?: if (failures >= FAILURES) emptySet() else null }
+            }
+            // Something happened while it closed, and that started another wait.
+            ensureActive()
+            failures = if (closed) 0 else failures + 1
             last = SystemClock.elapsedRealtime()
             waiting = null
-            if (app.freezer.windowOpen.first()) {
+            if (app.freezer.windowOpen.first() && failures <= FAILURES) {
+                // Something still plays, or there was no answer. It gets the same time again.
                 waitForQuiet()
             } else if (awake.isHeld) {
                 awake.release()
@@ -166,15 +193,15 @@ class UpdateService : Service() {
         }
     }
 
-    private suspend fun close(skip: suspend () -> Set<String>?) {
-        try {
-            val left = skip() ?: return
-            val results = app.freezer.closeWindow(left)
-            Log.i(TAG, if (results == null) "The window is still open, without access" else "Frozen again: $results")
-        } catch (e: IOException) {
-            // Such as a full disk. The window is still open on it, so there is another try.
-            Log.e(TAG, "The window could not be closed", e)
-        }
+    /** False when it has to be tried again. */
+    private suspend fun close(skip: suspend () -> Set<String>?): Boolean = try {
+        val results = skip()?.let { app.freezer.closeWindow(it) }
+        Log.i(TAG, if (results == null) "The window is still open, without an answer" else "Frozen again: $results")
+        results != null
+    } catch (e: IOException) {
+        // Such as a full disk. The window is still open on it, so there is another try.
+        Log.e(TAG, "The window could not be closed", e)
+        false
     }
 
     private fun notification(): Notification {
@@ -197,11 +224,27 @@ class UpdateService : Service() {
         private const val CHANNEL = "window"
         private const val NOTIFICATION = 3
         private const val STEPS_MS = 60_000L
+        private const val FAILURES = 3
         private const val ACTION_FREEZE = "io.github.apollodaniel.frostnap.FREEZE_AGAIN"
 
         private fun intent(context: Context) = Intent(context, UpdateService::class.java)
 
+        /** How many windows are being opened. Until then the service has nothing to close, and has to stay. */
+        private val opening = MutableStateFlow(0)
+
         fun start(context: Context) = send(context, intent(context))
+
+        /** Runs [action], which opens the window, with the service already there. */
+        suspend fun <T> whileOpening(context: Context, action: suspend () -> T): T {
+            opening.update { it + 1 }
+            try {
+                (context.applicationContext as FrostnapApp).reminder.watchWindow()
+                start(context)
+                return action()
+            } finally {
+                opening.update { it - 1 }
+            }
+        }
 
         /** Closes the window at once. */
         fun freezeAgain(context: Context) = send(context, intent(context).setAction(ACTION_FREEZE))

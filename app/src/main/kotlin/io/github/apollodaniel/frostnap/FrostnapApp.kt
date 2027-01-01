@@ -45,7 +45,7 @@ class FrostnapApp : Application() {
         super.onCreate()
         scope.launch {
             try {
-                settings.settings.distinctUntilChangedBy { it.updateReminder to it.updateTime }.collect { reminder.schedule(it) }
+                settings.settings.distinctUntilChangedBy { it.updateReminder to it.updateTime }.collect { reminder.update(it, freezer) }
             } catch (e: IOException) {
                 Log.w("FrostnapUpdates", "The settings could not be read", e)
             }

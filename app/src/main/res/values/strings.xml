@@ -162,6 +162,7 @@
     <string name="reminder_title">Time to update your apps</string>
     <string name="reminder_text">Tap to unfreeze them and open %1$s</string>
     <string name="unfreezing">Unfreezing the apps</string>
+    <string name="update_failed">Could not unfreeze all the apps. Is there free space on the phone?</string>
     <string name="update_no_access">Shizuku is not running, so the apps are still frozen</string>
     <string name="freeze_again_no_access">Shizuku is not running. The apps freeze again when it is back.</string>
     <plurals name="update_stuck">

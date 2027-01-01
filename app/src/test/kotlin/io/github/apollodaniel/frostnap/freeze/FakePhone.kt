@@ -21,6 +21,7 @@ class FakePhone : IPrivilegedService {
     val refusals = mutableMapOf<String, FreezeResult>()
     val stuck = mutableSetOf<String>()
     var protection: String? = null
+    var answers = true
     var freezes = 0
     var onBefore = {}
     var onFreeze = {}
@@ -37,7 +38,10 @@ class FakePhone : IPrivilegedService {
 
     override fun asBinder(): IBinder? = null
 
-    override fun protectedApps(): Map<String, String> = protection?.let { mapOf(GAME to it) }.orEmpty()
+    override fun protectedApps(): Map<String, String> {
+        check(answers) { "Shizuku stopped" }
+        return protection?.let { mapOf(GAME to it) }.orEmpty()
+    }
 
     override fun before(packageNames: Array<String>): IntArray {
         onBefore()

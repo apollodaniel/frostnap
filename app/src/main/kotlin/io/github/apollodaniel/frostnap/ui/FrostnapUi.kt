@@ -72,6 +72,7 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
     val problems by freezer.problems.collectAsStateWithLifecycle()
     val busy by actions.busy.collectAsStateWithLifecycle()
     val windowOpen by freezer.windowOpen.collectAsStateWithLifecycle(false)
+    val own by freezer.own.collectAsStateWithLifecycle(emptySet())
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -127,7 +128,7 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
 
             Screen.SETTINGS -> SettingsScreen(
                 settings = settings,
-                stores = remember { Store.installed(context) },
+                stores = remember(own) { Store.installed(context, own) },
                 onChange = { change -> scope.launch { store.update(change) } },
                 onUpdate = { context.startActivity(UpdateActivity.intent(context, it)) },
                 onOpenHistory = { open(Screen.HISTORY, null) },

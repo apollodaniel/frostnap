@@ -19,12 +19,11 @@ class UpdateReceiver : BroadcastReceiver() {
         val pending = goAsync()
         app.scope.launch {
             try {
-                val settings = app.settings.settings.first()
-                val open = app.freezer.windowOpen.first()
-                if (action == ACTION_REMIND && settings.updateReminder && !open) app.reminder.show()
-                // For the next day, or because the clock changed.
-                app.reminder.schedule(settings)
-                if (open) UpdateService.start(app)
+                app.reminder.update(app.settings.settings.first(), app.freezer)
+                if (app.freezer.windowOpen.first()) {
+                    app.reminder.watchWindow()
+                    UpdateService.start(app)
+                }
             } catch (e: IOException) {
                 Log.w("FrostnapUpdates", "The settings could not be read", e)
             } finally {
@@ -34,9 +33,9 @@ class UpdateReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val ACTION_REMIND = "io.github.apollodaniel.frostnap.REMIND"
+        const val ACTION_CHECK = "io.github.apollodaniel.frostnap.CHECK_UPDATES"
         private val ACTIONS = setOf(
-            ACTION_REMIND,
+            ACTION_CHECK,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,

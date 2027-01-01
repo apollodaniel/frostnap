@@ -163,6 +163,7 @@
     <string name="reminder_title">Hora de atualizar seus apps</string>
     <string name="reminder_text">Toque para descongelar e abrir: %1$s</string>
     <string name="unfreezing">Descongelando os apps</string>
+    <string name="update_failed">Não deu para descongelar todos os apps. Há espaço livre no celular?</string>
     <string name="update_no_access">O Shizuku não está rodando, então os apps continuam congelados</string>
     <string name="freeze_again_no_access">O Shizuku não está rodando. Os apps voltam a congelar quando ele voltar.</string>
     <plurals name="update_stuck">

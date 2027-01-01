@@ -15,6 +15,9 @@ data class UpdateWindow(val apps: Map<String, PausedApp> = emptyMap())
 fun FreezeRecord.withWindow(): FreezeRecord =
     copy(window = UpdateWindow(window?.apps.orEmpty() + apps.mapValues { (_, app) -> PausedApp(app.mode, app.byHand) }))
 
+/** Apps that have to be frozen, but only after the window that is open now. */
+fun FreezeRecord.withPaused(apps: Map<String, PausedApp>): FreezeRecord = copy(window = window?.let { UpdateWindow(apps + it.apps) })
+
 /** An app that only a profile had frozen stays free when that profile was turned off or deleted in the meantime. */
 fun FreezeRecord.toFreezeAgain(profiles: List<Profile>): Map<String, PausedApp> = buildMap {
     for ((name, app) in window?.apps.orEmpty()) {

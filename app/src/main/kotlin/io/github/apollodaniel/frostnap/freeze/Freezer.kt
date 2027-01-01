@@ -7,12 +7,14 @@ import io.github.apollodaniel.frostnap.core.freeze.Before
 import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.freeze.FrozenApp
+import io.github.apollodaniel.frostnap.core.freeze.PausedApp
 import io.github.apollodaniel.frostnap.core.freeze.Protection
 import io.github.apollodaniel.frostnap.core.freeze.SystemState
 import io.github.apollodaniel.frostnap.core.freeze.UpdateWindow
 import io.github.apollodaniel.frostnap.core.freeze.reconcile
 import io.github.apollodaniel.frostnap.core.freeze.stateOf
 import io.github.apollodaniel.frostnap.core.freeze.toFreezeAgain
+import io.github.apollodaniel.frostnap.core.freeze.withPaused
 import io.github.apollodaniel.frostnap.core.freeze.withWindow
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import io.github.apollodaniel.frostnap.core.profiles.ProfileItem
@@ -79,10 +81,17 @@ class Freezer(
     /** While it is open, the apps are free to be updated. */
     val windowOpen: Flow<Boolean> = store.record.map { it.window != null }.distinctUntilChanged()
 
-    /** Unfreezes everything in the record, and returns what could not be. The profiles stay active. Null without access. */
+    /** What Frostnap froze, also when it is only free for the updates. */
+    val own: Flow<Set<String>> = store.record.map { it.apps.keys + it.window?.apps?.keys.orEmpty() }.distinctUntilChanged()
+
+    /**
+     * Unfreezes everything in the record, and returns what could not be. The profiles stay active. Null without access, and
+     * when it was lost in the middle the window is open all the same, because some apps may already be free.
+     */
     suspend fun openWindow(): Results? = inTurn {
         if (service.value == null) return@inTurn null
-        giveBack(store.update { it.withWindow() }.apps).filterValues { !it.isFree }
+        val stuck = giveBack(store.update { it.withWindow() }.apps).filterValues { !it.isFree }
+        stuck.takeIf { ask("open the window") { it.protectedApps() } != null }
     }
 
     /** Freezes the same apps again. The window stays open for the ones in [skip], and, without access, for all: then it is null. */
@@ -169,7 +178,20 @@ class Freezer(
         val mode = if (old == null || stuck.isEmpty()) profile.mode else old.mode
         val saved = profile.copy(apps = profile.apps + stuck.keys, mode = mode)
         settings.update { it.copy(profiles = it.profiles.with(saved)) }
-        Saved(stuck, if (active) freezeAppsOf(saved) else emptyMap())
+        val window = store.record.first().window
+        when {
+            !active -> Saved(stuck, emptyMap())
+
+            window == null -> Saved(stuck, freezeAppsOf(saved))
+
+            // Not in the middle of the updates. They freeze when the window closes.
+            else -> {
+                val system = readInstalled()
+                val free = saved.apps.filter { it !in window.apps && system[it]?.frozen == false }
+                store.update { it.withPaused(free.associateWith { PausedApp(saved.mode, byHand = false) }) }
+                Saved(stuck, emptyMap())
+            }
+        }
     }
 
     /** A profile goes away only after its apps are free. */

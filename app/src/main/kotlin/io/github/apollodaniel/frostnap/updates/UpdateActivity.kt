@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import io.github.apollodaniel.frostnap.FrostnapApp
 import io.github.apollodaniel.frostnap.MainActivity
 import io.github.apollodaniel.frostnap.R
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -42,21 +44,30 @@ class UpdateActivity : ComponentActivity() {
         }
         // In the scope of the app, so that leaving this screen does not stop it in the middle.
         app.scope.launch {
-            update(store)
-            finish()
+            try {
+                update(store)
+            } catch (e: IOException) {
+                Log.e("FrostnapUpdates", "The window could not be opened", e)
+                tell(getString(R.string.update_failed))
+            } finally {
+                finish()
+            }
         }
     }
 
     private suspend fun update(store: Store) {
         app.reminder.hide()
         // The app may have just started, and Shizuku takes a moment to answer.
-        val stuck = withTimeoutOrNull(CONNECTION_MS) { app.access.service.first { it != null } }?.let { app.freezer.openWindow() }
+        app.access.refresh()
+        // The service starts first, while this screen is still there. Later, Android might refuse it, and nothing would close the window.
+        val stuck = UpdateService.whileOpening(this) {
+            withTimeoutOrNull(CONNECTION_MS) { app.access.service.first { it != null } }?.let { app.freezer.openWindow() }
+        }
         if (stuck == null) {
             tell(getString(R.string.update_no_access))
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         }
-        UpdateService.start(this)
         if (stuck.isNotEmpty()) tell(resources.getQuantityString(R.plurals.update_stuck, stuck.size, stuck.size))
         if (!store.open(this)) tell(getString(R.string.store_did_not_open, getString(store.title)))
     }
