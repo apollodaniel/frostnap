@@ -24,6 +24,8 @@ Without root, Android stops Shizuku when the phone restarts. Since Shizuku 13.6.
 
 If you use one of them, unfreeze your apps there and turn off its automatic features before you use Frostnap. Two apps changing the same things undo each other's work.
 
+Frostnap can [bring your apps and settings](faq.md#how-do-i-bring-my-apps-and-settings-from-them) from both. Do it before you uninstall them.
+
 ## Updates
 
 Install the new APK over the old one. Your settings stay. To get a notice of each version, use **Watch → Custom → Releases** on GitHub, or an app such as [Obtainium](https://github.com/ImranR98/Obtainium).

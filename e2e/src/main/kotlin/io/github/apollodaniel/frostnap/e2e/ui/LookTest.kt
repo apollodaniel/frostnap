@@ -6,6 +6,7 @@ import io.github.apollodaniel.frostnap.e2e.support.Accessibility
 import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
+import io.github.apollodaniel.frostnap.e2e.support.Files
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Output
 import io.github.apollodaniel.frostnap.e2e.support.Shizuku
@@ -116,6 +117,13 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.tap("allow_${free.name}")
         Frostnap.tap("confirm")
         checkScreen("automation", "copy_$PROFILE")
+        Frostnap.tap("back")
+        Frostnap.tap("openBackup")
+        checkScreen("backup", "pasteBackup")
+        Files.copy("""["${free.name}","com.example.gone"]""")
+        Frostnap.tap("pasteBackup")
+        checkScreen("import", "notInstalled")
+        Frostnap.tap("back")
         Frostnap.tap("back")
         Frostnap.tap("back")
 

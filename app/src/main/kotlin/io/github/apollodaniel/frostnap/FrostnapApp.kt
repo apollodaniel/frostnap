@@ -6,6 +6,7 @@ import androidx.datastore.dataStoreFile
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
 import io.github.apollodaniel.frostnap.automation.Automation
 import io.github.apollodaniel.frostnap.automation.Callers
+import io.github.apollodaniel.frostnap.backup.Backups
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.InstalledApps
@@ -55,6 +56,8 @@ class FrostnapApp : Application() {
     val shortcuts by lazy { ProfileShortcuts(this) }
     val callers by lazy { Callers(this) }
     val automation by lazy { Automation(settings, freezer, freezeActions, access::await) { reminder.show(freezer.own.first()) } }
+
+    val backups by lazy { Backups(contentResolver, settings, freezer, { installed.read().map { it.name }.toSet() }, scope) }
 
     override fun onCreate() {
         super.onCreate()

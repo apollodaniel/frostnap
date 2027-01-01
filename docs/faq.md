@@ -46,6 +46,15 @@ Not entirely. Google Play has no public way for another app to say "update every
 
 It is better not to. Without root, Android sees all of them as the same source, so one can undo what the other did.
 
+## How do I bring my apps and settings from them?
+
+In **Settings → Backup and import**. You see what comes in, and what has no equivalent, before anything changes.
+
+- **EnforceDoze:** save a backup in its advanced settings, and choose that file. Its list of apps becomes a profile that freezes while the screen is off.
+- **Hail:** it has no backup file, but it copies a list of apps. Open a tag, choose **Export visible** in the menu, and paste the list in Frostnap. Each list becomes a profile, which you can rename. With root, you can choose its `apps.json` and `tags.json` together instead, and each tag becomes a profile with its name.
+
+Then unfreeze your apps in the other app and turn it off.
+
 ## I uninstalled Frostnap and an app is still frozen
 
 See [Uninstall](install.md#uninstall).
