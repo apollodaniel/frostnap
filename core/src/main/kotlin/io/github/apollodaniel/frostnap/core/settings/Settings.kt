@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.core.settings
 
+import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -32,7 +33,9 @@ data class Settings(
     /** A notification each day, to update the apps. */
     val updateReminder: Boolean = false,
     /** When it comes, in minutes after midnight. */
-    val updateTime: Int = 20 * 60
+    val updateTime: Int = 20 * 60,
+    /** How Frostnap gets what an app may not do. */
+    val access: AccessKind = AccessKind.SHIZUKU
 ) {
     /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
     val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }

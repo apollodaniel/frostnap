@@ -3,7 +3,11 @@ package io.github.apollodaniel.frostnap
 import android.app.Application
 import android.util.Log
 import androidx.datastore.dataStoreFile
+import io.github.apollodaniel.frostnap.access.Access
+import io.github.apollodaniel.frostnap.access.ChosenAccess
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
+import io.github.apollodaniel.frostnap.access.UnavailableAccess
+import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.InstalledApps
@@ -24,8 +28,8 @@ import kotlinx.coroutines.launch
 /** Holds the few objects that live as long as the app does. */
 class FrostnapApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    val access by lazy { ShizukuAccess(this, scope) }
     val settings by lazy { SettingsStore(dataStoreFile("settings.json")) }
+    val access by lazy { ChosenAccess(settings, scope, ::accessOf) }
     private val installed by lazy { InstalledApps(this) }
     val freezer by lazy {
         Freezer(RecordStore(dataStoreFile("frozen.json")), settings, access.service, installed::read).also { freezer ->
@@ -40,6 +44,11 @@ class FrostnapApp : Application() {
     val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this)) }
     val reminder by lazy { UpdateReminder(this) }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
+
+    private fun accessOf(kind: AccessKind): Access = when (kind) {
+        AccessKind.SHIZUKU -> ShizukuAccess(this, scope)
+        else -> UnavailableAccess
+    }
 
     override fun onCreate() {
         super.onCreate()

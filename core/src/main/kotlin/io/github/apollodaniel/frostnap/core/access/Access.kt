@@ -22,10 +22,13 @@ sealed interface ServiceLink {
     data object Failed : ServiceLink
 }
 
-/** The access Shizuku itself was started with. */
-enum class Privilege {
-    ADB,
-    ROOT
+/** What the privileged service runs as. For Shizuku, it is the access that it was started with. */
+enum class Privilege(val abilities: Set<Ability>) {
+    ADB(setOf(Ability.FREEZE, Ability.DOZE)),
+    ROOT(setOf(Ability.FREEZE, Ability.DOZE, Ability.HIDE)),
+
+    /** The device owner, through Dhizuku or not. It has no user of its own, so [ofUid] does not know it. */
+    OWNER(setOf(Ability.FREEZE, Ability.HIDE))
     ;
 
     companion object {

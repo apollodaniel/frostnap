@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.apollodaniel.frostnap.R
-import io.github.apollodaniel.frostnap.access.ShizukuAccess
+import io.github.apollodaniel.frostnap.access.Access
 import io.github.apollodaniel.frostnap.core.access.AccessState
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
@@ -63,7 +63,7 @@ private val placesSaver = listSaver<List<Place>, String?>(
 )
 
 @Composable
-fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, actions: FreezeActions, history: HistoryStore) {
+fun FrostnapUi(access: Access, store: SettingsStore, freezer: Freezer, actions: FreezeActions, history: HistoryStore) {
     // Nothing is drawn until the settings are read, so the screen never flashes in the wrong theme.
     val settings = store.settings.collectAsStateWithLifecycle(null).value ?: return
     val state by access.state.collectAsStateWithLifecycle()

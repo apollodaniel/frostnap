@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.core.settings
 
+import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import io.github.apollodaniel.frostnap.core.profiles.ProfileColor
@@ -25,6 +26,13 @@ class SettingsCodecTest {
     fun `a profile with a color of a newer version keeps the rest`() {
         val file = """{"profiles":[{"id":"1","name":"Work","color":"gold","apps":["a.b"],"new":true}]}"""
         assertEquals(listOf(Profile("1", "Work", apps = setOf("a.b"))), SettingsCodec.decode(file).profiles)
+    }
+
+    @Test
+    fun `the access is shizuku until another is chosen`() {
+        assertEquals(AccessKind.SHIZUKU, SettingsCodec.decode("""{"version":1}""").access)
+        assertEquals(AccessKind.SHIZUKU, SettingsCodec.decode("""{"access":"magic"}""").access)
+        AccessKind.entries.forEach { assertEquals(it, SettingsCodec.decode(SettingsCodec.encode(Settings(access = it))).access) }
     }
 
     @Test
