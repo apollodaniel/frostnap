@@ -4,6 +4,8 @@ import android.app.Application
 import android.util.Log
 import androidx.datastore.dataStoreFile
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
+import io.github.apollodaniel.frostnap.automation.Automation
+import io.github.apollodaniel.frostnap.automation.Callers
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.InstalledApps
@@ -46,6 +48,8 @@ class FrostnapApp : Application() {
     val profileSwitch by lazy { ProfileSwitch(settings, freezeActions, access::await) }
     val powerTriggers by lazy { PowerTriggers(settings, freezer, PowerStore(dataStoreFile("power.json")), access::await) }
     val shortcuts by lazy { ProfileShortcuts(this) }
+    val callers by lazy { Callers(this) }
+    val automation by lazy { Automation(settings, freezer, freezeActions, access::await) }
 
     override fun onCreate() {
         super.onCreate()

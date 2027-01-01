@@ -76,6 +76,12 @@ class FreezeActions(private val freezer: Freezer, private val scope: CoroutineSc
         Notice.OfProfile(profile, froze, failuresOf(results), activated = froze)
     }?.await()
 
+    /** For another app, which says what it wants and leaves the apps in [skip] alone. Null as in [switchProfile]. */
+    suspend fun changeProfile(profile: Profile, freeze: Boolean, skip: Set<String>): Notice.OfProfile? = start(profile.id) {
+        val results = if (freeze) freezer.freezeProfile(profile.id, skip) else freezer.unfreezeProfile(profile.id)
+        Notice.OfProfile(profile, freeze, failuresOf(results))
+    }?.await()
+
     fun saveProfile(profile: Profile) = run(profile.id) {
         val (stuck, frozen) = freezer.saveProfile(profile)
         failure(profile, froze = false, stuck) ?: failure(profile, froze = true, frozen)

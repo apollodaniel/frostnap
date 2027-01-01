@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.core.settings
 
+import io.github.apollodaniel.frostnap.core.automation.AutomationSettings
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -30,7 +31,9 @@ data class Settings(
     /** How long the screen has to be off before anything happens, in seconds. */
     val screenOffDelay: Int = 0,
     /** The identifier of the profile that the quick settings tile switches. It may be of a profile that is gone. */
-    val tileProfile: String? = null
+    val tileProfile: String? = null,
+    /** The other apps that may start profiles. */
+    val automation: AutomationSettings = AutomationSettings()
 ) {
     /** Something has to happen when the screen turns off. */
     val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }

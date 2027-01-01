@@ -46,6 +46,21 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Frostnap.Invisible" />
 
+        <!-- Other apps start profiles through these two. Anyone can reach them, and the code checks with Android who called:
+             only the apps that the person allowed get more than a refusal. See docs/automation.md. -->
+        <activity
+            android:name=".automation.AutomationActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Frostnap.Invisible" />
+
+        <provider
+            android:name=".automation.AutomationProvider"
+            android:authorities="${applicationId}.automation"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
         <service
             android:name=".triggers.SwitchTile"
             android:exported="true"
