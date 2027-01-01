@@ -1,0 +1,27 @@
+Categories:
+  - App Manager
+  - Battery
+License: GPL-3.0-only
+AuthorName: Apollo Daniel
+SourceCode: https://github.com/apollodaniel/frostnap
+IssueTracker: https://github.com/apollodaniel/frostnap/issues
+Changelog: https://github.com/apollodaniel/frostnap/blob/HEAD/CHANGELOG.md
+
+AutoName: Frostnap
+
+RepoType: git
+Repo: https://github.com/apollodaniel/frostnap.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 100
+    commit: v0.1.0
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[\d.]+$
+UpdateCheckData: gradle.properties|versionCode=(\d+)|.|versionName=(.+)
+CurrentVersion: 0.1.0
+CurrentVersionCode: 100

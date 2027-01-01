@@ -49,8 +49,9 @@ describe('selectDevices', () => {
     const all = names('', '');
     expect(new Set(all).size).toBe(all.length);
   });
+  // The last choice is not a suite. It builds the app again and uses no device.
   test('the form of the workflow offers every suite', async () => {
     const workflow = Bun.YAML.parse(await Bun.file('.github/workflows/nightly.yml').text()) as { on: { workflow_dispatch: { inputs: { suite: { options: string[] } } } } };
-    expect(workflow.on.workflow_dispatch.inputs.suite.options).toEqual(['all', ...SUITES]);
+    expect(workflow.on.workflow_dispatch.inputs.suite.options).toEqual(['all', ...SUITES, 'reproducible']);
   });
 });
