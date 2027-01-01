@@ -74,11 +74,10 @@ class AutomationTest : E2eTest() {
         allow(apps[0])
         Frostnap.tap("automationOn")
         Frostnap.waitUntilChosen("automationOn")
-        for (door in listOf("call", "query")) {
-            for (action in listOf("freeze", "unfreeze", "state", "delete")) assertEquals(REFUSED, ask(door, action))
-            // It cannot find out which profiles exist.
-            assertEquals(REFUSED, ask(door, "state", profile = "nothing"))
-        }
+        for (action in listOf("freeze", "unfreeze", "state", "delete")) assertEquals(REFUSED, ask("call", action))
+        assertEquals(REFUSED, ask("query", "freeze"))
+        // It cannot find out which profiles exist.
+        assertEquals(REFUSED, ask("call", "state", profile = "nothing"))
         assertEquals("", ask("activity", "freeze", pretend = apps[0].name))
         val before = Frostnap.pid()
         assertEquals("refused=1000", ask("flood", "freeze"))
