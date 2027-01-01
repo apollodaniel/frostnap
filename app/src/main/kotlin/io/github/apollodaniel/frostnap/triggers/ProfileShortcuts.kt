@@ -6,6 +6,7 @@ import android.content.pm.ShortcutManager
 import android.graphics.Canvas
 import android.graphics.drawable.Icon
 import android.os.PersistableBundle
+import android.util.Log
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.createBitmap
 import io.github.apollodaniel.frostnap.R
@@ -33,7 +34,9 @@ class ProfileShortcuts(private val context: Context) {
         val changed = pinned.mapNotNull { shortcut ->
             byId[shortcut.id]?.takeIf { it.name != shortcut.shortLabel || it.color.name != shortcut.extras?.getString(COLOR) }
         }
-        if (changed.isNotEmpty()) manager.updateShortcuts(changed.map(::shortcutOf))
+        if (changed.isEmpty()) return
+        // Android limits how often an app that is not on the screen can do it. Then it is tried again with the next change or start.
+        if (!manager.updateShortcuts(changed.map(::shortcutOf))) Log.w("FrostnapShortcuts", "Android did not take the new names now")
     }
 
     private fun shortcutOf(profile: Profile) = ShortcutInfo.Builder(context, profile.id)
