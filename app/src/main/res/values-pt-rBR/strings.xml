@@ -195,4 +195,30 @@
     <string name="thanks_enforcedoze">Forçar o Doze. Dá continuidade ao ForceDoze.</string>
     <string name="thanks_shizuku">Acesso sem root</string>
     <string name="created_by">Criado por Apollo Daniel</string>
+
+    <string name="step">Passo %1$d de %2$d</string>
+    <string name="skip">Pular</string>
+    <string name="next">Continuar</string>
+    <string name="first_access_title">Escolha o acesso</string>
+    <string name="first_access_text">O Android não deixa um app congelar outros sozinho, então o Frostnap precisa de ajuda para isso.</string>
+    <string name="shizuku_text">Um app livre que funciona sem root. Ele pergunta se o Frostnap pode usá-lo.</string>
+    <string name="first_check_title">Veja se funciona</string>
+    <string name="first_profile_title">Crie o primeiro perfil</string>
+    <string name="first_profile_text">Um perfil é um grupo de apps que você congela com um toque. Nada é congelado até você pedir.</string>
+    <string name="first_profile_name">Pouco usados</string>
+    <string name="rarely_used">Sem uso há um tempo</string>
+    <string name="rarely_used_text">Um app congelado não envia notificações. Deixe de fora os que mandam mensagens ou códigos que você espera.</string>
+    <string name="other_apps">Outros apps</string>
+    <string name="use_today">Usado hoje</string>
+    <string name="use_never">Nunca usado</string>
+    <plurals name="use_days_ago">
+        <item quantity="one">Usado há %1$d dia</item>
+        <item quantity="many">Usado há %1$d dias</item>
+        <item quantity="other">Usado há %1$d dias</item>
+    </plurals>
+    <plurals name="use_before">
+        <item quantity="one">Sem uso há mais de %1$d dia</item>
+        <item quantity="many">Sem uso há mais de %1$d dias</item>
+        <item quantity="other">Sem uso há mais de %1$d dias</item>
+    </plurals>
 </resources>

@@ -289,7 +289,7 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
 }
 
 @Composable
-private fun AccessCard(state: AccessState, onRequestPermission: () -> Unit, onRetry: () -> Unit) {
+fun AccessCard(state: AccessState, onRequestPermission: () -> Unit, onRetry: () -> Unit) {
     val look = lookOf(state, onRequestPermission, onRetry)
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme

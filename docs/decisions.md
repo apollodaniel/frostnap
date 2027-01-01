@@ -50,6 +50,8 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **No internet permission.** The app cannot send data anywhere, and anyone can check it in the manifest. For the same reason there are no trackers, and proprietary libraries are not accepted.
 
+**The use of the apps is read once and not kept.** It only serves to put the apps that are rarely used first in the first profile. None of them is chosen for the person: an app can be opened little and still matter, like one that receives codes.
+
 **Android 12 is the oldest version.** It is the first with dynamic colors, and every supported version is tested on each change to the app.
 
 ## Interface

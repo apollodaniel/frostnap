@@ -32,10 +32,15 @@ data class Settings(
     /** A notification each day, to update the apps. */
     val updateReminder: Boolean = false,
     /** When it comes, in minutes after midnight. */
-    val updateTime: Int = 20 * 60
+    val updateTime: Int = 20 * 60,
+    /** The first use has not ended. Only a phone without settings starts with it, so a file of before never brings it up. */
+    val firstUse: Boolean = false
 ) {
     /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
     val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }
+
+    /** Whoever has a profile does not need help to make the first one. */
+    val showsFirstUse: Boolean get() = firstUse && profiles.isEmpty()
 
     companion object {
         const val CURRENT_VERSION = 1

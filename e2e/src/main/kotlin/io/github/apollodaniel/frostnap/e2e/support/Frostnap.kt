@@ -20,13 +20,27 @@ enum class Status(val tag: String) {
 /** Drives the app the way a person does: by what is on the screen. */
 object Frostnap {
     private const val HOME = "status_"
+    private const val SKIP = "skipFirstUse"
 
-    fun open() {
+    /** The names that Android gives to its own elements have a colon. */
+    private val OWN_TAG = Regex("[^:]+").toPattern()
+
+    /** The tests begin on the home screen, so the first use is skipped when it comes up. */
+    fun open(skipFirstUse: Boolean = true) {
         val activity = "${Device.target}/io.github.apollodaniel.frostnap.MainActivity"
         // The same intent as the launcher, so an app that was open comes back where it was.
         val result = Device.run("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $activity")
         check("Error" !in result) { "The app did not open: $result" }
         Device.waitUntil("Frostnap on the screen") { Device.ui.hasObject(By.pkg(Device.target).depth(0)) }
+        if (skipFirstUse) passFirstUse()
+    }
+
+    /** Costs one look at the screen when there is nothing to skip. Nothing is drawn until the app has read its settings. */
+    fun passFirstUse() {
+        Device.waitUntil("Frostnap to draw its screen") { Device.ui.hasObject(By.pkg(Device.target).res(OWN_TAG)) }
+        if (!hasTag(SKIP)) return
+        tap(SKIP)
+        Device.waitUntil("the first use to end") { !hasTag(SKIP) }
     }
 
     fun forceStop() {

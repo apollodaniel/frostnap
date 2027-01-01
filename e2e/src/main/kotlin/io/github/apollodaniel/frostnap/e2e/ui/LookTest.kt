@@ -8,7 +8,9 @@ import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Output
+import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
+import io.github.apollodaniel.frostnap.e2e.support.Status
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -115,6 +117,23 @@ class LookTest(private val language: String, private val night: Boolean, private
             Frostnap.tap("confirm")
             checkScreen("empty", "newProfile")
         }
+        // Without the profile, the next case has to make it again. Here that is rare, and it covers the longest texts.
+        if (mirrored || (fontScale != "1.0" && !night)) checkFirstUse()
+    }
+
+    private fun checkFirstUse() {
+        Frostnap.clearData()
+        // It also takes the language away.
+        setLanguage(language)
+        Frostnap.open(skipFirstUse = false)
+        checkScreen("first_access", "access_shizuku")
+        Frostnap.tap("access_shizuku")
+        Shizuku.allow()
+        Frostnap.waitForStatus(Status.READY)
+        checkScreen("first_check", "continue")
+        Frostnap.tap("continue")
+        Frostnap.find("profileName")
+        checkScreen("first_profile", "choose_${free.name}")
     }
 
     /** So that the history has something to show. */
@@ -128,7 +147,13 @@ class LookTest(private val language: String, private val night: Boolean, private
 
     /** Takes a picture, runs the accessibility checks, and makes sure the last element can be reached. */
     private fun checkScreen(name: String, last: String) {
-        Frostnap.find(if (name in HOME) "status_ready" else "back")
+        Frostnap.find(
+            when (name) {
+                in HOME -> "status_ready"
+                "first_access" -> "skipFirstUse"
+                else -> "back"
+            }
+        )
         Device.ui.waitForIdle()
         // The elements are known before they are drawn, and the picture would still have the screen of before.
         SystemClock.sleep(300)

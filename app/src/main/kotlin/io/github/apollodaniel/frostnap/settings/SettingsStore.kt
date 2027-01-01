@@ -26,9 +26,13 @@ object SettingsSerializer : Serializer<Settings> {
     override suspend fun writeTo(t: Settings, output: OutputStream) = output.write(SettingsCodec.encode(t).encodeToByteArray())
 }
 
-class SettingsStore(file: File) {
+/** What a phone without a settings file starts with. */
+private class StartingWith(override val defaultValue: Settings) : Serializer<Settings> by SettingsSerializer
+
+/** With [usedBefore], the app was already used on this phone, even if nobody changed a setting. */
+class SettingsStore(file: File, usedBefore: Boolean = false) {
     private val store = DataStoreFactory.create(
-        serializer = SettingsSerializer,
+        serializer = StartingWith(Settings(firstUse = !usedBefore)),
         corruptionHandler = ReplaceFileCorruptionHandler {
             // It has the profiles, which take work to make again.
             keepDamaged(file)

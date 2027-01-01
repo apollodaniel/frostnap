@@ -6,31 +6,61 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.w3c.dom.Element
 
-/** Every text exists in English and in Brazilian Portuguese, with the same placeholders. */
+/**
+ * Every text exists in English and in Brazilian Portuguese, with the same placeholders. Lint finds one that has no
+ * translation, but not one that is empty.
+ */
 class TranslationsTest {
     private val placeholder = Regex("""%(\d+\$)?[sd]""")
 
-    private fun texts(folder: String): Map<String, String> {
-        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/$folder/strings.xml"))
+    /** The quantities that each language needs, because Android fails or falls back without them. */
+    private val languages = mapOf("values" to setOf("one", "other"), "values-pt-rBR" to setOf("one", "many", "other"))
 
-        fun elements(tag: String) = document.getElementsByTagName(tag).let { nodes ->
-            (0 until nodes.length).map { nodes.item(it) as Element }
-        }
-        // Each language has its own set of quantities, but all of them have this one.
-        val plurals = elements("item").filter { it.getAttribute("quantity") == "other" }
-            .associate { (it.parentNode as Element).getAttribute("name") to it.textContent }
-        return plurals + elements("string").filter { it.getAttribute("translatable") != "false" }
-            .associate { it.getAttribute("name") to it.textContent }
+    /** By name, and by name and quantity for the plurals. */
+    private fun texts(folder: String): Map<String, String> = File("src/main/res/$folder").listFiles { it.extension == "xml" }!!
+        .flatMap { file ->
+            val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+
+            fun elements(tag: String) = document.getElementsByTagName(tag).let { nodes ->
+                (0 until nodes.length).map { nodes.item(it) as Element }
+            }
+            val plurals = elements("item").filter { it.hasAttribute("quantity") }
+                .map { "${(it.parentNode as Element).getAttribute("name")}/${it.getAttribute("quantity")}" to it.textContent }
+            plurals + elements("string").filter { it.getAttribute("translatable") != "false" }
+                .map { it.getAttribute("name") to it.textContent }
+        }.toMap()
+
+    private fun names(texts: Map<String, String>) = texts.keys.map { it.substringBefore("/") }.toSet()
+
+    @Test
+    fun `no text is missing in either language`() {
+        val (english, portuguese) = languages.keys.map { names(texts(it)) }
+        assertEquals(emptySet<String>(), english - portuguese, "Missing in Brazilian Portuguese")
+        assertEquals(emptySet<String>(), portuguese - english, "Missing in English")
     }
 
     @Test
-    fun `both languages have the same texts and placeholders`() {
+    fun `no text is empty`() {
+        languages.keys.forEach { folder ->
+            assertEquals(emptySet<String>(), texts(folder).filterValues { it.isBlank() }.keys, "Empty in $folder")
+        }
+    }
+
+    @Test
+    fun `every plural has the quantities of its language`() {
+        languages.forEach { (folder, quantities) ->
+            texts(folder).keys.filter { "/" in it }.groupBy({ it.substringBefore("/") }, { it.substringAfter("/") })
+                .forEach { (name, present) -> assertEquals(quantities, present.toSet(), "$name in $folder") }
+        }
+    }
+
+    @Test
+    fun `the placeholders are the same`() {
+        fun marks(text: String) = placeholder.findAll(text).map { it.value }.sorted().toList()
         val english = texts("values")
-        val portuguese = texts("values-pt-rBR")
-        assertEquals(english.keys, portuguese.keys)
-        english.forEach { (name, text) ->
-            fun marks(value: String) = placeholder.findAll(value).map { it.value }.sorted().toList()
-            assertEquals(marks(text), marks(portuguese.getValue(name)), name)
+        texts("values-pt-rBR").forEach { (name, text) ->
+            val original = english[name] ?: english["${name.substringBefore("/")}/other"] ?: return@forEach
+            assertEquals(marks(original), marks(text), name)
         }
     }
 }

@@ -34,4 +34,7 @@ interface IPrivilegedService {
 
     /** Ends Doze. Returns the state after it. */
     String leaveDoze() = 10;
+
+    /** When Android began to remember the use of the apps, and then the last use of each one, or 0. In milliseconds. */
+    long[] lastUses(in String[] packageNames) = 15;
 }

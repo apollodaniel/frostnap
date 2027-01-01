@@ -26,7 +26,7 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'mustFail', test: 'access.ConnectionTest#readyWithAdbAccess' },
     { do: 'test', tests: ['access.WithoutShizukuTest'] },
     { do: 'test', tests: ['access.PermissionTest', 'access.ConnectionTest'] },
-    { do: 'test', tests: ['freeze.FreezeTest', 'profiles.ProfileTest'] },
+    { do: 'test', tests: ['freeze.FreezeTest', 'profiles.ProfileTest', 'start.FirstUseTest'] },
   ],
   lifecycle: [
     { do: 'test', tests: ['lifecycle.LaunchTest', 'lifecycle.SettingsTest'] },
