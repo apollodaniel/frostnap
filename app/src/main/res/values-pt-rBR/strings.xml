@@ -35,8 +35,20 @@
     <string name="exempt_title">O Android não deixa suspender este app</string>
     <string name="exempt_text">O app tem uma marca que o isenta da suspensão. Não foi o Frostnap que a colocou. Você pode remover a marca, ou desativar o app.</string>
     <string name="clear_exemption">Remover a marca e suspender</string>
-    <string name="unfreeze_and_open">Descongelar e abrir</string>
-    <string name="unfreeze_and_open_app">Descongelar e abrir %1$s</string>
+    <string name="open_for_now">Abrir só desta vez</string>
+    <string name="open_app_for_now">Abrir %1$s só desta vez</string>
+    <string name="open_for_now_text">Abre o app e o congela de novo 30 segundos depois que você sai dele. Enquanto toca áudio, continua aberto.</string>
+    <string name="open_for_now_text_until_off">Abre o app e o congela de novo depois que a tela apaga. Permita o acesso ao uso em Dono do aparelho para congelar assim que você sair.</string>
+    <string name="opened_text">Está aberto só desta vez e congela de novo 30 segundos depois que você sai dele.</string>
+    <string name="opened_text_until_off">Está aberto só desta vez e congela de novo depois que a tela apaga.</string>
+    <string name="keep_unfrozen">Manter descongelado</string>
+    <string name="pin_app">Ícone na tela inicial</string>
+    <string name="pin_app_text">Mais um ícone para este app. Abre o app mesmo congelado e continua na tela inicial quando o app é desativado.</string>
+    <string name="app_not_opened">Não foi possível abrir %1$s. Ele pode ter sido removido.</string>
+    <string name="channel_opened">Apps abertos só desta vez</string>
+    <string name="opened_title">Um app está aberto só desta vez</string>
+    <string name="opened_text_notice">Ele congela de novo depois que você sai dele.</string>
+    <string name="freeze_now">Congelar agora</string>
 
     <string name="profiles">Perfis</string>
     <string name="apps">Apps</string>

@@ -182,6 +182,28 @@ class FreezerTest {
     }
 
     @Test
+    fun `an app open for now freezes again as it was`() = runBlocking {
+        freezer.freeze(GAME, FreezeMode.DISABLE)
+        assertEquals(FreezeResult.DONE, freezer.open(GAME))
+        assertEquals(emptySet<String>(), phone.frozen())
+        assertEquals(setOf(GAME), freezer.opened.first())
+
+        // Without access it waits, and no app is forgotten.
+        service.value = null
+        assertEquals(null, freezer.closeOpened(setOf(GAME)))
+        assertEquals(setOf(GAME), freezer.opened.first())
+        service.value = phone
+        assertEquals(mapOf(GAME to FreezeResult.DONE), freezer.closeOpened(setOf(GAME)))
+        assertEquals(DISABLED, phone.game.enabled)
+        assertEquals(emptySet<String>(), freezer.opened.first())
+
+        freezer.open(GAME)
+        freezer.keepOpen(GAME)
+        assertEquals(emptyMap<String, FreezeResult>(), freezer.closeOpened(setOf(GAME)))
+        assertEquals(emptySet<String>(), phone.frozen())
+    }
+
+    @Test
     fun `the apps are only read again after a change`() = runBlocking {
         settings.update { it.copy(profiles = listOf(Profile("1", "Games", apps = setOf(GAME, CHAT)))) }
         freezer.refresh()

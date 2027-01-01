@@ -57,7 +57,7 @@ fun ProfileScreen(
     onFreeze: () -> Unit,
     onUnfreeze: () -> Unit,
     onOpenApp: (AppItem) -> Unit,
-    onUnfreezeAndOpen: (AppItem) -> Unit,
+    onOpenForNow: (AppItem) -> Unit,
     onEdit: () -> Unit,
     onDuplicate: () -> Unit,
     onPin: (() -> Unit)?,
@@ -88,7 +88,7 @@ fun ProfileScreen(
         item(key = "profile") { Summary(item, waiting, onFreeze, onUnfreeze, onPin) }
         items(item.apps, key = { it.name }) { app ->
             val problem = problems[app.name].takeIf { item.active }
-            ProfileAppRow(app, problem, waiting || app.name in busy, { onOpenApp(app) }, { onUnfreezeAndOpen(app) })
+            ProfileAppRow(app, problem, waiting || app.name in busy, { onOpenApp(app) }, { onOpenForNow(app) })
         }
     }
     if (deleting) {
@@ -144,7 +144,7 @@ private fun Summary(item: ProfileItem, busy: Boolean, onFreeze: () -> Unit, onUn
 }
 
 @Composable
-private fun ProfileAppRow(app: AppItem, problem: FreezeResult?, busy: Boolean, onOpen: () -> Unit, onUnfreezeAndOpen: () -> Unit) {
+private fun ProfileAppRow(app: AppItem, problem: FreezeResult?, busy: Boolean, onOpen: () -> Unit, onOpenForNow: () -> Unit) {
     val state = app.state
     val text = if (state == AppState.Free && problem != null) problemOf(problem) else textOf(state) ?: R.string.state_free
     ListItem(
@@ -153,14 +153,14 @@ private fun ProfileAppRow(app: AppItem, problem: FreezeResult?, busy: Boolean, o
             Column {
                 Text(stringResource(text), Modifier.testTag("state_${app.name}"))
                 if (state is AppState.Frozen) {
-                    val description = stringResource(R.string.unfreeze_and_open_app, app.label)
+                    val description = stringResource(R.string.open_app_for_now, app.label)
                     TextButton(
-                        onClick = onUnfreezeAndOpen,
+                        onClick = onOpenForNow,
                         enabled = !busy,
                         // In line with the text above it.
                         contentPadding = PaddingValues(),
-                        modifier = Modifier.testTag("unfreezeAndOpen_${app.name}").semantics { contentDescription = description }
-                    ) { Text(stringResource(R.string.unfreeze_and_open)) }
+                        modifier = Modifier.testTag("openForNow_${app.name}").semantics { contentDescription = description }
+                    ) { Text(stringResource(R.string.open_for_now)) }
                 }
             }
         },

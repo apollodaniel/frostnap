@@ -43,7 +43,9 @@ data class FreezeRecord(
     val apps: Map<String, FrozenApp> = emptyMap(),
     val active: Set<String> = emptySet(),
     /** Null while it is closed. */
-    val window: UpdateWindow? = null
+    val window: UpdateWindow? = null,
+    /** Free only until the person leaves them, and how each one freezes again. They are here from before they are unfrozen until they are frozen. */
+    val opened: Map<String, PausedApp> = emptyMap()
 ) {
     operator fun plus(entries: Map<String, FrozenApp>) = copy(apps = apps + entries)
 

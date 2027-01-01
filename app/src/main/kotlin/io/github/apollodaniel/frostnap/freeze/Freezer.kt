@@ -8,6 +8,7 @@ import io.github.apollodaniel.frostnap.core.access.with
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.Before
 import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
+import io.github.apollodaniel.frostnap.core.freeze.FreezeRecord
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.freeze.FrozenApp
 import io.github.apollodaniel.frostnap.core.freeze.PausedApp
@@ -17,6 +18,7 @@ import io.github.apollodaniel.frostnap.core.freeze.UpdateWindow
 import io.github.apollodaniel.frostnap.core.freeze.reconcile
 import io.github.apollodaniel.frostnap.core.freeze.stateOf
 import io.github.apollodaniel.frostnap.core.freeze.toFreezeAgain
+import io.github.apollodaniel.frostnap.core.freeze.withOpened
 import io.github.apollodaniel.frostnap.core.freeze.withPaused
 import io.github.apollodaniel.frostnap.core.freeze.withWindow
 import io.github.apollodaniel.frostnap.core.profiles.Profile
@@ -91,7 +93,10 @@ class Freezer(
     val windowOpen: Flow<Boolean> = store.record.map { it.window != null }.distinctUntilChanged()
 
     /** What Frostnap froze, also when it is only free for the updates. */
-    val own: Flow<Set<String>> = store.record.map { it.apps.keys + it.window?.apps?.keys.orEmpty() }.distinctUntilChanged()
+    val own: Flow<Set<String>> = store.record.map { it.apps.keys + it.window?.apps?.keys.orEmpty() + it.opened.keys }.distinctUntilChanged()
+
+    /** Free only until the person leaves them. */
+    val opened: Flow<Set<String>> = store.record.map { it.opened.keys }.distinctUntilChanged()
 
     /**
      * Unfreezes everything in the record, and returns what could not be. The profiles stay active. Null without access, and
@@ -119,13 +124,39 @@ class Freezer(
         val window = record.window ?: return@inTurn emptyMap()
         val system = system()
         val again = record.toFreezeAgain(profiles()).filterKeys { system[it]?.frozen == false }
-        val results = again.filterKeys { it !in skip }.entries.groupBy({ it.value }, { it.key }).flatMap { (app, names) ->
-            freezeNow(names.toSet(), app.mode, app.byHand).toList()
-        }.toMap()
-        // Shizuku may have stopped in the middle, and then no app was really refused.
-        if (ask("close the window") { it.protectedApps() } == null) return@inTurn null
+        val results = freezeAgain(again.filterKeys { it !in skip }) ?: return@inTurn null
         val left = window.apps.filterKeys { it in skip && it in again }
         store.update { it.copy(window = if (left.isEmpty()) null else UpdateWindow(left)) }
+        results
+    }
+
+    /** Unfreezes the app until [closeOpened]. Only what is in the record, as in [unfreeze]. */
+    suspend fun open(name: String): FreezeResult = inTurn {
+        val frozen = store.record.first().apps[name] ?: return@inTurn FreezeResult.REFUSED
+        // On the disk first, so that it freezes again also if Frostnap is closed here.
+        store.update { it.withOpened(name) }
+        giveBack(mapOf(name to frozen)).getValue(name).also { result ->
+            // Without an answer it may be free all the same, and then it still has to freeze again.
+            if (result != FreezeResult.DONE && system()[name]?.frozen == true) forgetOpened(setOf(name))
+        }
+    }
+
+    /** By Frostnap, as far as the record knows. */
+    suspend fun froze(name: String): Boolean = name in store.record.first().apps
+
+    /** It is not frozen again by itself anymore. If that happened just before this, it is undone. */
+    suspend fun keepOpen(name: String): FreezeResult = inTurn {
+        val frozen = forgetOpened(setOf(name)).apps[name] ?: return@inTurn FreezeResult.DONE
+        giveBack(mapOf(name to frozen)).getValue(name)
+    }
+
+    /** Freezes again what the person left. Null without access. What Android refused stays open, and both have to be tried again. */
+    suspend fun closeOpened(names: Set<String>): Results? = inTurn {
+        val record = store.record.first()
+        val system = system()
+        val again = record.toFreezeAgain(profiles(), record.opened.filterKeys { it in names }).filterKeys { system[it]?.frozen == false }
+        val results = freezeAgain(again) ?: return@inTurn null
+        forgetOpened(names - results.filterValues { it == FreezeResult.REFUSED }.keys)
         results
     }
 
@@ -146,7 +177,7 @@ class Freezer(
     /** Only what is in the record. Anything else was not frozen by Frostnap. */
     suspend fun unfreeze(name: String): FreezeResult = inTurn {
         val frozen = store.record.first().apps[name] ?: return@inTurn FreezeResult.REFUSED
-        giveBack(mapOf(name to frozen)).getValue(name)
+        giveBack(mapOf(name to frozen)).getValue(name).also { if (it.isFree) forgetOpened(setOf(name)) }
     }
 
     /** Clears the mark that protects the app from being suspended, and suspends it. */
@@ -274,6 +305,14 @@ class Freezer(
         return freezeNow(profile.apps.filter { system[it]?.frozen == false }.toSet(), profile.mode, byHand = false, stop)
     }
 
+    /** Each one as it was. Null when Shizuku stopped in the middle, and then no app was really refused. */
+    private suspend fun freezeAgain(apps: Map<String, PausedApp>): Results? {
+        val results = apps.entries.groupBy({ it.value }, { it.key }).flatMap { (app, names) ->
+            freezeNow(names.toSet(), app.mode, app.byHand).toList()
+        }.toMap()
+        return results.takeIf { ask("freeze the apps again") { it.protectedApps() } != null }
+    }
+
     /** They freeze when the window closes. */
     private suspend fun pause(profile: Profile) {
         val system = system()
@@ -309,7 +348,9 @@ class Freezer(
         val since = now()
         store.update { record ->
             record + names.withIndex().associate { (index, name) ->
-                name to FrozenApp(mode, since, Before(background = before[index * 2], enabled = before[index * 2 + 1]), byHand)
+                // An app that was frozen by hand and is open for now does not become one of the profile.
+                val own = byHand || record.opened[name]?.byHand == true
+                name to FrozenApp(mode, since, Before(background = before[index * 2], enabled = before[index * 2 + 1]), own)
             }
         }
         if (stop()) {
@@ -318,10 +359,14 @@ class Freezer(
         }
         // Without an answer, the apps may be frozen. The entries stay until refresh compares them with the system.
         val results = resultsOf("freeze", names) { it.freeze(names.toTypedArray(), mode) } ?: return refused
-        val failed = results.filterValues { it != FreezeResult.DONE }.keys
-        if (failed.isNotEmpty()) store.update { it - failed }
+        val (done, failed) = names.partition { results[it] == FreezeResult.DONE }
+        if (failed.isNotEmpty()) store.update { it - failed.toSet() }
+        // Only now, so that one that is open for now is not forgotten when something stops in the middle.
+        forgetOpened(done.toSet())
         return results
     }
+
+    private suspend fun forgetOpened(names: Set<String>): FreezeRecord = store.update { it.copy(opened = it.opened - names) }
 
     private suspend fun giveBack(apps: Map<String, FrozenApp>): Results {
         val results = apps.entries.groupBy { it.value.mode }.flatMap { (mode, entries) ->
@@ -341,6 +386,10 @@ class Freezer(
         val active = record.active intersect profiles().map { it.id }.toSet()
         if (found.gone.isNotEmpty() || active != record.active) store.update { (it - found.gone).copy(active = active) }
         giveBack(record.apps.filterKeys { it in found.released })
+        // It is frozen already, as when Frostnap was closed before it could write that down.
+        val system = system()
+        val settled = record.opened.keys.filter { system[it]?.frozen == true }.toSet()
+        if (settled.isNotEmpty()) forgetOpened(settled)
     }
 
     private fun system(): Map<String, SystemState> = seen ?: look()

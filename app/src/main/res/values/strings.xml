@@ -36,8 +36,21 @@
     <string name="exempt_title">Android does not let this app be suspended</string>
     <string name="exempt_text">The app has a mark that exempts it from suspension. Frostnap did not put it there. You can remove the mark, or disable the app instead.</string>
     <string name="clear_exemption">Remove the mark and suspend</string>
-    <string name="unfreeze_and_open">Unfreeze and open</string>
-    <string name="unfreeze_and_open_app">Unfreeze and open %1$s</string>
+    <string name="open_for_now">Open for now</string>
+    <string name="open_app_for_now">Open %1$s for now</string>
+    <string name="open_for_now_text">Opens the app, and freezes it again 30 seconds after you leave it. While it plays audio, it stays open.</string>
+    <string name="open_for_now_text_until_off">Opens the app, and freezes it again after the screen turns off. Allow the usage access in Device owner to freeze it as soon as you leave it.</string>
+    <string name="opened_text">It is open for now, and freezes again 30 seconds after you leave it.</string>
+    <string name="opened_text_until_off">It is open for now, and freezes again after the screen turns off.</string>
+    <string name="keep_unfrozen">Keep unfrozen</string>
+    <string name="pin_app">Icon on the home screen</string>
+    <string name="pin_app_text">One more icon for this app. It opens the app also while it is frozen, and stays on the home screen when the app is disabled.</string>
+    <!-- After a tap on that icon. -->
+    <string name="app_not_opened">%1$s could not be opened. It may have been removed.</string>
+    <string name="channel_opened">Apps open for now</string>
+    <string name="opened_title">An app is open for now</string>
+    <string name="opened_text_notice">It freezes again after you leave it.</string>
+    <string name="freeze_now">Freeze now</string>
 
     <string name="profiles">Profiles</string>
     <string name="apps">Apps</string>

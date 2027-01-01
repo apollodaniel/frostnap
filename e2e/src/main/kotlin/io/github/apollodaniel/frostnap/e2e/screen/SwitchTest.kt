@@ -62,6 +62,27 @@ open class SwitchTest : E2eTest() {
         assertTrue("Android refused one", !Frostnap.hasTag("runNotTurnedOff"))
     }
 
+    /** Nothing is chosen for all, so everything comes from the profile. */
+    @Test
+    fun profileThatSavesBattery_doesAllOfItAndUndoesIt() {
+        val app = Sleeper(2)
+        app.reset()
+        val chosen = Radio.there.filter { it != Radio.SENSORS }.map { "profileTurnOff_${it.tag}" }
+        Frostnap.createProfile("Saver", listOf(app), listOf("onScreenOff", "aggressiveDoze") + chosen)
+        // The editor turned on by itself what the other ones need: Doze, and the apps free again with the screen.
+        Radio.BLUETOOTH.takeIf { it in Radio.there }?.set(false)
+        repeat(2) {
+            Doze.screenOff()
+            Device.waitUntil("Doze") { Doze.deep() == Doze.IDLE }
+            assertEquals("Not changed before Doze", emptyList<Radio>(), Radio.there.filter { !it.isAsleep() })
+            assertTrue("Not frozen", app.isSuspended())
+            Doze.screenOn()
+            Device.waitUntil("everything to return") { (Radio.there - Radio.BLUETOOTH).none { it.isAsleep() } }
+            Device.waitUntil("the app to be free") { !app.isSuspended() }
+            assertTrue("Turned on what was off", Radio.BLUETOOTH !in Radio.there || Radio.BLUETOOTH.isAsleep())
+        }
+    }
+
     @Test
     fun whatWasOff_staysOff() {
         val before = listOf(Radio.BLUETOOTH, Radio.LOCATION, Radio.BATTERY_SAVER).filter { it in Radio.there }

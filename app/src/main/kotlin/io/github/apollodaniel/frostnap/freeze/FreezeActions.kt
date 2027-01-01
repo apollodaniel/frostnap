@@ -48,12 +48,23 @@ class FreezeActions(private val freezer: Freezer, private val scope: CoroutineSc
         Notice.OfApp(name, froze = false, freezer.unfreeze(name)).takeIf { it.result != FreezeResult.DONE }
     }
 
-    fun unfreezeAndOpen(app: AppItem) = run(app.name) {
-        val result = freezer.unfreeze(app.name)
-        when {
-            result != FreezeResult.DONE -> Notice.OfApp(app.name, froze = false, result)
-            open(app.name) -> null
-            else -> Notice.NoScreen(app.name)
+    /** Only for now: it freezes again after the person leaves it. */
+    fun openForNow(app: AppItem) = run(app.name) { openNow(app.name) }
+
+    /** The same, for a tap outside of the app, which has to tell by itself when it failed. */
+    suspend fun openFromOutside(name: String): Notice? = start(name) { openNow(name) }?.await()
+
+    /** It was open for now, and stays free. */
+    fun keepOpen(name: String) = run(name) {
+        freezer.keepOpen(name).takeIf { it != FreezeResult.DONE }?.let { Notice.OfApp(name, froze = false, it) }
+    }
+
+    private suspend fun openNow(name: String): Notice? {
+        val result = freezer.open(name)
+        return when {
+            result != FreezeResult.DONE -> Notice.OfApp(name, froze = false, result)
+            open(name) -> null
+            else -> Notice.NoScreen(name)
         }
     }
 

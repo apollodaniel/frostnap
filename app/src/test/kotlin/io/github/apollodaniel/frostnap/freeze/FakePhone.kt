@@ -27,6 +27,7 @@ class FakePhone : IPrivilegedService {
     var onBefore = {}
     var onFreeze = {}
     var afterFreeze = {}
+    var afterUnfreeze = {}
 
     fun frozen() = apps.filterValues { it.hidden || it.suspended || it.enabled == DISABLED }.keys
 
@@ -93,7 +94,7 @@ class FakePhone : IPrivilegedService {
                 FreezeResult.DONE
             }
         }.code
-    }.toIntArray()
+    }.toIntArray().also { afterUnfreeze() }
 
     /** What the phone did, in order. */
     val events = mutableListOf<String>()

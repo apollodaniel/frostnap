@@ -42,6 +42,8 @@ import io.github.apollodaniel.frostnap.doze.DozeParts
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.Notice
+import io.github.apollodaniel.frostnap.freeze.OpenedService
+import io.github.apollodaniel.frostnap.owner.AppsInUse
 import io.github.apollodaniel.frostnap.screen.HistoryStore
 import io.github.apollodaniel.frostnap.screen.ScreenService
 import io.github.apollodaniel.frostnap.settings.SettingsStore
@@ -103,6 +105,7 @@ fun FrostnapUi(
     val problems by freezer.problems.collectAsStateWithLifecycle()
     val busy by actions.busy.collectAsStateWithLifecycle()
     val windowOpen by freezer.windowOpen.collectAsStateWithLifecycle(false)
+    val opened by freezer.opened.collectAsStateWithLifecycle(emptySet())
     val own by freezer.own.collectAsStateWithLifecycle(emptySet())
     val context = LocalContext.current
     val canPin = remember(shortcuts) { shortcuts.areSupported }
@@ -119,6 +122,7 @@ fun FrostnapUi(
 
     // Also when Android closed the service and did not let it come back.
     LaunchedEffect(windowOpen) { if (windowOpen) UpdateService.start(context) }
+    LaunchedEffect(opened.isNotEmpty()) { if (opened.isNotEmpty()) OpenedService.start(context) }
     AskToNotify(settings.updateReminder)
     RunService(settings.needsService)
     FrostnapTheme(settings) {
@@ -272,10 +276,14 @@ fun FrostnapUi(
                         snackbar = snackbar,
                         onFreeze = { mode -> actions.freeze(app, mode) },
                         onUnfreeze = { actions.unfreeze(app.name) },
-                        onUnfreezeAndOpen = { actions.unfreezeAndOpen(app) },
+                        onOpenForNow = { actions.openForNow(app) },
                         onClearExemption = { actions.clearExemption(app) },
                         onBack = back,
-                        modifier = root
+                        modifier = root,
+                        opened = app.name in opened,
+                        knowsOpenApp = settings.changesSystem || AppsInUse.isAllowed(context),
+                        onKeepOpen = { actions.keepOpen(app.name) },
+                        onPin = { shortcuts.pin(app) }.takeIf { canPin }
                     )
                 }
             }
@@ -294,7 +302,7 @@ fun FrostnapUi(
                             onFreeze = { if (item.active) actions.freezeRest(item.profile) else actions.freezeProfile(item.profile) },
                             onUnfreeze = { actions.unfreezeProfile(item.profile) },
                             onOpenApp = { open(Screen.APP, it.name) },
-                            onUnfreezeAndOpen = actions::unfreezeAndOpen,
+                            onOpenForNow = actions::openForNow,
                             onEdit = { open(Screen.EDITOR, item.profile.id) },
                             onDuplicate = { open(Screen.COPY, item.profile.id) },
                             onPin = { shortcuts.pin(item.profile) }.takeIf { canPin },

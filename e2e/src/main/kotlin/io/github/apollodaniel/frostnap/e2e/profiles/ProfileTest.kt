@@ -129,7 +129,7 @@ open class ProfileTest : E2eTest() {
         Frostnap.createProfile("Games", listOf(game, chat))
         freeze("Games", listOf(game, chat))
         Frostnap.tap("profile_Games")
-        Frostnap.tap("unfreezeAndOpen_${game.name}")
+        Frostnap.tap("openForNow_${game.name}")
         Device.waitUntil("the app to open") { !game.isSuspended() && game.isRunning() }
         assertTrue("The other one is not frozen anymore", chat.isSuspended())
 

@@ -5,6 +5,7 @@ import io.github.apollodaniel.frostnap.e2e.doze.DozeAppsTest
 import io.github.apollodaniel.frostnap.e2e.doze.SilenceRestartTest
 import io.github.apollodaniel.frostnap.e2e.freeze.FreezeTest
 import io.github.apollodaniel.frostnap.e2e.freeze.FrozenRestartTest
+import io.github.apollodaniel.frostnap.e2e.freeze.OpenedTest
 import io.github.apollodaniel.frostnap.e2e.profiles.ProfileTest
 import io.github.apollodaniel.frostnap.e2e.screen.ExceptionTest
 import io.github.apollodaniel.frostnap.e2e.screen.ScreenOffTest
@@ -21,6 +22,10 @@ import io.github.apollodaniel.frostnap.e2e.updates.UpdateTest
 // The same tests as with Shizuku, one by one, with the service that root starts.
 
 class RootFreezeTest : FreezeTest() {
+    override val asRoot get() = true
+}
+
+class RootOpenedTest : OpenedTest() {
     override val asRoot get() = true
 }
 
