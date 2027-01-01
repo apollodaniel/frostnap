@@ -24,6 +24,7 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     private val system by lazy { SystemCalls(context) }
     private val roles by lazy { RoleReader(system) }
     private val idle = DeviceIdle()
+    private val dozeApps = DozeApps()
 
     override fun destroy() {
         exitProcess(0)
@@ -111,6 +112,12 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
 
     @Synchronized
     override fun leaveDoze(): String = answering { idle.leave() }.also { Log.i(TAG, "leave Doze: $it") }
+
+    override fun dozeExemptions(): Map<String, String> = answering { dozeApps.exemptions().mapValues { it.value.name } }
+
+    @Synchronized
+    override fun setDozeExemption(packageName: String, exempt: Boolean): Map<String, String> =
+        answering { dozeApps.setExempt(packageName, exempt).mapValues { it.value.name } }
 
     /** Only some exceptions reach the app. With any other, it would get an empty answer, as if everything had gone well. */
     private fun <T> answering(call: () -> T): T = try {

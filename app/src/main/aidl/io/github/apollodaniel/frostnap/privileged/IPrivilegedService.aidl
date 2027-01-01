@@ -34,4 +34,10 @@ interface IPrivilegedService {
 
     /** Ends Doze. Returns the state after it. */
     String leaveDoze() = 10;
+
+    /** The apps that escape Doze: the package name, and the name of its Exemption. */
+    Map<String, String> dozeExemptions() = 31;
+
+    /** Puts one app in that list or takes it out. Returns the list after it. */
+    Map<String, String> setDozeExemption(String packageName, boolean exempt) = 32;
 }

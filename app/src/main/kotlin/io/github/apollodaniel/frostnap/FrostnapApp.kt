@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import androidx.datastore.dataStoreFile
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
+import io.github.apollodaniel.frostnap.doze.DozeParts
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.InstalledApps
@@ -37,6 +38,7 @@ class FrostnapApp : Application() {
         }
     }
     val history by lazy { HistoryStore(dataStoreFile("history.json")) }
+    val doze by lazy { DozeParts(access) }
     val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this)) }
     val reminder by lazy { UpdateReminder(this) }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }

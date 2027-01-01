@@ -30,6 +30,7 @@ import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
 import io.github.apollodaniel.frostnap.core.access.AccessState
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
+import io.github.apollodaniel.frostnap.doze.DozeParts
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.Notice
@@ -39,6 +40,8 @@ import io.github.apollodaniel.frostnap.settings.SettingsStore
 import io.github.apollodaniel.frostnap.ui.about.AboutScreen
 import io.github.apollodaniel.frostnap.ui.apps.AppScreen
 import io.github.apollodaniel.frostnap.ui.apps.textOf
+import io.github.apollodaniel.frostnap.ui.doze.DozePage
+import io.github.apollodaniel.frostnap.ui.doze.DozePageScreen
 import io.github.apollodaniel.frostnap.ui.history.HistoryScreen
 import io.github.apollodaniel.frostnap.ui.home.HomeActions
 import io.github.apollodaniel.frostnap.ui.home.HomeScreen
@@ -52,7 +55,7 @@ import io.github.apollodaniel.frostnap.updates.UpdateService
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, HISTORY }
+private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, HISTORY, DOZE }
 
 /** A screen, and the app or the profile it is about. */
 private data class Place(val screen: Screen, val about: String? = null)
@@ -63,7 +66,14 @@ private val placesSaver = listSaver<List<Place>, String?>(
 )
 
 @Composable
-fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, actions: FreezeActions, history: HistoryStore) {
+fun FrostnapUi(
+    access: ShizukuAccess,
+    store: SettingsStore,
+    freezer: Freezer,
+    actions: FreezeActions,
+    history: HistoryStore,
+    doze: DozeParts
+) {
     // Nothing is drawn until the settings are read, so the screen never flashes in the wrong theme.
     val settings = store.settings.collectAsStateWithLifecycle(null).value ?: return
     val state by access.state.collectAsStateWithLifecycle()
@@ -133,8 +143,21 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
                 onUpdate = { context.startActivity(UpdateActivity.intent(context, it)) },
                 onOpenHistory = { open(Screen.HISTORY, null) },
                 onBack = back,
-                modifier = root
+                modifier = root,
+                onOpenDoze = { open(Screen.DOZE, it.name) }
             )
+
+            Screen.DOZE -> {
+                val page = DozePage.valueOf(place.about!!)
+                Leave(place, state !is AccessState.Ready, back)
+                DozePageScreen(
+                    page = page,
+                    apps = apps,
+                    exemptions = doze.exemptions,
+                    onBack = back,
+                    modifier = root
+                )
+            }
 
             Screen.ABOUT -> AboutScreen(onBack = back, modifier = root)
 

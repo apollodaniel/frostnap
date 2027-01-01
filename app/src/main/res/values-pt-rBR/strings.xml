@@ -199,4 +199,8 @@
     <string name="export_history">Salvar como texto</string>
     <string name="export_done">Histórico salvo</string>
     <string name="export_failed">Não foi possível salvar o histórico</string>
+    <string name="doze_exempt">Apps que escapam do Doze</string>
+    <string name="doze_exempt_text">A mesma lista do Android</string>
+    <string name="doze_exempt_more">Estes apps continuam funcionando com o celular em Doze e gastam bateria nele. A lista é a do próprio Android, então uma mudança aqui também aparece nas configurações dele.</string>
+    <string name="doze_exempt_system">Veio com o celular e não pode ser mudado</string>
 </resources>

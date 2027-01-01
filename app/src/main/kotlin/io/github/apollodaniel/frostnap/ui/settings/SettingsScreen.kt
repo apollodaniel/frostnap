@@ -20,6 +20,8 @@ import io.github.apollodaniel.frostnap.core.settings.ThemeMode
 import io.github.apollodaniel.frostnap.ui.common.Heading
 import io.github.apollodaniel.frostnap.ui.common.Page
 import io.github.apollodaniel.frostnap.ui.common.SwitchItem
+import io.github.apollodaniel.frostnap.ui.doze.DozeLinks
+import io.github.apollodaniel.frostnap.ui.doze.DozePage
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import io.github.apollodaniel.frostnap.updates.Store
 
@@ -38,10 +40,12 @@ fun SettingsScreen(
     onUpdate: (Store) -> Unit,
     onOpenHistory: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenDoze: (DozePage) -> Unit = {}
 ) {
     Page(title = stringResource(R.string.settings), modifier = modifier, onBack = onBack) {
         ScreenOffSettings(settings, onChange, onOpenHistory)
+        DozeLinks(onOpenDoze)
         UpdateSettings(settings, stores, onChange, onUpdate)
         Heading(stringResource(R.string.theme))
         Column(Modifier.selectableGroup()) {

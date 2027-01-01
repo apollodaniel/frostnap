@@ -197,4 +197,8 @@
     <string name="export_history">Save as text</string>
     <string name="export_done">History saved</string>
     <string name="export_failed">The history could not be saved</string>
+    <string name="doze_exempt">Apps that escape Doze</string>
+    <string name="doze_exempt_text">The same list as in Android</string>
+    <string name="doze_exempt_more">These apps go on working while the phone is in Doze, and use battery in it. It is the list of Android itself, so a change here also shows in its settings.</string>
+    <string name="doze_exempt_system">Came with the phone and cannot be changed</string>
 </resources>

@@ -112,6 +112,15 @@ class FakePhone : IPrivilegedService {
         return doze
     }
 
+    val exempt = mutableMapOf(MAIL to "SYSTEM")
+
+    override fun dozeExemptions(): Map<String, String> = exempt.toMap()
+
+    override fun setDozeExemption(packageName: String, exempt: Boolean): Map<String, String> {
+        if (exempt) this.exempt[packageName] = "USER" else this.exempt -= packageName
+        return dozeExemptions()
+    }
+
     override fun clearExemption(packageName: String): Int {
         refusals.remove(packageName)
         return FreezeResult.DONE.code
