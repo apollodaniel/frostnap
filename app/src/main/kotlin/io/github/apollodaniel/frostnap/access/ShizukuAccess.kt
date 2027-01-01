@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.os.Binder
 import android.os.IBinder
 import android.util.Log
 import io.github.apollodaniel.frostnap.BuildConfig
@@ -47,6 +48,9 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
 
     private val request = ConnectionRequest(context)
     private var asking: Job? = null
+
+    /** The service ends with it, and so with this process. */
+    private val life = Binder()
 
     private val mutableState = MutableStateFlow(snapshot().toState())
     override val state: StateFlow<AccessState> = mutableState.asStateFlow()
@@ -162,7 +166,12 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
     private suspend fun greet(binder: IBinder?) {
         val candidate = IPrivilegedService.Stub.asInterface(binder)
         val uid = withContext(Dispatchers.IO) {
-            runCatching { candidate?.uid() }.onFailure { Log.w(TAG, "The service did not answer", it) }.getOrNull()
+            runCatching {
+                candidate?.run {
+                    endWith(life)
+                    uid()
+                }
+            }.onFailure { Log.w(TAG, "The service did not answer", it) }.getOrNull()
         }
         if (stopped) return
         if (uid == null) return onServiceLost()

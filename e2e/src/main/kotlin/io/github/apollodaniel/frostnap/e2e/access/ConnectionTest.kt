@@ -95,6 +95,14 @@ class ConnectionTest : E2eTest() {
         Device.waitUntil("the privileged process to end") { Device.processNamed(service) == null }
     }
 
+    /** Then Shizuku is not there to end it. */
+    @Test
+    fun appClosedAfterShizukuStopped_leavesNoPrivilegedProcess() {
+        Shizuku.stop()
+        Frostnap.forceStop()
+        Device.waitUntil("the privileged process to end") { Device.processNamed(service) == null }
+    }
+
     private companion object {
         val canary = InstrumentationRegistry.getArguments().getString("canary") == "true"
     }

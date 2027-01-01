@@ -26,7 +26,7 @@ object RootMain {
             Looper.prepareMainLooper()
             val service = PrivilegedService(systemContext())
             val life = checkNotNull(handOver(service)) { "The app does not want the service" }
-            life.linkToDeath({ exitProcess(0) }, 0)
+            service.endWith(life)
             Log.i(PrivilegedService.TAG, "Started by root")
             Looper.loop()
         } catch (e: ReflectiveOperationException) {

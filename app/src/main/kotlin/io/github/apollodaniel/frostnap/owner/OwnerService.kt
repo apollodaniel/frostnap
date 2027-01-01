@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.IBinder
 import android.os.Process
 import android.util.Log
 import io.github.apollodaniel.frostnap.core.doze.Distractions
@@ -29,6 +30,8 @@ class OwnerService(private val context: Context, private val admin: ComponentNam
 
     /** It belongs to the app, and lives as long as it does. */
     override fun destroy() = Unit
+
+    override fun endWith(life: IBinder) = Unit
 
     override fun uid(): Int = Process.myUid()
 

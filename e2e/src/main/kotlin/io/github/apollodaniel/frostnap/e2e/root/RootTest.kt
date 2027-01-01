@@ -50,7 +50,7 @@ class RootTest : E2eTest() {
         Frostnap.waitForStatus(Status.NOT_INSTALLED)
 
         assumeTrue("This device has no su", Root.isAvailable())
-        Root.allow()
+        Root.allow(answerLast = false)
         Frostnap.tap("primaryAction")
         Frostnap.waitForStatus(Status.READY)
         assertEquals("root", Root.service?.user)

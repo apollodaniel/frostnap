@@ -8,6 +8,9 @@ interface IPrivilegedService {
     /** The Linux user the process runs as: 2000 for ADB, 0 for root. */
     int uid() = 1;
 
+    /** Ends the process when the app that made this ends. Shizuku does it too, but not when it stopped before the app. */
+    void endWith(IBinder life) = 13;
+
     /** Every installed app that is never frozen: the package name, and the name of its Protection. */
     Map<String, String> protectedApps() = 2;
 
