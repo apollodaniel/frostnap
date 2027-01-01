@@ -164,17 +164,21 @@ object Frostnap {
         find("profile_$name")
     }
 
+    /** Nothing when it is already on, as after a test that failed: a tap would turn it off. */
+    private fun choose(tag: String) {
+        if (!find(tag).isChecked) tap(tag)
+        waitUntilChosen(tag)
+    }
+
     fun turnOnDoze() {
         tap("openSettings")
-        tap("doze")
-        waitUntilChosen("doze")
+        choose("doze")
         tap("back")
     }
 
     fun turnOnReminder() {
         tap("openSettings")
-        tap("updateReminder")
-        waitUntilChosen("updateReminder")
+        choose("updateReminder")
         tap("back")
     }
 
