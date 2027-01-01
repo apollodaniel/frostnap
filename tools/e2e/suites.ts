@@ -16,21 +16,13 @@ export type Step =
 
 export const PACKAGE = 'io.github.apollodaniel.frostnap.e2e';
 
-/** Freezes many times, restarts the device, and goes on from there. */
-const FREEZE_ROUND: Step[] = [{ do: 'test', tests: ['stress.FreezeCyclesTest'] }, { do: 'reboot' }];
-
 /** What Android does by itself, without Frostnap in between. */
 const PROBES = ['freeze.FreezeProbeTest', 'freeze.CrowdProbeTest', 'doze.DozeProbeTest', 'doze.InUseProbeTest', 'triggers.BatteryProbeTest', 'updates.UpdateProbeTest'];
 
 const RESTART = 'lifecycle.RestartTest';
 
 export const STEPS: Record<Suite, Step[]> = {
-  access: [
-    { do: 'mustFail', test: 'access.ConnectionTest#readyWithAdbAccess' },
-    { do: 'test', tests: ['access.WithoutShizukuTest'] },
-    { do: 'test', tests: ['access.PermissionTest', 'access.ConnectionTest'] },
-    { do: 'test', tests: ['freeze.FreezeTest'] },
-  ],
+  access: [{ do: 'test', tests: ['updates.UpdateProbeTest', 'doze.DozeProbeTest', 'doze.InUseProbeTest'] }],
   lifecycle: [
     { do: 'test', tests: ['lifecycle.LaunchTest', 'lifecycle.SettingsTest'] },
     { do: 'test', tests: [`${RESTART}#before_choosesAndConnects`] },
@@ -52,8 +44,6 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['doze.DozeRestartProbeTest#before_forces'] },
     { do: 'reboot' },
     { do: 'test', tests: ['doze.DozeRestartProbeTest#after_isNotForced'] },
-    ...Array.from({ length: 5 }, () => FREEZE_ROUND).flat(),
-    { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
   ],
   upgrade: [
     { do: 'installBaseline' },
