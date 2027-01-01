@@ -94,6 +94,8 @@ class DozeAppsTest : E2eTest() {
         AsShell.distract(HIDE_SUGGESTIONS, listOf(other.name))
         chooseSilent()
         enterDoze()
+        // Shizuku writes the permission about 10 seconds after it is given. Stopped before that, it asks for it again.
+        SystemClock.sleep(15_000)
         Shizuku.stop()
         Doze.screenOn()
         SystemClock.sleep(2_000)

@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -165,7 +166,9 @@ private fun Stop(failed: Boolean, stopping: Boolean, onStop: () -> Unit) {
                 Text(stringResource(R.string.owner_stop))
             }
         },
-        dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } }
+        dismissButton = { TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) } },
+        // The window of a dialog does not get this from the screen below it.
+        modifier = Modifier.semantics { testTagsAsResourceId = true }
     )
 }
 

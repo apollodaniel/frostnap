@@ -66,9 +66,13 @@ fun AppScreen(
                         Text(stringResource(R.string.suspend))
                     }
                 }
-                Choice(R.string.disable_text) {
-                    OutlinedButton(onClick = { onFreeze(FreezeMode.DISABLE) }, enabled = !busy, modifier = Modifier.testTag("disable")) {
-                        Text(stringResource(R.string.disable))
+                if (canDisable) {
+                    Choice(R.string.disable_text) {
+                        OutlinedButton(onClick = {
+                            onFreeze(FreezeMode.DISABLE)
+                        }, enabled = !busy, modifier = Modifier.testTag("disable")) {
+                            Text(stringResource(R.string.disable))
+                        }
                     }
                 }
                 if (canHide) {
