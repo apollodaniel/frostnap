@@ -33,6 +33,7 @@ import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 fun AppScreen(
     app: AppItem,
     canHide: Boolean,
+    canDisable: Boolean,
     exempt: Boolean,
     busy: Boolean,
     snackbar: SnackbarHostState,
@@ -130,5 +131,5 @@ private fun Exemption(busy: Boolean, onClear: () -> Unit) {
 @Composable
 private fun AppPreview() = FrostnapTheme {
     val app = AppItem("com.example.game", "Game", system = false, state = AppState.Free)
-    AppScreen(app, canHide = true, exempt = true, busy = false, SnackbarHostState(), {}, {}, {}, {}, {})
+    AppScreen(app, canHide = true, canDisable = true, exempt = true, busy = false, SnackbarHostState(), {}, {}, {}, {}, {})
 }

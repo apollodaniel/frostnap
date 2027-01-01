@@ -349,4 +349,18 @@ class FreezerTest {
         assertEquals(AccessKind.SHIZUKU, access())
         assertEquals(setOf(GAME), recorded().keys)
     }
+
+    @Test
+    fun `a profile that disables hides its apps while there is a device owner`() = runBlocking {
+        freezer.refresh()
+        freezer.saveProfile(Profile("1", "Games", apps = setOf(GAME), mode = FreezeMode.DISABLE))
+        freezer.changeAccess(AccessKind.OWNER)
+        assertEquals(emptyMap<String, FreezeResult>(), freezer.freezeProfile("1").filterValues { it != FreezeResult.DONE })
+        assertTrue(phone.game.hidden)
+        assertEquals(FreezeMode.HIDE, recorded().getValue(GAME).mode)
+
+        freezer.changeAccess(AccessKind.SHIZUKU)
+        assertEquals(emptySet<String>(), phone.frozen())
+        assertEquals(FreezeMode.DISABLE, settings.settings.first().profiles.single().mode)
+    }
 }

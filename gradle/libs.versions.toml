@@ -9,6 +9,7 @@ core = "1.20.0"
 datastore = "1.3.0"
 lifecycle = "2.11.1"
 shizuku = "13.1.5"
+dhizuku = "2.9.0"
 junit = "6.1.3"
 ktlint = "1.8.0"
 androidxTestRunner = "1.7.0"
@@ -32,6 +33,7 @@ compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
+dhizuku-api = { module = "io.github.iamr0s:Dhizuku-API", version.ref = "dhizuku" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }

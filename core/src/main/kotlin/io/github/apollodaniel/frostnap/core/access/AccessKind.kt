@@ -5,12 +5,15 @@ import kotlinx.serialization.Serializable
 
 /** Something that needs more than an app may do. The screens ask for it, and not for the name of the access. */
 enum class Ability {
-    /** To suspend and to disable apps. */
+    /** To suspend apps, and at least one way to take them out of sight. */
     FREEZE,
     DOZE,
 
     /** To freeze an app by hiding it, as if it was not installed. */
-    HIDE
+    HIDE,
+
+    /** To freeze an app by turning it off. */
+    DISABLE
 }
 
 /** The ways to get access. The person chooses one, and Frostnap never changes it by itself. */

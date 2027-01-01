@@ -4,6 +4,7 @@ import android.os.RemoteException
 import android.util.Log
 import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.access.cannotUndo
+import io.github.apollodaniel.frostnap.core.access.with
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.Before
 import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
@@ -246,7 +247,8 @@ class Freezer(
         return giveBack(record.apps.filterKeys { it in held })
     }
 
-    private suspend fun freezeNow(names: Set<String>, mode: FreezeMode, byHand: Boolean, stop: () -> Boolean = { false }): Results {
+    private suspend fun freezeNow(names: Set<String>, asked: FreezeMode, byHand: Boolean, stop: () -> Boolean = { false }): Results {
+        val mode = asked.with(settings.settings.first().access.abilities)
         val system = readInstalled()
         // Already frozen, by Frostnap or not. Freezing again would lose what it was like before, or take what is not ours.
         val refused = names.filter { system[it]?.frozen != false }

@@ -8,12 +8,15 @@ import io.github.apollodaniel.frostnap.access.AccessActions
 import io.github.apollodaniel.frostnap.access.ChosenAccess
 import io.github.apollodaniel.frostnap.access.RootAccess
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
-import io.github.apollodaniel.frostnap.access.UnavailableAccess
 import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.InstalledApps
 import io.github.apollodaniel.frostnap.freeze.RecordStore
+import io.github.apollodaniel.frostnap.owner.DhizukuAccess
+import io.github.apollodaniel.frostnap.owner.OwnerAccess
+import io.github.apollodaniel.frostnap.owner.OwnerActions
+import io.github.apollodaniel.frostnap.owner.Ownership
 import io.github.apollodaniel.frostnap.screen.AndroidPhone
 import io.github.apollodaniel.frostnap.screen.HistoryStore
 import io.github.apollodaniel.frostnap.screen.ScreenOff
@@ -48,10 +51,14 @@ class FrostnapApp : Application() {
     val accessActions by lazy { AccessActions(freezer, scope) }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
 
+    val ownership by lazy { Ownership(this) }
+    val ownerActions by lazy { OwnerActions(freezer, settings.settings, ownership::leave, scope) }
+
     private fun accessOf(kind: AccessKind): Access = when (kind) {
         AccessKind.SHIZUKU -> ShizukuAccess(this, scope)
         AccessKind.ROOT -> RootAccess(this, scope)
-        else -> UnavailableAccess
+        AccessKind.DHIZUKU -> DhizukuAccess(this, scope, ownership)
+        AccessKind.OWNER -> OwnerAccess(ownership)
     }
 
     override fun onCreate() {

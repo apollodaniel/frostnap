@@ -15,11 +15,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.apollodaniel.frostnap.R
+import io.github.apollodaniel.frostnap.core.access.Ability
 import io.github.apollodaniel.frostnap.core.settings.Settings
 import io.github.apollodaniel.frostnap.core.settings.ThemeMode
 import io.github.apollodaniel.frostnap.ui.common.Heading
 import io.github.apollodaniel.frostnap.ui.common.Page
 import io.github.apollodaniel.frostnap.ui.common.SwitchItem
+import io.github.apollodaniel.frostnap.ui.owner.DozeUnavailable
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import io.github.apollodaniel.frostnap.updates.Store
 
@@ -74,8 +76,12 @@ fun SettingsScreen(
 private fun ScreenOffSettings(settings: Settings, onChange: ((Settings) -> Settings) -> Unit, onOpenHistory: () -> Unit) {
     Column {
         Heading(stringResource(R.string.screen_off))
-        SwitchItem(stringResource(R.string.enter_doze), stringResource(R.string.enter_doze_text), settings.doze, "doze") { on ->
-            onChange { it.copy(doze = on) }
+        if (Ability.DOZE in settings.access.abilities) {
+            SwitchItem(stringResource(R.string.enter_doze), stringResource(R.string.enter_doze_text), settings.doze, "doze") { on ->
+                onChange { it.copy(doze = on) }
+            }
+        } else {
+            DozeUnavailable()
         }
         ListItem(
             supportingContent = { Text(stringResource(R.string.history_text)) },

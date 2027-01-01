@@ -85,6 +85,7 @@ class HomeActions(
     val onRequestPermission: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onChooseAccess: () -> Unit = {},
+    val onOpenOwner: () -> Unit = {},
     val onFreezeAgain: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onOpenAbout: () -> Unit = {}
@@ -212,7 +213,7 @@ private fun ReadyLine(access: AccessKind, state: AccessState.Ready) {
 }
 
 /** How one state looks: what is going on, and the only button that helps. */
-private class Look(
+internal class Look(
     val tag: String,
     @param:DrawableRes val icon: Int,
     @param:StringRes val title: Int,
@@ -221,8 +222,12 @@ private class Look(
     val onAction: (Context) -> Unit = {}
 )
 
-private fun lookOf(access: AccessKind, state: AccessState, on: HomeActions): Look =
-    if (access == AccessKind.ROOT) lookOfRoot(state, on.onRetry) else lookOfShizuku(state, on.onRequestPermission, on.onRetry)
+private fun lookOf(access: AccessKind, state: AccessState, on: HomeActions): Look = when (access) {
+    AccessKind.SHIZUKU -> lookOfShizuku(state, on.onRequestPermission, on.onRetry)
+    AccessKind.ROOT -> lookOfRoot(state, on.onRetry)
+    AccessKind.DHIZUKU -> lookOfDhizuku(state, on)
+    AccessKind.OWNER -> lookOfOwner(state, on)
+}
 
 /** The tags are the same as for Shizuku, because each one means the same. */
 private fun lookOfRoot(state: AccessState, onRetry: () -> Unit): Look = when (state) {

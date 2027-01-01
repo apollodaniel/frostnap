@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.core.settings
 
+import io.github.apollodaniel.frostnap.core.access.Ability
 import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import kotlinx.serialization.SerialName
@@ -37,8 +38,11 @@ data class Settings(
     /** How Frostnap gets what an app may not do. */
     val access: AccessKind = AccessKind.SHIZUKU
 ) {
+    /** The choice stays when the access changes to one that cannot force Doze, and counts again after it. */
+    val forcesDoze: Boolean get() = doze && Ability.DOZE in access.abilities
+
     /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
-    val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }
+    val watchesScreen: Boolean get() = forcesDoze || profiles.any { it.onScreenOff }
 
     companion object {
         const val CURRENT_VERSION = 1

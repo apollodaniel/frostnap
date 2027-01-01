@@ -83,6 +83,7 @@ fun ProfileEditor(
     profile: Profile?,
     apps: List<AppItem>?,
     canHide: Boolean,
+    canDisable: Boolean,
     onSave: (Profile) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -131,7 +132,7 @@ fun ProfileEditor(
             )
         }
         item(key = "color") { Colors(color) { color = it } }
-        item(key = "mode") { Modes(mode, canHide) { mode = it } }
+        item(key = "mode") { Modes(mode, canHide, canDisable) { mode = it } }
         item(key = "screen") {
             WithScreen(onScreenOff, untilScreenOn, onScreenOff = { onScreenOff = it }, onUntilScreenOn = { untilScreenOn = it })
         }
@@ -210,11 +211,18 @@ private fun textsOf(mode: FreezeMode): Pair<Int, Int> = when (mode) {
 }
 
 @Composable
-private fun Modes(chosen: FreezeMode, canHide: Boolean, onChoose: (FreezeMode) -> Unit) {
+private fun Modes(chosen: FreezeMode, canHide: Boolean, canDisable: Boolean, onChoose: (FreezeMode) -> Unit) {
     Column(Modifier.selectableGroup(), Arrangement.Top) {
         Heading(stringResource(R.string.profile_mode))
         // A profile that came from another access still shows what it has.
-        FreezeMode.entries.filter { it != FreezeMode.HIDE || canHide || chosen == it }.forEach { mode ->
+        val offered = FreezeMode.entries.filter {
+            when (it) {
+                chosen, FreezeMode.SUSPEND -> true
+                FreezeMode.DISABLE -> canDisable
+                FreezeMode.HIDE -> canHide
+            }
+        }
+        offered.forEach { mode ->
             val (name, text) = textsOf(mode)
             ListItem(
                 leadingContent = { RadioButton(selected = mode == chosen, onClick = null) },
@@ -267,5 +275,5 @@ private fun Choice(app: AppItem, chosen: Boolean, onChange: (Boolean) -> Unit) {
 @Composable
 private fun EditorPreview() = FrostnapTheme {
     val app = AppItem("com.example.game", "Game", system = false, state = AppState.Free)
-    ProfileEditor(Profile("1", "Games", apps = setOf(app.name)), listOf(app), canHide = true, {}, {})
+    ProfileEditor(Profile("1", "Games", apps = setOf(app.name)), listOf(app), canHide = true, canDisable = true, {}, {})
 }

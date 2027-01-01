@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- For the end-to-end tests: a test that fails must not leave the device with an owner. Only the shell can call it. -->
+        <receiver
+            android:name="io.github.apollodaniel.frostnap.owner.ResignReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

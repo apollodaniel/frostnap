@@ -22,7 +22,7 @@ import kotlin.system.exitProcess
 @Keep
 class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     private val system by lazy { SystemCalls(context) }
-    private val roles by lazy { RoleReader(system) }
+    private val roles by lazy { RoleReader(system.context) }
     private val idle = DeviceIdle()
 
     override fun destroy() {

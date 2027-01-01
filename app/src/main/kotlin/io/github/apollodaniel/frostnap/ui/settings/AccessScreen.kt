@@ -38,7 +38,9 @@ private class Way(val kind: AccessKind, @param:StringRes val name: Int, @param:S
 
 private val WAYS = listOf(
     Way(AccessKind.SHIZUKU, R.string.access_shizuku, R.string.access_shizuku_text),
-    Way(AccessKind.ROOT, R.string.access_root, R.string.access_root_text)
+    Way(AccessKind.ROOT, R.string.access_root, R.string.access_root_text),
+    Way(AccessKind.DHIZUKU, R.string.access_dhizuku, R.string.access_dhizuku_text),
+    Way(AccessKind.OWNER, R.string.access_owner, R.string.access_owner_text)
 )
 
 /** The choice between the ways to get access. Nothing changes until the person taps one. */
@@ -50,6 +52,7 @@ fun AccessScreen(
     onChoose: (AccessKind) -> Unit,
     onChooseAnyway: (AccessKind) -> Unit,
     onGiveUp: () -> Unit,
+    onOpenOwner: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -62,7 +65,14 @@ fun AccessScreen(
                     supportingContent = { Text(stringResource(way.text)) },
                     overlineContent = { if (way.kind == suggested) Text(stringResource(R.string.access_suggested)) },
                     modifier = Modifier
-                        .selectable(way.kind == chosen, role = Role.RadioButton) { if (way.kind != chosen) onChoose(way.kind) }
+                        .selectable(way.kind == chosen, role = Role.RadioButton) {
+                            // The steps come first, and the way out is in the same place.
+                            if (way.kind == AccessKind.OWNER) {
+                                onOpenOwner()
+                            } else if (way.kind != chosen) {
+                                onChoose(way.kind)
+                            }
+                        }
                         .testTag("access_${way.kind.name.lowercase()}")
                 ) {
                     Text(stringResource(way.name))
@@ -115,5 +125,5 @@ private fun Held(held: HeldChange, onAnyway: (AccessKind) -> Unit, onGiveUp: () 
 @Preview
 @Composable
 private fun AccessPreview() = FrostnapTheme {
-    AccessScreen(AccessKind.SHIZUKU, AccessKind.ROOT, HeldChange(AccessKind.ROOT, 2), {}, {}, {}, {})
+    AccessScreen(AccessKind.SHIZUKU, AccessKind.ROOT, HeldChange(AccessKind.ROOT, 2), {}, {}, {}, {}, {})
 }

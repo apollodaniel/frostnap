@@ -25,17 +25,3 @@ interface Access {
     /** Ends the connection, because another access was chosen. This one is not used again. */
     fun stop()
 }
-
-/** In the place of an access that this version does not have. */
-object UnavailableAccess : Access {
-    override val state: StateFlow<AccessState> = MutableStateFlow(AccessState.Failed)
-    override val service: StateFlow<IPrivilegedService?> = MutableStateFlow(null)
-
-    override fun refresh() = Unit
-
-    override fun retry() = Unit
-
-    override fun requestPermission() = Unit
-
-    override fun stop() = Unit
-}

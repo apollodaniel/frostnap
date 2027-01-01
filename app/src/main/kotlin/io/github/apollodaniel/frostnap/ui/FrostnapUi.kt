@@ -31,6 +31,7 @@ import io.github.apollodaniel.frostnap.access.Access
 import io.github.apollodaniel.frostnap.access.AccessActions
 import io.github.apollodaniel.frostnap.access.RootAccess
 import io.github.apollodaniel.frostnap.core.access.Ability
+import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.access.AccessState
 import io.github.apollodaniel.frostnap.core.access.suggestedAccess
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
@@ -46,6 +47,7 @@ import io.github.apollodaniel.frostnap.ui.apps.textOf
 import io.github.apollodaniel.frostnap.ui.history.HistoryScreen
 import io.github.apollodaniel.frostnap.ui.home.HomeActions
 import io.github.apollodaniel.frostnap.ui.home.HomeScreen
+import io.github.apollodaniel.frostnap.ui.owner.OwnerPlace
 import io.github.apollodaniel.frostnap.ui.profiles.ProfileEditor
 import io.github.apollodaniel.frostnap.ui.profiles.ProfileScreen
 import io.github.apollodaniel.frostnap.ui.settings.AccessScreen
@@ -57,7 +59,7 @@ import io.github.apollodaniel.frostnap.updates.UpdateService
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, HISTORY, ACCESS }
+private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, HISTORY, ACCESS, OWNER }
 
 /** A screen, and the app or the profile it is about. */
 private data class Place(val screen: Screen, val about: String? = null)
@@ -80,6 +82,7 @@ fun FrostnapUi(
     val settings = store.settings.collectAsStateWithLifecycle(null).value ?: return
     val state by access.state.collectAsStateWithLifecycle()
     val canHide = Ability.HIDE in settings.access.abilitiesIn(state)
+    val canDisable = Ability.DISABLE in settings.access.abilities
     val apps by freezer.apps.collectAsStateWithLifecycle(null)
     val profiles by freezer.profiles.collectAsStateWithLifecycle(null)
     val problems by freezer.problems.collectAsStateWithLifecycle()
@@ -133,6 +136,7 @@ fun FrostnapUi(
                         onRequestPermission = access::requestPermission,
                         onRetry = access::retry,
                         onChooseAccess = { open(Screen.ACCESS, null) },
+                        onOpenOwner = { open(Screen.OWNER, null) },
                         onFreezeAgain = { UpdateService.freezeAgain(context) },
                         onOpenSettings = { open(Screen.SETTINGS, null) },
                         onOpenAbout = { open(Screen.ABOUT, null) }
@@ -161,6 +165,17 @@ fun FrostnapUi(
                 onChoose = { accessActions.change(it) },
                 onChooseAnyway = { accessActions.change(it, anyway = true) },
                 onGiveUp = accessActions::giveUp,
+                onOpenOwner = { open(Screen.OWNER, null) },
+                onBack = back,
+                modifier = root
+            )
+
+            Screen.OWNER -> OwnerPlace(
+                chosen = settings.access,
+                onUse = {
+                    accessActions.change(AccessKind.OWNER)
+                    back()
+                },
                 onBack = back,
                 modifier = root
             )
@@ -179,6 +194,7 @@ fun FrostnapUi(
                     AppScreen(
                         app = app,
                         canHide = canHide,
+                        canDisable = canDisable,
                         exempt = problems[app.name] == FreezeResult.EXEMPT,
                         busy = app.name in busy,
                         snackbar = snackbar,
@@ -220,6 +236,7 @@ fun FrostnapUi(
                 profile = settings.profiles.firstOrNull { it.id == place.about },
                 apps = apps,
                 canHide = canHide,
+                canDisable = canDisable,
                 onSave = { profile ->
                     actions.saveProfile(profile)
                     back()
