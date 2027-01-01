@@ -31,6 +31,9 @@ object AsShell {
     /** The apps on the screen and the ones that play audio, one by line, as the system tells them without a report to read. */
     fun inUse(): String = start("inUse")
 
+    /** Sets the restrictions that Android has for apps that distract. Answers with the names it refused, or with the error. */
+    fun distract(flags: Int, names: List<String>): String = start("distract $flags ${names.joinToString(" ")}")
+
     private fun start(arguments: String): String {
         val apk = InstrumentationRegistry.getInstrumentation().context.applicationInfo.sourceDir
         return Device.run("app_process -Djava.class.path=$apk / ${AsShell::class.java.name} $arguments").trim()
@@ -52,6 +55,19 @@ object AsShell {
         if (arguments[0] == "inUse") {
             attempt("tasks", ::printTasks)
             attempt("players", ::printPlayers)
+            return
+        }
+        if (arguments[0] == "distract") {
+            attempt("distract") {
+                val refused = call(
+                    service("package", "android.content.pm.IPackageManager"),
+                    "setDistractingPackageRestrictionsAsUser",
+                    arguments.drop(2).toTypedArray(),
+                    arguments[1].toInt(),
+                    0
+                )
+                println("refused=" + (refused as Array<*>).joinToString(","))
+            }
             return
         }
         val names = arguments.drop(1)

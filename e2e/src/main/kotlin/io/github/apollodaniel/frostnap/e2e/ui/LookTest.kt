@@ -102,6 +102,11 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.tap("openHistory")
         checkScreen("history", "runDoze")
         Frostnap.tap("back")
+        for ((name, last) in listOf("exempt" to "systemApps", "silent" to "systemApps", "stats" to "statsNote")) {
+            Frostnap.tap("open${name.replaceFirstChar(Char::uppercase)}")
+            checkScreen(name, last)
+            Frostnap.tap("back")
+        }
         Frostnap.tap("back")
 
         Frostnap.tap("openAbout")
