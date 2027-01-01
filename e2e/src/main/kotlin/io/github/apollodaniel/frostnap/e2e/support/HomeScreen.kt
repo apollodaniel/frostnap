@@ -22,12 +22,12 @@ object HomeScreen {
         Device.waitUntil("the window to close") { !Device.ui.hasObject(By.pkg(launcher).text(ADD)) }
     }
 
-    /** It can be on another page. */
+    /** It can be on another page. The pages are named by their id, because on the first one there is another element that scrolls. */
     fun find(label: String): UiObject2 {
         Device.ui.pressHome()
         return Device.waitFor("$label on the home screen") {
             Device.ui.findObject(By.pkg(launcher).text(label)) ?: run {
-                Device.ui.findObject(By.pkg(launcher).scrollable(true))?.scroll(Direction.RIGHT, 1f)
+                Device.ui.findObject(By.res(launcher, "workspace"))?.scroll(Direction.RIGHT, 1f)
                 null
             }
         }
