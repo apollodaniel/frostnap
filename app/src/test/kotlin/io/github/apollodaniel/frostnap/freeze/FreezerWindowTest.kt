@@ -124,4 +124,16 @@ class FreezerWindowTest {
         freezer.closeWindow()
         assertEquals(setOf(GAME, CHAT), phone.frozen())
     }
+
+    @Test
+    fun `a profile that starts by itself waits for the window to close`() = runBlocking {
+        freezer.refresh()
+        freezer.saveProfile(Profile("1", "Games", apps = setOf(GAME)))
+        assertFalse(freezer.holdForWindow(setOf("1")))
+        freezer.openWindow()
+        assertTrue(freezer.holdForWindow(setOf("1")))
+        assertEquals(emptySet<String>(), phone.frozen())
+        freezer.closeWindow()
+        assertEquals(setOf(GAME), phone.frozen())
+    }
 }

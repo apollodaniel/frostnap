@@ -9,7 +9,7 @@ import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** After a restart or an update of Frostnap, goes on watching the screen without waiting for the app to be opened. */
+/** After a restart or an update of Frostnap, goes on watching the screen and the power without waiting for the app to be opened. */
 class StartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
@@ -17,7 +17,7 @@ class StartReceiver : BroadcastReceiver() {
         val pending = goAsync()
         app.scope.launch {
             try {
-                if (app.settings.settings.first().watchesScreen) ScreenService.start(app)
+                if (app.settings.settings.first().needsService) ScreenService.start(app)
             } catch (e: IOException) {
                 Log.w("FrostnapScreen", "The settings could not be read", e)
             } finally {

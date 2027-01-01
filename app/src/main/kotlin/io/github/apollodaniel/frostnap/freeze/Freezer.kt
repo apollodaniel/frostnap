@@ -94,6 +94,16 @@ class Freezer(
         stuck.takeIf { ask("open the window") { it.protectedApps() } != null }
     }
 
+    /** While the window is open, these profiles only become active, and their apps freeze when it closes. False when it is closed. */
+    suspend fun holdForWindow(ids: Set<String>): Boolean = inTurn {
+        if (store.record.first().window == null) return@inTurn false
+        for (profile in profiles().filter { it.id in ids }) {
+            pause(profile)
+            store.update { it.copy(active = it.active + profile.id) }
+        }
+        true
+    }
+
     /** Freezes the same apps again. The window stays open for the ones in [skip], and, without access, for all: then it is null. */
     suspend fun closeWindow(skip: Set<String> = emptySet()): Results? = inTurn {
         val record = store.record.first()
@@ -133,7 +143,12 @@ class Freezer(
     }
 
     /** The identifiers of the profiles that are active. */
-    suspend fun active(): Set<String> = store.record.first().active
+    val activeProfiles: Flow<Set<String>> = store.record.map { it.active }
+
+    suspend fun active(): Set<String> = activeProfiles.first()
+
+    /** The apps on the screen and the ones that play audio, or null when the system does not say. */
+    suspend fun inUse(): Set<String>? = withContext(io) { ask("find the apps in use") { it.inUse() }?.keys }
 
     /**
      * Freezes what is still free in the profile, so it also completes one that is already active. Leaves out the apps in [skip].
@@ -178,17 +193,14 @@ class Freezer(
         val mode = if (old == null || stuck.isEmpty()) profile.mode else old.mode
         val saved = profile.copy(apps = profile.apps + stuck.keys, mode = mode)
         settings.update { it.copy(profiles = it.profiles.with(saved)) }
-        val window = store.record.first().window
         when {
             !active -> Saved(stuck, emptyMap())
 
-            window == null -> Saved(stuck, freezeAppsOf(saved))
+            store.record.first().window == null -> Saved(stuck, freezeAppsOf(saved))
 
-            // Not in the middle of the updates. They freeze when the window closes.
+            // Not in the middle of the updates.
             else -> {
-                val system = readInstalled()
-                val free = saved.apps.filter { it !in window.apps && system[it]?.frozen == false }
-                store.update { it.withPaused(free.associateWith { PausedApp(saved.mode, byHand = false) }) }
+                pause(saved)
                 Saved(stuck, emptyMap())
             }
         }
@@ -225,6 +237,13 @@ class Freezer(
     private suspend fun freezeAppsOf(profile: Profile, stop: () -> Boolean = { false }): Results {
         val system = readInstalled()
         return freezeNow(profile.apps.filter { system[it]?.frozen == false }.toSet(), profile.mode, byHand = false, stop)
+    }
+
+    /** They freeze when the window closes. */
+    private suspend fun pause(profile: Profile) {
+        val system = readInstalled()
+        val free = profile.apps.filter { system[it]?.frozen == false }
+        store.update { it.withPaused(free.associateWith { PausedApp(profile.mode, byHand = false) }) }
     }
 
     private suspend fun release(profile: Profile, names: Set<String>): Results {

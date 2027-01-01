@@ -1,5 +1,7 @@
 package io.github.apollodaniel.frostnap
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,7 +15,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { FrostnapUi(app.access, app.settings, app.freezer, app.freezeActions, app.history) }
+        setContent { FrostnapUi(app.access, app.settings, app.freezer, app.freezeActions, app.history, app.shortcuts) }
     }
 
     override fun onResume() {
@@ -22,5 +24,13 @@ class MainActivity : ComponentActivity() {
         app.access.refresh()
         // And apps may have been frozen or unfrozen by something else.
         app.scope.launch { app.freezer.refresh() }
+    }
+
+    companion object {
+        /** The same as the icon of the app, so that one that was open comes back where it was. */
+        fun intent(context: Context): Intent = Intent(context, MainActivity::class.java)
+            .setAction(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }

@@ -32,10 +32,18 @@ data class Settings(
     /** A notification each day, to update the apps. */
     val updateReminder: Boolean = false,
     /** When it comes, in minutes after midnight. */
-    val updateTime: Int = 20 * 60
+    val updateTime: Int = 20 * 60,
+    /** The identifier of the profile that the quick settings tile switches. It may be of a profile that is gone. */
+    val tileProfile: String? = null
 ) {
-    /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
+    /** Something has to happen when the screen turns off. */
     val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }
+
+    /** A profile waits for the charger or the battery. */
+    val watchesPower: Boolean get() = profiles.any { it.watchesPower }
+
+    /** Android only tells about the screen and the battery to an app that is running, so Frostnap has to be there. */
+    val needsService: Boolean get() = watchesScreen || watchesPower
 
     companion object {
         const val CURRENT_VERSION = 1

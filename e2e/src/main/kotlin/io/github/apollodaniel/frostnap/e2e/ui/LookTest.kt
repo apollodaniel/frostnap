@@ -55,7 +55,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         if (Frostnap.hasTag("noProfile")) {
             Frostnap.turnOnDoze()
             Frostnap.turnOnReminder()
-            Frostnap.createProfile(PROFILE, listOf(free, frozen), listOf("onScreenOff", "untilScreenOn"))
+            Frostnap.createProfile(PROFILE, listOf(free, frozen), listOf("onScreenOff", "untilScreenOn", "belowBattery"))
             turnScreenOffAndOn()
         }
         Frostnap.search(frozen.label)
