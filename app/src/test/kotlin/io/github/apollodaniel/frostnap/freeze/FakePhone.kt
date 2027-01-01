@@ -99,6 +99,8 @@ class FakePhone : IPrivilegedService {
 
     override fun dozeState() = doze
 
+    override fun lastUses(packageNames: Array<String>) = LongArray(packageNames.size + 1)
+
     override fun enterDoze(): String {
         events += "doze"
         onDoze()

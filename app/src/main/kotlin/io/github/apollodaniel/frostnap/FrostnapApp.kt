@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 class FrostnapApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val access by lazy { ShizukuAccess(this, scope) }
-    val settings by lazy { SettingsStore(dataStoreFile("settings.json")) }
+    val settings by lazy { SettingsStore(dataStoreFile("settings.json"), usedBefore = dataStoreFile("frozen.json").exists()) }
     private val installed by lazy { InstalledApps(this) }
     val freezer by lazy {
         Freezer(RecordStore(dataStoreFile("frozen.json")), settings, access.service, installed::read).also { freezer ->

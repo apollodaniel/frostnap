@@ -34,7 +34,9 @@ data class Settings(
     /** When it comes, in minutes after midnight. */
     val updateTime: Int = 20 * 60,
     /** The identifier of the profile that the quick settings tile switches. It may be of a profile that is gone. */
-    val tileProfile: String? = null
+    val tileProfile: String? = null,
+    /** The first use has not ended. Only a phone without settings starts with it, so a file of before never brings it up. */
+    val firstUse: Boolean = false
 ) {
     /** Something has to happen when the screen turns off. */
     val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }
@@ -44,6 +46,9 @@ data class Settings(
 
     /** Android only tells about the screen and the battery to an app that is running, so Frostnap has to be there. */
     val needsService: Boolean get() = watchesScreen || watchesPower
+
+    /** Whoever has a profile does not need help to make the first one. */
+    val showsFirstUse: Boolean get() = firstUse && profiles.isEmpty()
 
     companion object {
         const val CURRENT_VERSION = 1

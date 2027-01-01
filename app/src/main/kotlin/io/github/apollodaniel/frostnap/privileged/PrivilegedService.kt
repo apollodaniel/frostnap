@@ -112,6 +112,10 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     @Synchronized
     override fun leaveDoze(): String = answering { idle.leave() }.also { Log.i(TAG, "leave Doze: $it") }
 
+    override fun lastUses(packageNames: Array<String>): LongArray = answering {
+        UsageCalls().lastUses(packageNames, System.currentTimeMillis())
+    }
+
     /** Only some exceptions reach the app. With any other, it would get an empty answer, as if everything had gone well. */
     private fun <T> answering(call: () -> T): T = try {
         call()

@@ -211,4 +211,29 @@
     <string name="thanks_enforcedoze">Forcing Doze. It continues ForceDoze.</string>
     <string name="thanks_shizuku">Access without root</string>
     <string name="created_by">Created by Apollo Daniel</string>
+
+    <string name="step">Step %1$d of %2$d</string>
+    <string name="skip">Skip</string>
+    <string name="next">Continue</string>
+    <string name="first_access_title">Choose the access</string>
+    <string name="first_access_text">Android does not let an app freeze others by itself, so Frostnap needs help to do it.</string>
+    <string name="shizuku" translatable="false">Shizuku</string>
+    <string name="shizuku_text">A free app that works without root. It asks you to let Frostnap use it.</string>
+    <string name="first_check_title">Check that it works</string>
+    <string name="first_profile_title">Create the first profile</string>
+    <string name="first_profile_text">A profile is a group of apps that you freeze with one tap. Nothing is frozen until you ask for it.</string>
+    <string name="first_profile_name">Rarely used</string>
+    <string name="rarely_used">Not used for a while</string>
+    <string name="rarely_used_text">A frozen app does not notify you. Leave out the ones you expect messages or codes from.</string>
+    <string name="other_apps">Other apps</string>
+    <string name="use_today">Used today</string>
+    <string name="use_never">Never used</string>
+    <plurals name="use_days_ago">
+        <item quantity="one">Last used %1$d day ago</item>
+        <item quantity="other">Last used %1$d days ago</item>
+    </plurals>
+    <plurals name="use_before">
+        <item quantity="one">Not used for more than %1$d day</item>
+        <item quantity="other">Not used for more than %1$d days</item>
+    </plurals>
 </resources>

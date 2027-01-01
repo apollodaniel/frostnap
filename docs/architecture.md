@@ -99,6 +99,15 @@ shortcut ─► SwitchActivity ─┴► ProfileSwitch: wait for the access ─�
 - `SwitchActivity` shows nothing and is not exported: Android opens a shortcut as the app that made it. It is in a task of its own, so that it does not close the screens of the app.
 - `ProfileShortcuts` follows the profiles. A new name or color changes the shortcut, and the one of a deleted profile stays in gray, because Android does not let an app remove it.
 
+## The first use
+
+Three steps, in `ui/start`: choose the access, see that it works, and make the first profile. They can be skipped.
+
+- `firstUse`, in the settings, is on only in a phone without a settings file and without a record of frozen apps. An older file does not have the field, so an update never brings the steps up. Having a profile ends them for good.
+- `accessChoices` is the list of the first step. Another way of access is another entry. The second step shows the same card as the home screen.
+- `UsageCalls`, in the privileged process, asks Android when each app was last used. The ADB user may read it, so the person has no permission to give. An app that works in the background with a notification, like one that plays music, counts as used.
+- `rarelyUsed`, in `:core`, suggests what was not used for 30 days, the longest first, and at most 10 apps. Android forgets the use when it is reset, so it only counts the days it remembers, and a new phone gets no suggestions. What is protected or part of the system never comes up. Nothing of it is kept.
+
 ## Behavior of Android and Shizuku to know about
 
 - **Only some exceptions cross from the privileged process to the app.** With any other, the app gets an empty answer, as if the call had worked. `PrivilegedService` turns them into one that crosses.

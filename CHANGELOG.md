@@ -8,6 +8,7 @@ Nothing has been released yet.
 
 ### Added
 
+- A guided first use, in three steps: the access, a check that it works, and the first profile, with the apps you have not used for a while on top. You can skip it.
 - A daily reminder to update your apps. One tap unfreezes them and opens the Play Store or Droid-ify, and they freeze again by themselves 5 minutes after the last update.
 - A quick settings tile that freezes or unfreezes the profile you choose, and shows its state.
 - Shortcuts on the home screen, one for each profile you want there.

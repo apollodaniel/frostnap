@@ -46,6 +46,8 @@ import io.github.apollodaniel.frostnap.ui.home.HomeScreen
 import io.github.apollodaniel.frostnap.ui.profiles.ProfileEditor
 import io.github.apollodaniel.frostnap.ui.profiles.ProfileScreen
 import io.github.apollodaniel.frostnap.ui.settings.SettingsScreen
+import io.github.apollodaniel.frostnap.ui.start.FirstUse
+import io.github.apollodaniel.frostnap.ui.start.accessChoices
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import io.github.apollodaniel.frostnap.updates.Store
 import io.github.apollodaniel.frostnap.updates.UpdateActivity
@@ -107,6 +109,23 @@ fun FrostnapUi(
             onOpenApp = { if (place != Place(Screen.APP, it)) open(Screen.APP, it) },
             onOpenProfile = { if (place != Place(Screen.PROFILE, it)) open(Screen.PROFILE, it) }
         )
+        if (settings.showsFirstUse) {
+            FirstUse(
+                state = state,
+                choices = accessChoices(state, access),
+                service = access.service.collectAsStateWithLifecycle().value,
+                apps = apps,
+                busy = busy,
+                onRequestPermission = access::requestPermission,
+                onRetry = access::retry,
+                onSave = actions::saveProfile,
+                onEnd = { scope.launch { store.update { it.copy(firstUse = false) } } },
+                modifier = root
+            )
+            return@FrostnapTheme
+        }
+        // So that it does not come back when the last profile is deleted.
+        LaunchedEffect(settings.firstUse) { if (settings.firstUse) store.update { it.copy(firstUse = false) } }
         when (place.screen) {
             // Keeps the search and the place in the list while another screen is open.
             Screen.HOME -> lists.SaveableStateProvider(Screen.HOME) {
