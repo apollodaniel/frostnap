@@ -203,7 +203,7 @@
     <string name="doze_exempt_system">Came with the phone and cannot be changed</string>
     <string name="silent">Apps that stay silent in Doze</string>
     <string name="silent_text">Their notifications wait until the screen turns on</string>
-    <string name="silent_more">While Frostnap keeps the phone in Doze, Android hides the notifications of these apps, without a sound. When the screen turns on, they appear. No notification is lost.</string>
+    <string name="silent_more">While Frostnap keeps the phone in Doze, Android hides the notifications of these apps, without a sound. When the screen turns on, they appear. An alarm clock or a calling app also needs its notification, so leave it out.</string>
     <string name="stats">Statistics</string>
     <string name="stats_text">Time in Doze and battery used with the screen off</string>
     <string name="stats_empty">Nothing yet. Frostnap measures while Doze is on, or while a profile waits for the screen to turn off.</string>
