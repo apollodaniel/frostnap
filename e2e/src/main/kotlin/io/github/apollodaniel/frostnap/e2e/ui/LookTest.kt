@@ -183,6 +183,8 @@ class LookTest(private val language: String, private val night: Boolean, private
         val apps = listOf(free, frozen)
         Doze.screenOff()
         Device.waitUntil("the apps to be frozen") { apps.all { it.isSuspended() } }
+        // It comes after the apps, and the screen would stop it.
+        Device.waitUntil("the location to be off") { Radio.LOCATION.isAsleep() }
         Doze.screenOn()
         Device.waitUntil("the apps to be free") { apps.none { it.isSuspended() } }
     }
