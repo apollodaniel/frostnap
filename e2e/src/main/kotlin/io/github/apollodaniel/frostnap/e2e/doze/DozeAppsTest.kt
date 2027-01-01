@@ -9,7 +9,6 @@ import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Output
-import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import io.github.apollodaniel.frostnap.e2e.support.Status
 import org.junit.After
@@ -20,7 +19,7 @@ import org.junit.Before
 import org.junit.Test
 
 /** The apps that escape Doze, the ones that stay silent in it, its statistics and the history as a file. */
-class DozeAppsTest : E2eTest() {
+open class DozeAppsTest : E2eTest() {
     private val app = Sleeper(1)
     private val other = Sleeper(2)
 
@@ -90,17 +89,17 @@ class DozeAppsTest : E2eTest() {
     }
 
     @Test
-    fun notifications_comeBackWithShizuku() {
+    fun notifications_comeBackWithTheAccess() {
         AsShell.distract(HIDE_SUGGESTIONS, listOf(other.name))
         chooseSilent()
         enterDoze()
         // Shizuku writes the permission about 10 seconds after it is given. Stopped before that, it asks for it again.
         SystemClock.sleep(15_000)
-        Shizuku.stop()
+        loseAccess()
         Doze.screenOn()
         SystemClock.sleep(2_000)
         assertEquals("Without access nothing changes", HIDE, app.distractions())
-        Shizuku.start()
+        bringAccessBack()
         // Android 17 does not tell Frostnap that Shizuku started. It finds out when the screen turns off or on.
         Doze.screenOff()
         Doze.screenOn()

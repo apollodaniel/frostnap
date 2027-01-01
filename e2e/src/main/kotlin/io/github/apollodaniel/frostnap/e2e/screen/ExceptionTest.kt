@@ -17,7 +17,7 @@ import org.junit.Before
 import org.junit.Test
 
 /** What holds the sequence with the screen off, and that it goes on by itself after it. */
-class ExceptionTest : E2eTest() {
+open class ExceptionTest : E2eTest() {
     private val app = Sleeper(1)
     private val player = Sleeper(2)
 

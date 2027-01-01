@@ -65,6 +65,8 @@ class LookTest(private val language: String, private val night: Boolean, private
             Frostnap.turnOff(listOf(Radio.LOCATION))
             Frostnap.createProfile(PROFILE, listOf(free, frozen), listOf("onScreenOff", "untilScreenOn", "belowBattery"))
             turnScreenOffAndOn()
+            // The services of Google can cover the app with a warning that the location was off.
+            Frostnap.openConnected()
         }
         Frostnap.search(frozen.label)
         Frostnap.tap("freeze_${frozen.name}")

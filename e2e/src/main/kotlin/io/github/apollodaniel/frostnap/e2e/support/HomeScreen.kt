@@ -25,8 +25,15 @@ object HomeScreen {
     /** It can be on another page. The pages are named by their id, because on the first one there is another element that scrolls. */
     fun find(label: String): UiObject2 {
         Device.ui.pressHome()
-        return Device.waitFor("$label on the home screen") {
+        // The home screen of Android 16.1 can keep a new shortcut in its queue until it starts again.
+        var restartAt = SystemClock.uptimeMillis() + 8_000
+        return Device.waitFor("$label on the home screen", 40_000) {
             Device.ui.findObject(By.pkg(launcher).text(label)) ?: run {
+                if (SystemClock.uptimeMillis() > restartAt) {
+                    restartAt = Long.MAX_VALUE
+                    Device.run("am force-stop $launcher")
+                    Device.ui.pressHome()
+                }
                 Device.ui.findObject(By.res(launcher, "workspace"))?.scroll(Direction.RIGHT, 1f)
                 null
             }

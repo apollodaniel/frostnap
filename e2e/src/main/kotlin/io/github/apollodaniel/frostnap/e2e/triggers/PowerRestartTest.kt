@@ -5,14 +5,13 @@ import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
-import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** In two parts, with a restart of the device between them. The emulator starts with the charger connected. */
-class PowerRestartTest : E2eTest() {
+open class PowerRestartTest : E2eTest() {
     private val app = Sleeper(1)
 
     @Test
@@ -39,7 +38,7 @@ class PowerRestartTest : E2eTest() {
         // A trigger without Shizuku would say in the log that it could not freeze, after waiting for the access.
         SystemClock.sleep(15_000)
         assertEquals("", Device.run("logcat -d -v raw -s FrostnapPower").lines().filter { "frozen" in it }.joinToString("\n"))
-        Shizuku.start()
+        startAccess()
         // Android 17 does not tell Frostnap that Shizuku started. It finds out when the screen turns off or on.
         Doze.screenOff()
         Doze.screenOn()

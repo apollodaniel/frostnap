@@ -6,12 +6,23 @@ export interface Output {
   out: string;
 }
 
-const BOOT_STATE = 'echo "boot=$(getprop sys.boot_completed)"; echo "animation=$(getprop init.svc.bootanim)"; pm path android';
+const BOOT_STATE = [
+  'echo "boot=$(getprop sys.boot_completed)"',
+  'echo "animation=$(getprop init.svc.bootanim)"',
+  'pm path android',
+  // An app that opens before the interface of Android draws its first frame can stay black and get no touch, as seen on Android 17.
+  `echo "bar=$(dumpsys window windows | grep -E 'Window #|mDrawState' | grep -A1 ' StatusBar}' | grep -o HAS_DRAWN)"`
+].join('; ');
 
 /** Reads the answer to BOOT_STATE. */
 export function isBooted(state: string): boolean {
   const lines = state.split(/\r?\n/);
-  return lines.includes('boot=1') && !lines.includes('animation=running') && lines.some((l) => l.startsWith('package:'));
+  return (
+    lines.includes('boot=1') &&
+    !lines.includes('animation=running') &&
+    lines.includes('bar=HAS_DRAWN') &&
+    lines.some((l) => l.startsWith('package:'))
+  );
 }
 
 export class Adb {

@@ -5,7 +5,6 @@ import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.HomeScreen
-import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import io.github.apollodaniel.frostnap.e2e.support.Status
 import org.junit.After
@@ -15,7 +14,7 @@ import org.junit.Before
 import org.junit.Test
 
 /** The shortcut of a profile, from the button that makes it to the icon on the home screen. */
-class ShortcutTest : E2eTest() {
+open class ShortcutTest : E2eTest() {
     private val apps = listOf(Sleeper(1), Sleeper(2))
 
     @Before
@@ -40,11 +39,11 @@ class ShortcutTest : E2eTest() {
     @Test
     fun shortcut_switchesTheProfileWithTheAppClosed() {
         Device.ui.pressHome()
-        Frostnap.forceStop()
+        closeApp()
         assertEquals("Night is frozen", tap("Night"))
         Device.waitUntil("the apps to be frozen") { apps.all { it.isSuspended() } }
 
-        Frostnap.forceStop()
+        closeApp()
         assertEquals("Night is unfrozen", tap("Night"))
         Device.waitUntil("the apps to be free") { apps.none { it.isSuspended() } }
         // Nothing of Frostnap covers the home screen.
@@ -53,12 +52,12 @@ class ShortcutTest : E2eTest() {
     }
 
     @Test
-    fun withoutShizuku_saysWhatIsMissingAndOpensTheApp() {
+    fun withoutAccess_saysWhatIsMissingAndOpensTheApp() {
         Device.ui.pressHome()
-        Shizuku.stop()
+        loseAccess()
         Frostnap.forceStop()
-        assertEquals("Night did not change. Start Shizuku.", tap("Night"))
-        Frostnap.waitForStatus(Status.NOT_RUNNING)
+        assertEquals("Night did not change. $missing.", tap("Night"))
+        Frostnap.waitForStatus(withoutAccess)
     }
 
     @Test

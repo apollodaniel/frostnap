@@ -13,8 +13,10 @@ object TestOwner {
 
     /** A device that stays with an owner breaks every test after it, so it always ends without one. */
     fun during(apps: List<Sleeper>, action: () -> Unit) {
-        val answer = Device.run("dpm set-device-owner --user 0 ${admin.flattenToString()}")
-        check("Success" in answer) { "The tests do not own the device: $answer" }
+        // Android can refuse it in the first seconds after another owner left.
+        Device.waitUntil("the tests to own the device") {
+            "Success" in Device.run("dpm set-device-owner --user 0 ${admin.flattenToString()}")
+        }
         try {
             action()
         } finally {
@@ -25,6 +27,12 @@ object TestOwner {
             }
             check(owner() == null) { "The device still has an owner: ${owner()}" }
         }
+    }
+
+    /** With the scope to freeze given to Frostnap, which is what Dhizuku does for it. */
+    fun sharing(apps: List<Sleeper>, action: () -> Unit) = during(apps) {
+        policies.setDelegatedScopes(admin, Device.target, listOf(DevicePolicyManager.DELEGATION_PACKAGE_ACCESS))
+        action()
     }
 
     fun isOwner(): Boolean = policies.isDeviceOwnerApp(context.packageName)

@@ -5,13 +5,12 @@ import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
-import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** In two parts, with a restart of the device between them. Android keeps the notifications hidden through it. */
-class SilenceRestartTest : E2eTest() {
+open class SilenceRestartTest : E2eTest() {
     private val app = Sleeper(1)
 
     @Test
@@ -38,7 +37,7 @@ class SilenceRestartTest : E2eTest() {
     @Test
     fun after_comesBack() {
         assertEquals("Before there is access", HIDE, app.distractions())
-        Shizuku.start()
+        startAccess()
         // Android 17 does not tell Frostnap that Shizuku started. It finds out when the screen turns off or on.
         Doze.screenOff()
         Doze.screenOn()
