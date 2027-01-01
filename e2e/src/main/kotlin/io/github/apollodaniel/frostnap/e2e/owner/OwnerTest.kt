@@ -88,7 +88,7 @@ class OwnerTest : E2eTest() {
     fun leaving_unfreezesEverythingFirst() {
         Owner.openAsOwner()
         Frostnap.createProfile("Games", listOf(app))
-        Frostnap.tap("freeze_Games")
+        Frostnap.tap("freezeProfile_Games")
         Device.waitUntil("${app.name} to be suspended") { app.isSuspended() }
         hide(other)
 
@@ -109,7 +109,7 @@ class OwnerTest : E2eTest() {
     fun betweenShizukuAndTheOwner_nothingStaysFrozen() {
         Frostnap.openConnected()
         Frostnap.createProfile("Games", listOf(app))
-        Frostnap.tap("freeze_Games")
+        Frostnap.tap("freezeProfile_Games")
         Device.waitUntil("${app.name} to be suspended") { app.isSuspended() }
         Frostnap.search(other.label)
         Frostnap.tap("app_${other.name}")
