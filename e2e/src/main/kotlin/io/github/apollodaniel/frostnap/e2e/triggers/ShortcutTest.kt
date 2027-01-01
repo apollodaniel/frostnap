@@ -16,6 +16,7 @@ import org.junit.Test
 /** The shortcut of a profile, from the button that makes it to the icon on the home screen. */
 open class ShortcutTest : E2eTest() {
     private val apps = listOf(Sleeper(1), Sleeper(2))
+    private val names = apps.map { it.name }
 
     @Before
     fun prepare() {
@@ -49,6 +50,24 @@ open class ShortcutTest : E2eTest() {
         // Nothing of Frostnap covers the home screen.
         HomeScreen.find("Night")
         assertFalse(Frostnap.hasTag(Status.READY.tag))
+    }
+
+    /** The home screen takes away the icon of a disabled app and does not put it back. The list of all apps does. */
+    @Test
+    fun disabledApps_comeBackToTheLauncher() {
+        Frostnap.open()
+        Frostnap.tap("editProfile")
+        Frostnap.tap("mode_disable")
+        Frostnap.tap("saveProfile")
+        Frostnap.find("editProfile")
+        closeApp()
+        assertEquals("Night is frozen", tap("Night"))
+        Device.waitUntil("the apps to be disabled") { apps.all { it.enabledState() == DISABLED } }
+        Device.waitUntil("the apps to leave the launcher") { HomeScreen.apps().none { it in names } }
+
+        assertEquals("Night is unfrozen", tap("Night"))
+        Device.waitUntil("the apps to be enabled") { apps.none { it.enabledState() == DISABLED } }
+        Device.waitUntil("the apps to be back in the launcher") { HomeScreen.apps().containsAll(names) }
     }
 
     @Test
@@ -85,6 +104,11 @@ open class ShortcutTest : E2eTest() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM || message != "Shortcut isn't available") {
             assertEquals(reason, message)
         }
+    }
+
+    private companion object {
+        /** What Android calls an app that the person turned off. */
+        const val DISABLED = 3
     }
 
     private fun tap(label: String): String {

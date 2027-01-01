@@ -40,5 +40,10 @@ object HomeScreen {
         }
     }
 
+    /** The packages that Android offers to the list of all apps. Opening the list needs another gesture on each version. */
+    fun apps(): Set<String> =
+        Device.run("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER")
+            .lines().filter { '/' in it }.map { it.trim().substringBefore('/') }.toSet()
+
     private val ADD = Regex("(?i)add to home screen|add automatically").toPattern()
 }
