@@ -95,6 +95,10 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.tap("app_${free.name}")
         checkScreen("app", "disable")
         Frostnap.tap("back")
+        Frostnap.tap("app_${frozen.name}")
+        Frostnap.find("openForNow")
+        checkScreen("frozen", "pinApp")
+        Frostnap.tap("back")
 
         Frostnap.tap("tab_profiles")
         checkScreen("profiles", "newProfile")
@@ -105,6 +109,11 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.tap("cancel")
         Frostnap.tap("editProfile")
         checkScreen("editor", "systemApps")
+        Frostnap.tap("back")
+        Frostnap.tap("editProfile")
+        if (!Frostnap.find("onScreenOff").isChecked) Frostnap.tap("onScreenOff")
+        Frostnap.find("aggressiveDoze")
+        checkScreen("saver", "systemApps")
         Frostnap.tap("back")
         Frostnap.tap("back")
 
