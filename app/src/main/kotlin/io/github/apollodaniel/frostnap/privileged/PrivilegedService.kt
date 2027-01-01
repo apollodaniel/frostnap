@@ -115,7 +115,7 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
 
     override fun switchState(id: String): Int = answering { switches.state(id) }
 
-    @Synchronized
+    /** Without a turn, because they return at the same time, and do not depend on each other. */
     override fun setSwitch(id: String, on: Boolean, limitMs: Int): Int = answering { switches.set(id, on, limitMs) }.also {
         Log.i(TAG, "turn $id ${if (on) "on" else "off"}: $it")
     }

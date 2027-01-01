@@ -61,6 +61,6 @@ class SwitchCyclesTest : E2eTest() {
     private companion object {
         /** It has no common divisor with [LONGEST_MS], so that the moments do not repeat. */
         const val STEP_MS = 337L
-        const val LONGEST_MS = 2_500L
+        const val LONGEST_MS = 4_000L
     }
 }

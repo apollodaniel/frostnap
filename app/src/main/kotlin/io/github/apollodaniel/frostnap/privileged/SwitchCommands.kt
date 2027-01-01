@@ -15,11 +15,13 @@ class SwitchCommands(private val system: SystemCalls) {
     /** Some of them take a moment to change, so this waits for the one that was asked for. */
     fun set(id: String, on: Boolean, limitMs: Int): Int {
         val switch = Switch.of(listOf(id)).firstOrNull() ?: return UNKNOWN
-        if (isOn(switch) == null) return UNKNOWN
         change(switch, on)
         val end = SystemClock.uptimeMillis() + limitMs.coerceAtMost(MOST_MS)
-        while (isOn(switch) != on && SystemClock.uptimeMillis() < end) SystemClock.sleep(STEP_MS)
-        return state(id)
+        while (true) {
+            val now = isOn(switch) ?: return UNKNOWN
+            if (now == on || SystemClock.uptimeMillis() >= end) return code(now)
+            SystemClock.sleep(STEP_MS)
+        }
     }
 
     /** Null when the phone does not have it, or does not say. */

@@ -19,12 +19,14 @@ import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -88,8 +90,13 @@ class Switches(file: File, private val service: StateFlow<IPrivilegedService?>, 
             result
         }
 
-    /** Asks for all of them, the last one first, without waiting for the slow ones. [confirm] comes after it. */
-    suspend fun giveBack() = turn.withLock { store.data.first().toGiveBack.forEach { giveBack(it, limitMs = 0) } }
+    /**
+     * Asks for all of them, the last one first, without waiting for one to ask for the next: Android can take seconds to
+     * end the battery saver, and the radios cannot wait for that. [confirm] comes after it.
+     */
+    suspend fun giveBack() = turn.withLock {
+        coroutineScope { store.data.first().toGiveBack.forEach { launch(io) { giveBack(it, limitMs = 0) } } }
+    }
 
     /**
      * Waits for what is still on its way, and asks again. Android 12 can take some seconds with a Bluetooth that had just
