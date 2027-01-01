@@ -139,6 +139,9 @@
     <string name="history_not_frozen">%1$s: %2$s</string>
     <string name="history_doze">In Doze for %1$s</string>
     <string name="history_doze_now">In Doze</string>
+    <string name="history_doze_asked">Waiting for Android to enter Doze</string>
+    <string name="history_doze_unseen">Entered Doze, but Frostnap was closed and did not see for how long</string>
+    <string name="history_use_unknown">Nothing was frozen, because Android did not say which apps were in use</string>
     <string name="history_doze_interrupted">The screen turned on before Doze</string>
     <string name="history_doze_charging">No Doze, because the phone was charging</string>
     <string name="history_doze_failed">Android did not enter Doze</string>

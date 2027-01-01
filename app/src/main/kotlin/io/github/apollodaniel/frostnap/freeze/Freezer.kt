@@ -96,12 +96,19 @@ class Freezer(
     /** The identifiers of the profiles that are active. */
     suspend fun active(): Set<String> = store.record.first().active
 
-    /** Freezes what is still free in the profile, so it also completes one that is already active. Leaves out the apps in [skip]. */
-    suspend fun freezeProfile(id: String, skip: Set<String> = emptySet()): Results = inTurn {
+    /**
+     * Freezes what is still free in the profile, so it also completes one that is already active. Leaves out the apps in [skip].
+     * It may have to wait for its turn, so it asks [stop] again right before it changes anything.
+     */
+    suspend fun freezeProfile(id: String, skip: Set<String> = emptySet(), stop: () -> Boolean = { false }): Results = inTurn {
         val profile = profiles().firstOrNull { it.id == id } ?: return@inTurn emptyMap()
+        if (stop()) return@inTurn emptyMap()
         if (service.value == null) return@inTurn profile.apps.associateWith { FreezeResult.REFUSED }
+        val wasActive = id in store.record.first().active
         store.update { it.copy(active = it.active + id) }
-        freezeAppsOf(profile.copy(apps = profile.apps - skip))
+        freezeAppsOf(profile.copy(apps = profile.apps - skip), stop).also { results ->
+            if (!wasActive && results.isEmpty() && stop()) store.update { it.copy(active = it.active - id) }
+        }
     }
 
     /** What another active profile also asks for, or was frozen by hand, stays frozen. */
@@ -163,9 +170,9 @@ class Freezer(
     }
 
     /** What is already frozen, by Frostnap or not, needs nothing. What is not installed may come back some day. */
-    private suspend fun freezeAppsOf(profile: Profile): Results {
+    private suspend fun freezeAppsOf(profile: Profile, stop: () -> Boolean = { false }): Results {
         val system = readInstalled()
-        return freezeNow(profile.apps.filter { system[it]?.frozen == false }.toSet(), profile.mode, byHand = false)
+        return freezeNow(profile.apps.filter { system[it]?.frozen == false }.toSet(), profile.mode, byHand = false, stop)
     }
 
     private suspend fun release(profile: Profile, names: Set<String>): Results {
@@ -174,7 +181,7 @@ class Freezer(
         return giveBack(record.apps.filterKeys { it in held })
     }
 
-    private suspend fun freezeNow(names: Set<String>, mode: FreezeMode, byHand: Boolean): Results {
+    private suspend fun freezeNow(names: Set<String>, mode: FreezeMode, byHand: Boolean, stop: () -> Boolean = { false }): Results {
         val system = readInstalled()
         // Already frozen, by Frostnap or not. Freezing again would lose what it was like before, or take what is not ours.
         val refused = names.filter { system[it]?.frozen != false }
@@ -183,12 +190,12 @@ class Freezer(
         val left = store.record.first().apps.filterKeys { it in names && it !in refused }
         val stuck = giveBack(left).filterValues { it != FreezeResult.DONE }
 
-        val results = refused + stuck + freezeFree((names - refused.keys - stuck.keys).toList(), mode, byHand)
+        val results = refused + stuck + freezeFree((names - refused.keys - stuck.keys).toList(), mode, byHand, stop)
         mutableProblems.update { it - names + results.filterValues { result -> result != FreezeResult.DONE } }
         return results
     }
 
-    private suspend fun freezeFree(names: List<String>, mode: FreezeMode, byHand: Boolean): Results {
+    private suspend fun freezeFree(names: List<String>, mode: FreezeMode, byHand: Boolean, stop: () -> Boolean): Results {
         if (names.isEmpty()) return emptyMap()
         val refused = names.associateWith { FreezeResult.REFUSED }
         val before = ask("read ${names.size} apps") { it.before(names.toTypedArray()) } ?: return refused
@@ -197,6 +204,10 @@ class Freezer(
             record + names.withIndex().associate { (index, name) ->
                 name to FrozenApp(mode, since, Before(background = before[index * 2], enabled = before[index * 2 + 1]), byHand)
             }
+        }
+        if (stop()) {
+            store.update { it - names.toSet() }
+            return emptyMap()
         }
         // Without an answer, the apps may be frozen. The entries stay until refresh compares them with the system.
         val results = resultsOf("freeze", names) { it.freeze(names.toTypedArray(), mode == FreezeMode.DISABLE) } ?: return refused

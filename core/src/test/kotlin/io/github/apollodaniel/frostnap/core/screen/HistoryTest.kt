@@ -2,7 +2,6 @@ package io.github.apollodaniel.frostnap.core.screen
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -27,16 +26,9 @@ class HistoryTest {
 
     @Test
     fun `a run that goes on takes its own place`() {
-        val history = History().with(run).with(ScreenOffRun(20)).with(run.copy(dozeUntil = 30))
+        val history = History().with(run).with(ScreenOffRun(20)).with(run.end(30))
         assertEquals(listOf(20L, 10L), history.runs.map { it.at })
         assertEquals(18L, history.runs.last().dozeTime)
-    }
-
-    @Test
-    fun `the time in doze needs both ends`() {
-        assertNull(run.dozeTime)
-        assertNull(ScreenOffRun(1, dozeUntil = 5).dozeTime)
-        assertEquals(0L, run.copy(dozeUntil = 5).dozeTime)
     }
 
     @Test

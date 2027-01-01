@@ -22,6 +22,7 @@ class FakePhone : IPrivilegedService {
     val stuck = mutableSetOf<String>()
     var protection: String? = null
     var freezes = 0
+    var onBefore = {}
     var onFreeze = {}
     var afterFreeze = {}
 
@@ -38,8 +39,10 @@ class FakePhone : IPrivilegedService {
 
     override fun protectedApps(): Map<String, String> = protection?.let { mapOf(GAME to it) }.orEmpty()
 
-    override fun before(packageNames: Array<String>) =
-        packageNames.flatMap { name -> apps.getValue(name).let { listOf(it.background, it.enabled) } }.toIntArray()
+    override fun before(packageNames: Array<String>): IntArray {
+        onBefore()
+        return packageNames.flatMap { name -> apps.getValue(name).let { listOf(it.background, it.enabled) } }.toIntArray()
+    }
 
     override fun freeze(packageNames: Array<String>, disable: Boolean): IntArray {
         freezes++

@@ -73,6 +73,7 @@ class ScreenOffTest {
         screenOff.turnedOn()
         assertEquals("awake", phone.events.last())
         assertEquals(1L, runs().single().dozeTime)
+        assertFalse(runs().single().isOpen)
         assertEquals(setOf(GAME, CHAT), phone.frozen())
     }
 
@@ -170,8 +171,9 @@ class ScreenOffTest {
         choose(games)
         phone.inUse = null
         screenOff.turnedOff()
-        assertEquals(emptyList<String>(), phone.events)
-        assertTrue(runs().single().noAccess)
+        assertEquals(listOf("doze"), phone.events)
+        assertEquals(emptySet<String>(), phone.frozen())
+        assertTrue(runs().single().useUnknown)
     }
 
     @Test
@@ -182,6 +184,9 @@ class ScreenOffTest {
         assertEquals(listOf("freeze"), phone.events)
         assertEquals(DozeOutcome.CHARGING, runs().first().doze)
 
+        turnOn()
+        screenOff.turnedOn()
+        screen.on = false
         screen.charging = false
         phone.afterDoze = "ACTIVE"
         screenOff.turnedOff()
@@ -198,19 +203,101 @@ class ScreenOffTest {
     }
 
     @Test
-    fun `doze comes back when the phone is moved, but not in a maintenance moment`() = runBlocking {
+    fun `doze comes back after the phone is moved, and only the time in it counts`() = runBlocking {
         choose()
         screenOff.turnedOff()
         phone.events.clear()
         phone.doze = "IDLE_MAINTENANCE"
-        screenOff.woke()
-        assertEquals(emptyList<String>(), phone.events)
+        assertFalse(screenOff.woke())
+        assertEquals(101L, runs().single().dozeSince)
+
         phone.doze = "INACTIVE"
-        screenOff.woke()
+        time = 200
+        assertTrue(screenOff.woke())
+        assertEquals(99L, runs().single().dozeTime)
+        time = 500
+        assertFalse(screenOff.again())
         assertEquals(listOf("doze"), phone.events)
-        phone.doze = "INACTIVE"
+        time = 510
         turnOn()
-        screenOff.woke()
-        assertEquals(listOf("doze"), phone.events)
+        screenOff.turnedOn()
+        assertEquals(109L, runs().single().dozeTime)
+        assertFalse(screenOff.again())
+    }
+
+    @Test
+    fun `it tries again while the phone moves, and not while it charges`() = runBlocking {
+        choose()
+        screenOff.turnedOff()
+        phone.doze = "INACTIVE"
+        assertTrue(screenOff.woke())
+        phone.afterDoze = "INACTIVE"
+        assertTrue(screenOff.again())
+        screen.charging = true
+        phone.events.clear()
+        assertFalse(screenOff.again())
+        assertEquals(emptyList<String>(), phone.events)
+    }
+
+    @Test
+    fun `a profile frozen by hand stays frozen when the screen turns on`() = runBlocking {
+        choose(games.copy(untilScreenOn = true), doze = false)
+        freezer.freezeProfile(games.id)
+        screenOff.turnedOn()
+        assertEquals(setOf(GAME, CHAT), phone.frozen())
+        screenOff.turnedOff()
+        turnOn()
+        screenOff.turnedOn()
+        assertEquals(setOf(GAME, CHAT), phone.frozen())
+    }
+
+    @Test
+    fun `it goes on when shizuku comes back with the screen off, and only once`() = runBlocking {
+        choose(games)
+        service.value = null
+        screenOff.turnedOff()
+        service.value = phone
+        repeat(2) { screenOff.turnedOff() }
+        assertEquals(listOf("freeze", "doze"), phone.events)
+        assertEquals(listOf(DozeOutcome.ENTERED, DozeOutcome.OFF), runs().map { it.doze })
+        assertEquals(listOf(true, false), runs().map { it.isOpen })
+    }
+
+    @Test
+    fun `what could not be undone is undone the next time`() = runBlocking {
+        choose(games.copy(untilScreenOn = true))
+        screenOff.turnedOff()
+        turnOn()
+        service.value = null
+        screenOff.turnedOn()
+        screen.on = false
+        service.value = phone
+        screenOff.turnedOff()
+        turnOn()
+        screenOff.turnedOn()
+        assertEquals(emptySet<String>(), phone.frozen())
+        assertTrue(runs().none { it.isOpen })
+    }
+
+    @Test
+    fun `after the app was closed, nobody knows how long doze was`() = runBlocking {
+        choose(games.copy(untilScreenOn = true))
+        screenOff.turnedOff()
+        time = 9_000
+        screen.on = true
+        ScreenOff(settings, freezer, history, service, screen, now = { time }, io = Dispatchers.Unconfined).turnedOn()
+        assertEquals(0L, runs().single().dozeTime)
+        assertFalse(runs().single().isOpen)
+        assertEquals(emptySet<String>(), phone.frozen())
+    }
+
+    @Test
+    fun `the screen turning on while it waits for its turn freezes nothing`() = runBlocking {
+        choose(games)
+        phone.onBefore = ::turnOn
+        screenOff.turnedOff()
+        assertEquals(emptyList<String>(), phone.events)
+        assertEquals(emptySet<String>(), freezer.active())
+        assertEquals(DozeOutcome.INTERRUPTED, runs().single().doze)
     }
 }

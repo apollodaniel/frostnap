@@ -66,12 +66,14 @@ screen on  ─►       └────────► ScreenOff: end Doze ─�
 - `ScreenOff` has the order and the reasons, and knows nothing about Android, so unit tests can turn the screen on between any two steps. Before each step it checks if the screen is still off.
 - `DeviceIdle`, in the privileged process, forces Doze and lets go of it in the same call. With the screen off and no charger, the phone stays in Doze, and from then on Android ends it by itself when the screen turns on, even if Frostnap is gone.
 - With the charger connected, Android would wake up at once, so Doze is not asked for.
-- When the phone moves, Doze ends. `ScreenService` hears about it, waits for the phone to be still for a while and asks again. It leaves the maintenance moments of Android alone.
+- When the phone moves, Doze ends. `ScreenService` hears about it and asks again after 1, 5, 15, 30 and 30 minutes, and then no more until the screen turns on, so that a phone in a pocket does not spend its battery on trying. It leaves the maintenance moments of Android alone.
+- A profile that is unfrozen with the screen is only unfrozen if the screen froze it. One that was frozen by hand stays.
 - The app on the screen and the ones that play audio are not frozen. If the system does not say which ones they are, nothing is frozen.
-- `HistoryStore` keeps the last 100 times in `history.json`. Each one is written before Doze is asked for, so if the app is closed in that instant, it knows that there may be a Doze to end.
+- `HistoryStore` keeps the last 100 times in `history.json`. Each one is written before Doze is asked for, so if the app is closed in that instant, it knows that there may be a Doze to end. The time in Doze counts only what Frostnap saw.
 
 ## Behavior of Android and Shizuku to know about
 
+- **Only some exceptions cross from the privileged process to the app.** With any other, the app gets an empty answer, as if the call had worked. `PrivilegedService` turns them into one that crosses.
 - **The Shizuku library forgets its listeners** right after it reports that the service died. A new connection asked for inside that notice is lost, so `ShizukuAccess` waits for the next turn of the main thread.
 - **A service that dies while it is starting** stays registered in Shizuku for 30 seconds. Connecting again can take that long.
 - **A coroutine on the main thread can start before `launch` returns.** `PendingStep` keeps each step before starting it, so an old time limit cannot end a new connection.

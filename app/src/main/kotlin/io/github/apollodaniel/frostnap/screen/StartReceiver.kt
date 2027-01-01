@@ -3,7 +3,9 @@ package io.github.apollodaniel.frostnap.screen
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import io.github.apollodaniel.frostnap.FrostnapApp
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -16,6 +18,8 @@ class StartReceiver : BroadcastReceiver() {
         app.scope.launch {
             try {
                 if (app.settings.settings.first().watchesScreen) ScreenService.start(app)
+            } catch (e: IOException) {
+                Log.w("FrostnapScreen", "The settings could not be read", e)
             } finally {
                 pending.finish()
             }

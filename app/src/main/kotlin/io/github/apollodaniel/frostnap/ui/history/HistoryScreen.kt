@@ -59,6 +59,7 @@ private fun Run(run: ScreenOffRun, labels: Map<String, String>) {
             modifier = Modifier.semantics { heading() }
         )
         if (run.noAccess) Line(stringResource(R.string.history_no_access), "runNoAccess")
+        if (run.useUnknown) Line(stringResource(R.string.history_use_unknown), "runUseUnknown")
         if (run.frozen.isNotEmpty()) {
             Line(stringResource(R.string.history_frozen, run.frozen.map(name).sorted().joinToString()), "runFrozen")
         }
@@ -99,17 +100,12 @@ private fun dozeOf(run: ScreenOffRun): String? = when (run.doze) {
 
     DozeOutcome.FAILED -> stringResource(R.string.history_doze_failed)
 
-    DozeOutcome.ASKED -> stringResource(R.string.history_doze_now)
+    DozeOutcome.ASKED -> stringResource(R.string.history_doze_asked)
 
-    DozeOutcome.ENTERED -> {
-        val time = run.dozeTime
-        if (time ==
-            null
-        ) {
-            stringResource(R.string.history_doze_now)
-        } else {
-            stringResource(R.string.history_doze, duration(time, currentLocale()))
-        }
+    DozeOutcome.ENTERED -> when {
+        run.dozeSince != null -> stringResource(R.string.history_doze_now)
+        run.dozeTime > 0 -> stringResource(R.string.history_doze, duration(run.dozeTime, currentLocale()))
+        else -> stringResource(R.string.history_doze_unseen)
     }
 }
 
@@ -135,8 +131,8 @@ private fun HistoryPreview() = FrostnapTheme {
         frozen = setOf("com.example.game"),
         skipped = mapOf("com.example.music" to SkipReason.PLAYING),
         doze = DozeOutcome.ENTERED,
-        dozeSince = 0,
-        dozeUntil = 7_500_000
+        dozeTime = 7_500_000,
+        ended = 1_790_007_500_000
     )
     HistoryScreen(listOf(run), emptyMap(), {})
 }

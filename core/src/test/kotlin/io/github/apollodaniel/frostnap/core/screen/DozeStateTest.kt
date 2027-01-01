@@ -27,11 +27,35 @@ class DozeStateTest {
     }
 
     @Test
-    fun `a run is open while doze may be forced`() {
+    fun `a run has something to undo until the screen turns on`() {
+        val run = ScreenOffRun(at = 1)
+        assertFalse(run.hasToUndo)
+        assertTrue(run.copy(doze = DozeOutcome.ASKED).hasToUndo)
+        assertTrue(run.copy(activated = setOf("1")).hasToUndo)
+        assertFalse(run.copy(activated = setOf("1")).end(5).hasToUndo)
+        for (outcome in listOf(
+            DozeOutcome.INTERRUPTED,
+            DozeOutcome.FAILED,
+            DozeOutcome.CHARGING
+        )) {
+            assertFalse(run.copy(doze = outcome).hasToUndo)
+        }
+    }
+
+    @Test
+    fun `only the time in doze counts`() {
+        val run = ScreenOffRun(at = 1, doze = DozeOutcome.ENTERED, dozeSince = 10)
+        assertEquals(20, run.awake(30).dozeTime)
+        assertEquals(25, run.awake(30).copy(dozeSince = 100).end(105).dozeTime)
+        assertEquals(20, run.awake(30).end(900).dozeTime)
+        assertEquals(20, run.awake(30).copy(dozeSince = 100).endUnseen(900).dozeTime)
+        assertEquals(0, run.awake(5).dozeTime)
+    }
+
+    @Test
+    fun `what was never confirmed did not happen`() {
         val run = ScreenOffRun(at = 1, doze = DozeOutcome.ASKED)
-        assertTrue(run.isOpen)
-        assertTrue(run.copy(doze = DozeOutcome.ENTERED, dozeSince = 2).isOpen)
-        assertFalse(run.copy(doze = DozeOutcome.ENTERED, dozeSince = 2, dozeUntil = 9).isOpen)
-        for (outcome in listOf(DozeOutcome.OFF, DozeOutcome.INTERRUPTED, DozeOutcome.FAILED)) assertFalse(run.copy(doze = outcome).isOpen)
+        assertEquals(DozeOutcome.INTERRUPTED, run.end(5).doze)
+        assertEquals(DozeOutcome.INTERRUPTED, run.endUnseen(5).doze)
     }
 }

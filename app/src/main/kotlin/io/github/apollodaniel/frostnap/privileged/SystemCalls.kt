@@ -104,9 +104,11 @@ class SystemCalls(context: Context) {
 
     /** For an app, Android hides who is playing. On Android 12 it also does for the shell user, but not in the report. */
     fun playingApps(): Set<String> {
-        val uids = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) playersFromService() else AudioReport.playing(report("audio"))
+        val uids = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) playersFromService() else playersFromReport()
         return uids.flatMap { packages.getPackagesForUid(it).orEmpty().toList() }.toSet()
     }
+
+    private fun playersFromReport(): Set<Int> = checkNotNull(AudioReport.playing(report("audio"))) { "The audio report has no players" }
 
     private fun playersFromService(): Set<Int> {
         val audio = service("audio", "android.media.IAudioService")

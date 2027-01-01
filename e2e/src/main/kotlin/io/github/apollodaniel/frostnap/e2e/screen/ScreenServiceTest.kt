@@ -63,6 +63,17 @@ class ScreenServiceTest : E2eTest() {
         Output.note("screen-off.txt", "$round rounds in $minutes minutes, always in the process $process")
     }
 
+    /** The first wait is of one minute, and it counts only while the phone is awake. */
+    @Test
+    fun phoneThatMoved_entersDozeAgain() {
+        Doze.screenOff()
+        Device.waitUntil("Doze", 10_000) { Doze.deep() == Doze.IDLE }
+        Doze.ask("motion")
+        Device.waitUntil("Doze to end", 10_000) { Doze.deep() != Doze.IDLE }
+        Device.waitUntil("Doze to come back", 150_000) { Doze.deep() == Doze.IDLE }
+        assertFalse(Doze.isForced())
+    }
+
     private companion object {
         const val MINUTES = 120L
     }

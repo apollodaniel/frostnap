@@ -1,3 +1,6 @@
+PlaybackActivityMonitor dump time: 10:35:48 PM
+
+  players:
   AudioPlaybackConfiguration piid:71 deviceId:0 type:android.media.SoundPool u/pid:1000/534 state:idle attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0
   AudioPlaybackConfiguration piid:79 deviceId:0 type:android.media.SoundPool u/pid:10134/791 state:idle attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0
   AudioPlaybackConfiguration piid:111 deviceId:2 type:android.media.MediaPlayer u/pid:1000/534 state:stopped attr:AudioAttributes: usage=USAGE_ASSISTANCE_SONIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null sessionId:0

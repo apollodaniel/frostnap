@@ -22,8 +22,10 @@ import io.github.apollodaniel.frostnap.FrostnapApp
 import io.github.apollodaniel.frostnap.MainActivity
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.core.access.AccessState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -38,7 +40,7 @@ import kotlinx.coroutines.launch
  * screen to an app that is already running, so this has to be a foreground service.
  */
 class ScreenService : Service() {
-    private enum class Event { OFF, ON, WOKE }
+    private enum class Event { OFF, ON, WOKE, STILL }
 
     private val app get() = application as FrostnapApp
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -46,7 +48,16 @@ class ScreenService : Service() {
     private val power by lazy { getSystemService(PowerManager::class.java) }
 
     /** Without it, the phone could sleep between two steps. In Doze it has no effect, and by then the work is done. */
-    private val awake by lazy { power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "frostnap:screen") }
+    private val awake by lazy { power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "frostnap:screen").apply { setReferenceCounted(false) } }
+
+    private var watching = false
+
+    /** The events that are not finished. All of this runs on the main thread. */
+    private var pending = 0
+
+    /** How many times Doze was asked for again since the screen turned off, and the wait for the next one. */
+    private var tries = 0
+    private var waiting: Job? = null
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -71,17 +82,24 @@ class ScreenService : Service() {
             NotificationChannel(CHANNEL, getString(R.string.channel_screen), NotificationManager.IMPORTANCE_LOW)
         )
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, NOTIFICATION, notification(app.access.state.value), type)
+        try {
+            ServiceCompat.startForeground(this, NOTIFICATION, notification(app.access.state.value), type)
+        } catch (e: ForegroundServiceStartNotAllowedException) {
+            // Android closed the app, started the service again and now refuses it. It starts when the app is opened.
+            Log.w(TAG, "Android did not let the service start again", e)
+            return stopSelf()
+        }
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED)
         }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        watching = true
 
         scope.launch { for (event in events) run(event) }
-        // The connection may come back after the screen turned on, and there may be a Doze to end.
-        scope.launch { app.access.service.collect { if (it != null && power.isInteractive) send(Event.ON) } }
+        // What the screen did before the connection was not handled yet.
+        scope.launch { app.access.service.collect { if (it != null) send(if (power.isInteractive) Event.ON else Event.OFF) } }
         scope.launch {
             app.access.state.collect { getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(it)) }
         }
@@ -94,33 +112,56 @@ class ScreenService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
-        unregisterReceiver(receiver)
+        if (watching) unregisterReceiver(receiver)
         scope.cancel()
         if (awake.isHeld) awake.release()
         super.onDestroy()
     }
 
     private fun send(event: Event) {
+        // From here on, so that the phone does not sleep before the event is handled.
+        awake.acquire(STEPS_MS)
+        if (event != Event.WOKE) waiting?.cancel()
+        pending++
         events.trySend(event)
     }
 
     private suspend fun run(event: Event) {
-        val limit = app.settings.settings.first().screenOffDelay * 1_000L + STEPS_MS
-        awake.acquire(limit)
         try {
             when (event) {
-                Event.OFF -> app.screenOff.turnedOff()
+                Event.OFF -> {
+                    tries = 0
+                    awake.acquire(app.settings.settings.first().screenOffDelay * 1_000L + STEPS_MS)
+                    app.screenOff.turnedOff()
+                }
 
                 Event.ON -> if (power.isInteractive) app.screenOff.turnedOn()
 
-                Event.WOKE -> {
-                    // A phone that is being carried would go in and out all the time.
-                    delay(STILL_MS)
-                    app.screenOff.woke()
-                }
+                Event.WOKE -> if (app.screenOff.woke()) tryLater()
+
+                Event.STILL -> if (app.screenOff.again()) tryLater()
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Such as a full disk. The next event has to find the service alive.
+            Log.e(TAG, "Could not finish $event", e)
         } finally {
-            if (awake.isHeld) awake.release()
+            if (--pending == 0 && awake.isHeld) awake.release()
+        }
+    }
+
+    /**
+     * A phone that is being carried leaves Doze all the time, so each wait is longer, and there is a last one. Nothing
+     * keeps the phone awake during the wait, and while it sleeps the wait does not go on: there is no hurry.
+     */
+    private fun tryLater() {
+        val minutes = WAITS_MINUTES.getOrNull(tries++) ?: return
+        waiting?.cancel()
+        waiting = scope.launch {
+            delay(minutes * 60_000L)
+            waiting = null
+            send(Event.STILL)
         }
     }
 
@@ -142,7 +183,7 @@ class ScreenService : Service() {
         private const val CHANNEL = "screen"
         private const val NOTIFICATION = 1
         private const val STEPS_MS = 60_000L
-        private const val STILL_MS = 20_000L
+        private val WAITS_MINUTES = listOf(1, 5, 15, 30, 30)
 
         /** Android only lets it start from the screen of the app, or right after a restart or an update. */
         fun start(context: Context) {
