@@ -34,4 +34,10 @@ interface IPrivilegedService {
 
     /** Ends Doze. Returns the state after it. */
     String leaveDoze() = 10;
+
+    /** Hides the apps, which only root can do. Returns the code of a FreezeResult for each one. */
+    int[] hide(in String[] packageNames) = 30;
+
+    /** Undoes hide. */
+    int[] unhide(in String[] packageNames) = 31;
 }

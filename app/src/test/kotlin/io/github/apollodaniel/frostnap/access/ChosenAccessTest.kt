@@ -27,7 +27,7 @@ class ChosenAccessTest {
     @Test
     fun `it follows the chosen one, and stops the one before`() = test { access ->
         val shizuku = access.ready(AccessKind.SHIZUKU, Privilege.ADB)
-        access.choose(AccessKind.ROOT)
+        settings.update { it.copy(access = AccessKind.ROOT) }
         access.state.first { it == AccessState.NeedsPermission }
         assertNull(access.service.value)
         assertTrue(shizuku.stopped)
@@ -58,13 +58,10 @@ class ChosenAccessTest {
         }
     }
 
+    private val settings by lazy { SettingsStore(folder.resolve("settings.json").toFile()) }
+
     private fun test(action: suspend CoroutineScope.(ChosenAccess) -> Unit) = runBlocking {
-        val access = ChosenAccess(SettingsStore(folder.resolve("settings.json").toFile()), this) {
-            FakeAccess().also { fake ->
-                made[it] =
-                    fake
-            }
-        }
+        val access = ChosenAccess(settings, this) { kind -> FakeAccess().also { made[kind] = it } }
         access.state.first { it == AccessState.NeedsPermission }
         action(access)
         access.stop()

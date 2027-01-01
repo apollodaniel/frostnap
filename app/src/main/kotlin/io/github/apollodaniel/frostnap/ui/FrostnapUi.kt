@@ -28,7 +28,11 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.access.Access
+import io.github.apollodaniel.frostnap.access.AccessActions
+import io.github.apollodaniel.frostnap.access.RootAccess
+import io.github.apollodaniel.frostnap.core.access.Ability
 import io.github.apollodaniel.frostnap.core.access.AccessState
+import io.github.apollodaniel.frostnap.core.access.suggestedAccess
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
@@ -44,6 +48,7 @@ import io.github.apollodaniel.frostnap.ui.home.HomeActions
 import io.github.apollodaniel.frostnap.ui.home.HomeScreen
 import io.github.apollodaniel.frostnap.ui.profiles.ProfileEditor
 import io.github.apollodaniel.frostnap.ui.profiles.ProfileScreen
+import io.github.apollodaniel.frostnap.ui.settings.AccessScreen
 import io.github.apollodaniel.frostnap.ui.settings.SettingsScreen
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import io.github.apollodaniel.frostnap.updates.Store
@@ -52,7 +57,7 @@ import io.github.apollodaniel.frostnap.updates.UpdateService
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, HISTORY }
+private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, HISTORY, ACCESS }
 
 /** A screen, and the app or the profile it is about. */
 private data class Place(val screen: Screen, val about: String? = null)
@@ -63,10 +68,18 @@ private val placesSaver = listSaver<List<Place>, String?>(
 )
 
 @Composable
-fun FrostnapUi(access: Access, store: SettingsStore, freezer: Freezer, actions: FreezeActions, history: HistoryStore) {
+fun FrostnapUi(
+    access: Access,
+    accessActions: AccessActions,
+    store: SettingsStore,
+    freezer: Freezer,
+    actions: FreezeActions,
+    history: HistoryStore
+) {
     // Nothing is drawn until the settings are read, so the screen never flashes in the wrong theme.
     val settings = store.settings.collectAsStateWithLifecycle(null).value ?: return
     val state by access.state.collectAsStateWithLifecycle()
+    val canHide = Ability.HIDE in settings.access.abilitiesIn(state)
     val apps by freezer.apps.collectAsStateWithLifecycle(null)
     val profiles by freezer.profiles.collectAsStateWithLifecycle(null)
     val problems by freezer.problems.collectAsStateWithLifecycle()
@@ -102,6 +115,7 @@ fun FrostnapUi(access: Access, store: SettingsStore, freezer: Freezer, actions: 
             // Keeps the search and the place in the list while another screen is open.
             Screen.HOME -> lists.SaveableStateProvider(Screen.HOME) {
                 HomeScreen(
+                    access = settings.access,
                     state = state,
                     profiles = profiles,
                     apps = apps,
@@ -118,6 +132,7 @@ fun FrostnapUi(access: Access, store: SettingsStore, freezer: Freezer, actions: 
                         onNewProfile = { open(Screen.EDITOR, null) },
                         onRequestPermission = access::requestPermission,
                         onRetry = access::retry,
+                        onChooseAccess = { open(Screen.ACCESS, null) },
                         onFreezeAgain = { UpdateService.freezeAgain(context) },
                         onOpenSettings = { open(Screen.SETTINGS, null) },
                         onOpenAbout = { open(Screen.ABOUT, null) }
@@ -132,11 +147,23 @@ fun FrostnapUi(access: Access, store: SettingsStore, freezer: Freezer, actions: 
                 onChange = { change -> scope.launch { store.update(change) } },
                 onUpdate = { context.startActivity(UpdateActivity.intent(context, it)) },
                 onOpenHistory = { open(Screen.HISTORY, null) },
+                onOpenAccess = { open(Screen.ACCESS, null) },
                 onBack = back,
                 modifier = root
             )
 
             Screen.ABOUT -> AboutScreen(onBack = back, modifier = root)
+
+            Screen.ACCESS -> AccessScreen(
+                chosen = settings.access,
+                suggested = remember { suggestedAccess(hasRoot = RootAccess.isVisible()) },
+                held = accessActions.held.collectAsStateWithLifecycle().value,
+                onChoose = { accessActions.change(it) },
+                onChooseAnyway = { accessActions.change(it, anyway = true) },
+                onGiveUp = accessActions::giveUp,
+                onBack = back,
+                modifier = root
+            )
 
             Screen.HISTORY -> HistoryScreen(
                 runs = history.history.collectAsStateWithLifecycle(null).value?.runs,
@@ -151,6 +178,7 @@ fun FrostnapUi(access: Access, store: SettingsStore, freezer: Freezer, actions: 
                 if (app != null) {
                     AppScreen(
                         app = app,
+                        canHide = canHide,
                         exempt = problems[app.name] == FreezeResult.EXEMPT,
                         busy = app.name in busy,
                         snackbar = snackbar,
@@ -191,6 +219,7 @@ fun FrostnapUi(access: Access, store: SettingsStore, freezer: Freezer, actions: 
             Screen.EDITOR -> ProfileEditor(
                 profile = settings.profiles.firstOrNull { it.id == place.about },
                 apps = apps,
+                canHide = canHide,
                 onSave = { profile ->
                     actions.saveProfile(profile)
                     back()

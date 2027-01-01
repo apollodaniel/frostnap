@@ -4,7 +4,9 @@ import android.app.Application
 import android.util.Log
 import androidx.datastore.dataStoreFile
 import io.github.apollodaniel.frostnap.access.Access
+import io.github.apollodaniel.frostnap.access.AccessActions
 import io.github.apollodaniel.frostnap.access.ChosenAccess
+import io.github.apollodaniel.frostnap.access.RootAccess
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
 import io.github.apollodaniel.frostnap.access.UnavailableAccess
 import io.github.apollodaniel.frostnap.core.access.AccessKind
@@ -43,10 +45,12 @@ class FrostnapApp : Application() {
     val history by lazy { HistoryStore(dataStoreFile("history.json")) }
     val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this)) }
     val reminder by lazy { UpdateReminder(this) }
+    val accessActions by lazy { AccessActions(freezer, scope) }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
 
     private fun accessOf(kind: AccessKind): Access = when (kind) {
         AccessKind.SHIZUKU -> ShizukuAccess(this, scope)
+        AccessKind.ROOT -> RootAccess(this, scope)
         else -> UnavailableAccess
     }
 

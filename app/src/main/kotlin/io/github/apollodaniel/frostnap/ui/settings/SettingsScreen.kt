@@ -37,12 +37,14 @@ fun SettingsScreen(
     onChange: ((Settings) -> Settings) -> Unit,
     onUpdate: (Store) -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenAccess: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Page(title = stringResource(R.string.settings), modifier = modifier, onBack = onBack) {
         ScreenOffSettings(settings, onChange, onOpenHistory)
         UpdateSettings(settings, stores, onChange, onUpdate)
+        AccessSettings(settings.access, onOpenAccess)
         Heading(stringResource(R.string.theme))
         Column(Modifier.selectableGroup()) {
             ThemeMode.entries.forEach { mode ->
@@ -107,5 +109,5 @@ private val DELAYS = listOf(0 to R.string.delay_none, 30 to R.string.delay_30s, 
 @Preview
 @Composable
 private fun SettingsPreview() = FrostnapTheme {
-    SettingsScreen(Settings(doze = true, updateReminder = true), Store.entries, {}, {}, {}, {})
+    SettingsScreen(Settings(doze = true, updateReminder = true), Store.entries, {}, {}, {}, {}, {})
 }

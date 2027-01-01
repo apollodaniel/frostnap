@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The access that the settings have, for the rest of the app, which does not know which one it is.
- * It changes only with [choose]. When the access fails, the state says so, and no other takes its place.
+ * It changes only when the settings do, in `Freezer.changeAccess`. When it fails, the state says so, and no other takes its place.
  */
 class ChosenAccess(private val settings: SettingsStore, private val scope: CoroutineScope, private val create: (AccessKind) -> Access) :
     Access {
@@ -31,8 +31,6 @@ class ChosenAccess(private val settings: SettingsStore, private val scope: Corou
     /** Null until the settings are read. */
     private var current: Access? = null
     private var following: Job = follow()
-
-    suspend fun choose(kind: AccessKind) = settings.update { it.copy(access = kind) }
 
     override fun refresh() {
         current?.refresh()

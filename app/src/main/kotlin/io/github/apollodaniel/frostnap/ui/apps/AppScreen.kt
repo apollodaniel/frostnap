@@ -28,10 +28,11 @@ import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
 import io.github.apollodaniel.frostnap.ui.common.Page
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 
-/** Everything about one app, and the choice between the two ways to freeze it. */
+/** Everything about one app, and the choice between the ways to freeze it. */
 @Composable
 fun AppScreen(
     app: AppItem,
+    canHide: Boolean,
     exempt: Boolean,
     busy: Boolean,
     snackbar: SnackbarHostState,
@@ -67,6 +68,13 @@ fun AppScreen(
                 Choice(R.string.disable_text) {
                     OutlinedButton(onClick = { onFreeze(FreezeMode.DISABLE) }, enabled = !busy, modifier = Modifier.testTag("disable")) {
                         Text(stringResource(R.string.disable))
+                    }
+                }
+                if (canHide) {
+                    Choice(R.string.hide_text) {
+                        OutlinedButton(onClick = { onFreeze(FreezeMode.HIDE) }, enabled = !busy, modifier = Modifier.testTag("hide")) {
+                            Text(stringResource(R.string.hide))
+                        }
                     }
                 }
             }
@@ -122,5 +130,5 @@ private fun Exemption(busy: Boolean, onClear: () -> Unit) {
 @Composable
 private fun AppPreview() = FrostnapTheme {
     val app = AppItem("com.example.game", "Game", system = false, state = AppState.Free)
-    AppScreen(app, exempt = true, busy = false, SnackbarHostState(), {}, {}, {}, {}, {})
+    AppScreen(app, canHide = true, exempt = true, busy = false, SnackbarHostState(), {}, {}, {}, {}, {})
 }

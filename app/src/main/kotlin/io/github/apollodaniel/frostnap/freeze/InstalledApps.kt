@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import io.github.apollodaniel.frostnap.core.freeze.SystemState
 
@@ -19,12 +20,23 @@ class InstalledApps(private val context: Context) {
      *
      * Android also counts packages that only bring pictures and measures, dozens of them. They never run, so they stay out.
      */
-    fun read(): List<InstalledApp> = packages.getInstalledApplications(0).filter { it.flags and ApplicationInfo.FLAG_HAS_CODE != 0 }.map {
+    fun read(): List<InstalledApp> {
+        val seen = packages.getInstalledApplications(0)
+        val names = seen.map { it.packageName }.toSet()
+        // A hidden app is only in the longer list, which also has the ones that were removed and left their data.
+        val hidden = packages.getInstalledApplications(PackageManager.MATCH_UNINSTALLED_PACKAGES)
+            .filter { it.packageName !in names && it.flags and ApplicationInfo.FLAG_INSTALLED != 0 }
+        return describe(seen, hidden = false) + describe(hidden, hidden = true)
+    }
+
+    private fun describe(apps: List<ApplicationInfo>, hidden: Boolean) = apps.filter {
+        it.flags and ApplicationInfo.FLAG_HAS_CODE != 0
+    }.map {
         InstalledApp(
             name = it.packageName,
             label = it.loadLabel(packages).toString().ifBlank { it.packageName },
             system = it.flags and ApplicationInfo.FLAG_SYSTEM != 0,
-            state = SystemState(suspended = it.flags and ApplicationInfo.FLAG_SUSPENDED != 0, disabled = !it.enabled)
+            state = SystemState(suspended = it.flags and ApplicationInfo.FLAG_SUSPENDED != 0, disabled = !it.enabled, hidden = hidden)
         )
     }
 

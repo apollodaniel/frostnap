@@ -14,7 +14,7 @@ import java.io.IOException
 import kotlin.system.exitProcess
 
 /**
- * Runs in a process of its own, started by Shizuku as the ADB or root user.
+ * Runs in a process of its own, started by Shizuku as the ADB or root user, or by [RootMain].
  * It is not an Android service. Shizuku creates it by name, with a [Context] that can do little by itself.
  *
  * Calls arrive on several threads. The ones that change something take turns.
@@ -112,6 +112,31 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     @Synchronized
     override fun leaveDoze(): String = answering { idle.leave() }.also { Log.i(TAG, "leave Doze: $it") }
 
+    @Synchronized
+    override fun hide(packageNames: Array<String>): IntArray = answers("hide", packageNames) { apps ->
+        val protectedApps = roles.protectedApps()
+        apps.associateWith { app ->
+            attempt("hide ${app.packageName}") {
+                if (protectedApps.reasonFor(roles.factsOf(app)) != null) {
+                    FreezeResult.PROTECTED
+                } else {
+                    system.forceStop(app.packageName)
+                    setHidden(app, true)
+                }
+            }
+        }
+    }
+
+    @Synchronized
+    override fun unhide(packageNames: Array<String>): IntArray = answers("unhide", packageNames, system::hiddenAppInfo) { apps ->
+        apps.associateWith { app -> attempt("unhide ${app.packageName}") { setHidden(app, false) } }
+    }
+
+    private fun setHidden(app: ApplicationInfo, hidden: Boolean): FreezeResult {
+        system.setHidden(app.packageName, hidden)
+        return doneWhen(system.isHidden(app.packageName) == hidden)
+    }
+
     /** Only some exceptions reach the app. With any other, it would get an empty answer, as if everything had gone well. */
     private fun <T> answering(call: () -> T): T = try {
         call()
@@ -186,13 +211,14 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
 
     private fun doneWhen(done: Boolean) = if (done) FreezeResult.DONE else FreezeResult.REFUSED
 
-    /** The code of each answer, in the order of [packageNames]. [action] gets the apps that are installed. */
+    /** The code of each answer, in the order of [packageNames]. [action] gets the apps that [find] knows. */
     private fun answers(
         what: String,
         packageNames: Array<String>,
+        find: (String) -> ApplicationInfo? = system::appInfo,
         action: (List<ApplicationInfo>) -> Map<ApplicationInfo, FreezeResult>
     ): IntArray {
-        val apps = packageNames.distinct().mapNotNull(::installed)
+        val apps = packageNames.distinct().filter(PackageNames::isValid).mapNotNull(find)
         val results = mutableMapOf<String, FreezeResult>()
         attempt("$what ${apps.size} apps") {
             action(apps).forEach { (app, result) -> results[app.packageName] = result }

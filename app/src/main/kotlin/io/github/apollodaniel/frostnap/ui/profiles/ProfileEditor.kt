@@ -79,7 +79,14 @@ private val namesSaver = listSaver<Set<String>, String>(save = { it.toList() }, 
 
 /** Creates a profile, or changes [profile]. Nothing happens to the apps until it is saved. */
 @Composable
-fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun ProfileEditor(
+    profile: Profile?,
+    apps: List<AppItem>?,
+    canHide: Boolean,
+    onSave: (Profile) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val id = rememberSaveable { profile?.id ?: UUID.randomUUID().toString() }
     val original = remember(profile) { profile ?: Profile(id, name = "") }
     var name by rememberSaveable { mutableStateOf(original.name) }
@@ -124,7 +131,7 @@ fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> 
             )
         }
         item(key = "color") { Colors(color) { color = it } }
-        item(key = "mode") { Modes(mode) { mode = it } }
+        item(key = "mode") { Modes(mode, canHide) { mode = it } }
         item(key = "screen") {
             WithScreen(onScreenOff, untilScreenOn, onScreenOff = { onScreenOff = it }, onUntilScreenOn = { untilScreenOn = it })
         }
@@ -195,20 +202,28 @@ private fun Colors(chosen: ProfileColor, onChoose: (ProfileColor) -> Unit) {
     }
 }
 
+/** The name, and what it does. */
+private fun textsOf(mode: FreezeMode): Pair<Int, Int> = when (mode) {
+    FreezeMode.SUSPEND -> R.string.suspend to R.string.suspend_text
+    FreezeMode.DISABLE -> R.string.disable to R.string.disable_text
+    FreezeMode.HIDE -> R.string.hide to R.string.hide_text
+}
+
 @Composable
-private fun Modes(chosen: FreezeMode, onChoose: (FreezeMode) -> Unit) {
+private fun Modes(chosen: FreezeMode, canHide: Boolean, onChoose: (FreezeMode) -> Unit) {
     Column(Modifier.selectableGroup(), Arrangement.Top) {
         Heading(stringResource(R.string.profile_mode))
-        FreezeMode.entries.forEach { mode ->
-            val suspend = mode == FreezeMode.SUSPEND
+        // A profile that came from another access still shows what it has.
+        FreezeMode.entries.filter { it != FreezeMode.HIDE || canHide || chosen == it }.forEach { mode ->
+            val (name, text) = textsOf(mode)
             ListItem(
                 leadingContent = { RadioButton(selected = mode == chosen, onClick = null) },
-                supportingContent = { Text(stringResource(if (suspend) R.string.suspend_text else R.string.disable_text)) },
+                supportingContent = { Text(stringResource(text)) },
                 modifier = Modifier
                     .selectable(mode == chosen, role = Role.RadioButton) { onChoose(mode) }
                     .testTag("mode_${mode.name.lowercase()}")
             ) {
-                Text(stringResource(if (suspend) R.string.suspend else R.string.disable))
+                Text(stringResource(name))
             }
         }
     }
@@ -252,5 +267,5 @@ private fun Choice(app: AppItem, chosen: Boolean, onChange: (Boolean) -> Unit) {
 @Composable
 private fun EditorPreview() = FrostnapTheme {
     val app = AppItem("com.example.game", "Game", system = false, state = AppState.Free)
-    ProfileEditor(Profile("1", "Games", apps = setOf(app.name)), listOf(app), {}, {})
+    ProfileEditor(Profile("1", "Games", apps = setOf(app.name)), listOf(app), canHide = true, {}, {})
 }

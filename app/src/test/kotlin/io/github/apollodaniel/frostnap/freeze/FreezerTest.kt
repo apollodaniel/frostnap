@@ -2,6 +2,7 @@ package io.github.apollodaniel.frostnap.freeze
 
 import android.os.DeadObjectException
 import android.os.IBinder
+import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.freeze.AppState
 import io.github.apollodaniel.frostnap.core.freeze.Before
 import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
@@ -296,5 +297,56 @@ class FreezerTest {
         File(folder, "settings.json").writeText("{broken")
         assertEquals(emptyList<Profile>(), saved())
         assertEquals("{broken", File(folder, "settings.json.damaged").readText())
+    }
+
+    private suspend fun access() = settings.settings.first().access
+
+    @Test
+    fun `a hidden app is hidden, and comes back`() = runBlocking {
+        freezer.refresh()
+        assertEquals(FreezeResult.DONE, freezer.freeze(GAME, FreezeMode.HIDE))
+        assertTrue(phone.game.hidden)
+        assertEquals(AppState.Frozen(FreezeMode.HIDE, 7), stateOfGame())
+        assertEquals(FreezeResult.DONE, freezer.unfreeze(GAME))
+        assertEquals(AppState.Free, stateOfGame())
+    }
+
+    @Test
+    fun `from shizuku to root, profiles and frozen apps stay`() = runBlocking {
+        freezer.refresh()
+        freezer.saveProfile(Profile("1", "Games", apps = setOf(GAME, CHAT)))
+        freezer.freezeProfile("1")
+        freezer.freeze(MAIL, FreezeMode.DISABLE)
+        val before = store.record.first()
+        assertEquals(emptyMap<String, FreezeResult>(), freezer.changeAccess(AccessKind.ROOT))
+        assertEquals(AccessKind.ROOT, access())
+        assertEquals(before, store.record.first())
+        assertEquals(setOf(GAME, CHAT, MAIL), phone.frozen())
+    }
+
+    @Test
+    fun `from root to shizuku, only the hidden apps are unfrozen`() = runBlocking {
+        freezer.refresh()
+        freezer.changeAccess(AccessKind.ROOT)
+        freezer.freeze(GAME, FreezeMode.HIDE)
+        freezer.freeze(CHAT, FreezeMode.SUSPEND)
+        freezer.changeAccess(AccessKind.SHIZUKU)
+        assertEquals(setOf(CHAT), phone.frozen())
+        assertEquals(setOf(CHAT), recorded().keys)
+        assertEquals(AccessKind.SHIZUKU, access())
+    }
+
+    @Test
+    fun `an app that stays hidden stops the change, unless it is wanted anyway`() = runBlocking {
+        freezer.refresh()
+        freezer.changeAccess(AccessKind.ROOT)
+        freezer.freeze(GAME, FreezeMode.HIDE)
+        service.value = null
+        assertEquals(mapOf(GAME to FreezeResult.REFUSED), freezer.changeAccess(AccessKind.SHIZUKU))
+        assertEquals(AccessKind.ROOT, access())
+
+        freezer.changeAccess(AccessKind.SHIZUKU, anyway = true)
+        assertEquals(AccessKind.SHIZUKU, access())
+        assertEquals(setOf(GAME), recorded().keys)
     }
 }

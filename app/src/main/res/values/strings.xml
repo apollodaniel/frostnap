@@ -132,7 +132,7 @@
     <string name="history">History</string>
     <string name="history_text">What happened each time the screen turned off</string>
     <string name="history_empty">Nothing yet. Choose Doze in the settings, or a profile to freeze when the screen turns off.</string>
-    <string name="history_no_access">Nothing was done, because Shizuku was not running</string>
+    <string name="history_no_access">Nothing was done, because there was no access</string>
     <string name="history_frozen">Frozen: %1$s</string>
     <string name="history_in_use">In use, so left alone: %1$s</string>
     <string name="history_playing">Playing audio, so left alone: %1$s</string>
@@ -148,7 +148,7 @@
     <string name="channel_screen">Watching the screen</string>
     <string name="screen_waiting_title">Waiting for the screen to turn off</string>
     <string name="screen_waiting_text">This notification keeps Frostnap ready</string>
-    <string name="screen_no_access_title">Shizuku is not running</string>
+    <string name="screen_no_access_title">Frostnap has no access</string>
     <string name="screen_no_access_text">Nothing is frozen when the screen turns off. Tap to fix it.</string>
 
     <string name="updates">Updating the apps</string>
@@ -163,8 +163,8 @@
     <string name="reminder_text">Tap to unfreeze them and open %1$s</string>
     <string name="unfreezing">Unfreezing the apps</string>
     <string name="update_failed">Could not unfreeze all the apps. Is there free space on the phone?</string>
-    <string name="update_no_access">Shizuku is not running, so the apps are still frozen</string>
-    <string name="freeze_again_no_access">Shizuku is not running. The apps freeze again when it is back.</string>
+    <string name="update_no_access">Frostnap has no access now, so the apps are still frozen</string>
+    <string name="freeze_again_no_access">Frostnap has no access now. The apps freeze again when it is back.</string>
     <plurals name="update_stuck">
         <item quantity="one">%1$d app could not be unfrozen</item>
         <item quantity="other">%1$d apps could not be unfrozen</item>
@@ -193,4 +193,31 @@
     <string name="thanks_enforcedoze">Forcing Doze. It continues ForceDoze.</string>
     <string name="thanks_shizuku">Access without root</string>
     <string name="created_by">Created by Apollo Daniel</string>
+
+    <string name="access">Access</string>
+    <string name="access_open_text">How Frostnap gets permission to freeze apps and force Doze</string>
+    <string name="access_suggested">Suggested for this phone</string>
+    <string name="access_shizuku">Shizuku</string>
+    <string name="access_shizuku_text">Works on any phone. Without root, it has to be started again after each restart.</string>
+    <string name="access_root">Root</string>
+    <string name="access_root_text">For phones with Magisk, KernelSU or similar. It starts by itself after a restart, and can also hide apps.</string>
+    <string name="access_change_text">Your profiles stay, and frozen apps stay frozen. Only the ones that the new access could not unfreeze are unfrozen before the change.</string>
+    <plurals name="access_held">
+        <item quantity="one">%1$d app is still frozen</item>
+        <item quantity="other">%1$d apps are still frozen</item>
+    </plurals>
+    <string name="access_held_text">Only the access in use can unfreeze them, and it did not. Nothing was changed. If you change anyway, they stay frozen until you come back to it.</string>
+    <string name="access_keep">Keep the access in use</string>
+    <string name="access_anyway">Change anyway</string>
+    <string name="access_other">Use another access</string>
+    <string name="root_missing_title">Root was not found</string>
+    <string name="root_missing_text">If this phone has root, open the app that manages it, such as Magisk or KernelSU, and allow Frostnap there. Then try again. If it does not, use Shizuku.</string>
+    <string name="root_refused_title">Root was refused</string>
+    <string name="root_refused_text">Open the app that manages root, such as Magisk or KernelSU, and allow Frostnap there. Then try again.</string>
+    <string name="root_connecting_text">If the app that manages root asks, allow Frostnap.</string>
+    <string name="root_failed_text">Root was allowed, but the service of Frostnap did not start. Try again. If it goes on, restart the phone.</string>
+    <string name="root_ready_text">Connected with root access.</string>
+    <string name="hide">Hide</string>
+    <string name="hide_text">Closes the app and hides it from the whole phone, as if it were not installed. Its data stays.</string>
+    <string name="state_hidden">Hidden</string>
 </resources>

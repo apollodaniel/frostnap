@@ -135,7 +135,7 @@
     <string name="history">Histórico</string>
     <string name="history_text">O que aconteceu cada vez que a tela apagou</string>
     <string name="history_empty">Nada ainda. Escolha o Doze nas configurações, ou um perfil para congelar quando a tela apaga.</string>
-    <string name="history_no_access">Nada foi feito, porque o Shizuku não estava rodando</string>
+    <string name="history_no_access">Nada foi feito, porque não havia acesso</string>
     <string name="history_frozen">Congelados: %1$s</string>
     <string name="history_in_use">Em uso, por isso ficou de fora: %1$s</string>
     <string name="history_playing">Tocando áudio, por isso ficou de fora: %1$s</string>
@@ -151,7 +151,7 @@
     <string name="channel_screen">Atenção à tela</string>
     <string name="screen_waiting_title">Esperando a tela apagar</string>
     <string name="screen_waiting_text">Esta notificação mantém o Frostnap pronto</string>
-    <string name="screen_no_access_title">O Shizuku não está rodando</string>
+    <string name="screen_no_access_title">O Frostnap está sem acesso</string>
     <string name="screen_no_access_text">Nada é congelado quando a tela apaga. Toque para resolver.</string>
 
     <string name="updates">Atualização dos apps</string>
@@ -164,8 +164,8 @@
     <string name="reminder_text">Toque para descongelar e abrir: %1$s</string>
     <string name="unfreezing">Descongelando os apps</string>
     <string name="update_failed">Não deu para descongelar todos os apps. Há espaço livre no celular?</string>
-    <string name="update_no_access">O Shizuku não está rodando, então os apps continuam congelados</string>
-    <string name="freeze_again_no_access">O Shizuku não está rodando. Os apps voltam a congelar quando ele voltar.</string>
+    <string name="update_no_access">O Frostnap está sem acesso agora, então os apps continuam congelados</string>
+    <string name="freeze_again_no_access">O Frostnap está sem acesso agora. Os apps congelam de novo quando ele voltar.</string>
     <plurals name="update_stuck">
         <item quantity="one">%1$d app não pôde ser descongelado</item>
         <item quantity="many">%1$d apps não puderam ser descongelados</item>
@@ -195,4 +195,32 @@
     <string name="thanks_enforcedoze">Forçar o Doze. Dá continuidade ao ForceDoze.</string>
     <string name="thanks_shizuku">Acesso sem root</string>
     <string name="created_by">Criado por Apollo Daniel</string>
+
+    <string name="access">Acesso</string>
+    <string name="access_open_text">Como o Frostnap consegue permissão para congelar apps e forçar o Doze</string>
+    <string name="access_suggested">Sugerido para este celular</string>
+    <string name="access_shizuku">Shizuku</string>
+    <string name="access_shizuku_text">Funciona em qualquer celular. Sem root, precisa ser iniciado de novo a cada reinício.</string>
+    <string name="access_root">Root</string>
+    <string name="access_root_text">Para celulares com Magisk, KernelSU ou parecido. Volta sozinho depois de reiniciar e também pode ocultar apps.</string>
+    <string name="access_change_text">Seus perfis ficam, e os apps congelados continuam congelados. Só os que o novo acesso não conseguiria descongelar são descongelados antes da troca.</string>
+    <plurals name="access_held">
+        <item quantity="one">%1$d app continua congelado</item>
+        <item quantity="many">%1$d de apps continuam congelados</item>
+        <item quantity="other">%1$d apps continuam congelados</item>
+    </plurals>
+    <string name="access_held_text">Só o acesso em uso pode descongelar, e ele não conseguiu. Nada mudou. Se você trocar mesmo assim, eles ficam congelados até você voltar para ele.</string>
+    <string name="access_keep">Manter o acesso em uso</string>
+    <string name="access_anyway">Trocar mesmo assim</string>
+    <string name="access_other">Usar outro acesso</string>
+    <string name="root_missing_title">Root não encontrado</string>
+    <string name="root_missing_text">Se este celular tem root, abra o app que cuida dele, como o Magisk ou o KernelSU, e permita o Frostnap. Depois tente de novo. Se não tem, use o Shizuku.</string>
+    <string name="root_refused_title">O root foi negado</string>
+    <string name="root_refused_text">Abra o app que cuida do root, como o Magisk ou o KernelSU, e permita o Frostnap. Depois tente de novo.</string>
+    <string name="root_connecting_text">Se o app que cuida do root perguntar, permita o Frostnap.</string>
+    <string name="root_failed_text">O root foi permitido, mas o serviço do Frostnap não iniciou. Tente de novo. Se continuar, reinicie o celular.</string>
+    <string name="root_ready_text">Conectado com acesso de root.</string>
+    <string name="hide">Ocultar</string>
+    <string name="hide_text">Fecha o app e o esconde do celular inteiro, como se não estivesse instalado. Os dados dele ficam.</string>
+    <string name="state_hidden">Oculto</string>
 </resources>
