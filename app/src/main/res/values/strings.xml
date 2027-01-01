@@ -173,6 +173,8 @@
     <string name="reminder">Remind me every day</string>
     <string name="reminder_setting_text">A tap unfreezes the apps and opens the store. They freeze again after the updates.</string>
     <string name="reminder_time">Time</string>
+    <string name="hour">Hour</string>
+    <string name="minute">Minute</string>
     <string name="update_now">Update now in %1$s</string>
     <string name="play_store" translatable="false">Play Store</string>
     <string name="droidify" translatable="false">Droid-ify</string>
@@ -415,8 +417,8 @@
     <string name="doze_exempt_more">These apps go on working while the phone is in Doze, and use battery in it. It is the list of Android itself, so a change here also shows in its settings.</string>
     <string name="doze_exempt_system">Came with the phone and cannot be changed</string>
     <string name="silent">Apps that stay silent in Doze</string>
-    <string name="silent_text">Their notifications wait until the screen turns on</string>
-    <string name="silent_more">While Frostnap keeps the phone in Doze, Android hides the notifications of these apps, without a sound. When the screen turns on, they appear. An alarm clock or a calling app also needs its notification, so leave it out.</string>
+    <string name="silent_text">Their notifications wait until the screen turns on or Doze ends</string>
+    <string name="silent_more">While Frostnap keeps the phone in Doze, Android hides the notifications of these apps, without a sound. They appear when the screen turns on or Doze ends. An alarm clock or a calling app also needs its notification, so leave it out.</string>
     <string name="stats">Statistics</string>
     <string name="stats_text">Time in Doze and battery used with the screen off</string>
     <string name="stats_empty">Nothing yet. Frostnap measures while Doze is on, or while a profile waits for the screen to turn off.</string>

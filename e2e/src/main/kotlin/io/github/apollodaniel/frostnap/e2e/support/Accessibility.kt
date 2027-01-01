@@ -39,6 +39,22 @@ object Accessibility {
                     Locale.ENGLISH
                 )} [${it.element?.resourceName ?: it.element?.text}]"
             }
+            .plus(withoutName(root))
             .onEach { Log.w(E2eTest.TAG, "Accessibility: $it") }
     }
+
+    /** A screen reader goes over what has nothing to say, and the checks above do not see that in a button made with Compose. */
+    private fun withoutName(node: AccessibilityNodeInfo): List<String> {
+        // Right after a change, Android can still answer with the lines of before, which have lost what was in them.
+        if (!node.refresh()) return emptyList()
+        val silent = node.isClickable && node.isVisibleToUser && !hasName(node)
+        val children = (0 until node.childCount).mapNotNull(node::getChild).flatMap(::withoutName)
+        return if (silent) children + "ERROR no name for a screen reader [${node.viewIdResourceName}]" else children
+    }
+
+    private fun hasName(node: AccessibilityNodeInfo): Boolean = !node.text.isNullOrBlank() ||
+        !node.contentDescription.isNullOrBlank() ||
+        !node.hintText.isNullOrBlank() ||
+        // What can be tapped inside it is read on its own.
+        (0 until node.childCount).mapNotNull(node::getChild).any { !it.isClickable && hasName(it) }
 }

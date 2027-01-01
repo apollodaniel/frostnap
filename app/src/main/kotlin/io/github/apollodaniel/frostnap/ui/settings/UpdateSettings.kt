@@ -3,13 +3,8 @@ package io.github.apollodaniel.frostnap.ui.settings
 import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,8 +15,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.core.settings.Settings
 import io.github.apollodaniel.frostnap.ui.common.Heading
@@ -69,25 +62,6 @@ internal fun UpdateSettings(
             choosing = false
         }
     }
-}
-
-/** With the keyboard and not with a clock face, which does not fit with large text. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TimeQuestion(minutes: Int, onCancel: () -> Unit, onChoose: (Int) -> Unit) {
-    val state = rememberTimePickerState(initialHour = minutes / 60, initialMinute = minutes % 60)
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.reminder_time)) },
-        text = { TimeInput(state) },
-        confirmButton = {
-            TextButton(onClick = { onChoose(state.hour * 60 + state.minute) }, modifier = Modifier.testTag("saveTime")) {
-                Text(stringResource(R.string.save))
-            }
-        },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
-        modifier = Modifier.semantics { testTagsAsResourceId = true }
-    )
 }
 
 /** As the phone shows the time, with 12 or 24 hours. */
