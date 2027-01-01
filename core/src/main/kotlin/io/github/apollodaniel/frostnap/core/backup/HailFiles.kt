@@ -52,7 +52,7 @@ internal object HailFiles {
         val apps = content.map(::app)
         val names = tagContent?.associate { tag ->
             tag as JsonObject
-            tag.getValue("id").int() to (tag.text("tag") ?: damaged()).trim().take(200).ifEmpty { NAME }
+            tag.getValue("id").int() to (tag.text("tag") ?: damaged()).trim().take(MAX_TEXT).ifEmpty { NAME }
         }
         val used = apps.flatMap { it.tags }.toSet()
         // In the order of the tabs of Hail, and then the ones without a name.

@@ -72,18 +72,16 @@ class Switches(file: File, private val service: StateFlow<IPrivilegedService?>, 
             for (switch in Switch.entries.filter { it in chosen && it !in leaveAlone }) {
                 if (stop()) break
                 val on = read(switch) ?: continue
-                if (on == switch.asleep) {
-                    // From before, when the app was closed in the middle.
-                    if (switch in store.data.first().toGiveBack) result = result.copy(turnedOff = result.turnedOff + switch)
-                    continue
-                }
+                // One that is in the file may still be on its way back, and only looks off. Asking again stops that.
+                if (on == switch.asleep && switch !in store.data.first().toGiveBack) continue
                 store.updateData { it.with(switch) }
                 // Without an answer, it may have changed. It stays in the file, and is given back later.
                 val after = set(switch, switch.asleep) ?: break
                 result = if (after == switch.asleep) {
                     result.copy(turnedOff = result.turnedOff + switch)
                 } else {
-                    giveBack(switch)
+                    // Always asked, because a slow change may still come after this, with the file already empty.
+                    if (set(switch, !switch.asleep) == !switch.asleep) store.updateData { it.without(switch) }
                     result.copy(refused = result.refused + switch)
                 }
             }

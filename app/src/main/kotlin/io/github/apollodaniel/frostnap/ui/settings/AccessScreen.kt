@@ -112,8 +112,13 @@ private fun Held(held: HeldChange, onAnyway: (AccessKind) -> Unit, onGiveUp: () 
             Modifier.padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
             Arrangement.spacedBy(8.dp)
         ) {
-            Text(pluralStringResource(R.plurals.access_held, held.apps, held.apps), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.access_held_text))
+            val title = if (held.radios) {
+                stringResource(R.string.access_radios)
+            } else {
+                pluralStringResource(R.plurals.access_held, held.apps, held.apps)
+            }
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(if (held.radios) R.string.access_radios_text else R.string.access_held_text))
             Button(onClick = onGiveUp, modifier = Modifier.testTag("accessKeep")) { Text(stringResource(R.string.access_keep)) }
             TextButton(onClick = { onAnyway(held.to) }, modifier = Modifier.testTag("accessAnyway")) {
                 Text(stringResource(R.string.access_anyway))

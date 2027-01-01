@@ -86,7 +86,9 @@ class OwnerService(private val context: Context, private val admin: ComponentNam
 
     override fun hideNotifications(packageNames: Array<String>): IntArray = distractions(packageNames)
 
-    override fun showNotifications(packageNames: Array<String>, before: IntArray): IntArray = distractions(packageNames)
+    /** No answer at all, so that what another access hid is not forgotten. */
+    override fun showNotifications(packageNames: Array<String>, before: IntArray): IntArray =
+        throw IllegalStateException("An owner cannot show notifications again")
 
     /** Only the shell user and root can force Doze. */
     override fun dozeState(): String = DozeState.UNAVAILABLE

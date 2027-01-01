@@ -26,8 +26,11 @@ class DozeApps(private val system: SystemCalls) {
         wanted.entries.groupBy({ it.value }, { it.key }).forEach { (flags, names) -> system.setDistractions(names.toTypedArray(), flags) }
     }
 
+    /** Also when root hid it. */
+    private fun isInstalled(name: String) = system.appInfo(name) != null || system.hiddenAppInfo(name) != null
+
     /** An app that is there and has no number is a report that did not end, and not an app without restrictions. */
-    private fun distractionsOf(name: String): Int = if (PackageNames.isValid(name) && system.appInfo(name) != null) {
+    private fun distractionsOf(name: String): Int = if (PackageNames.isValid(name) && isInstalled(name)) {
         Distractions.of(report("package", name)).also { check(it != Distractions.UNKNOWN) { "No restrictions in the report of $name" } }
     } else {
         Distractions.UNKNOWN
