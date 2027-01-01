@@ -26,6 +26,7 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'mustFail', test: 'access.ConnectionTest#readyWithAdbAccess' },
     { do: 'test', tests: ['access.WithoutShizukuTest'] },
     { do: 'test', tests: ['access.PermissionTest', 'access.ConnectionTest'] },
+    { do: 'test', tests: ['freeze.FreezeTest', 'profiles.ProfileTest'] },
   ],
   lifecycle: [
     { do: 'test', tests: ['lifecycle.LaunchTest', 'lifecycle.SettingsTest'] },
@@ -34,8 +35,6 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'reboot' },
     { do: 'test', tests: [`${RESTART}#after_keepsChoicesAndConnectsAgain`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
-    // It gives the permission and clears the data, and the restart needs a phone where nobody did that.
-    { do: 'test', tests: ['freeze.FreezeTest'] },
   ],
   ui: [{ do: 'test', tests: ['ui.LookTest'] }],
   coexist: [
@@ -46,7 +45,7 @@ export const STEPS: Record<Suite, Step[]> = {
   stress: [{ do: 'test', tests: ['stress.EnduranceTest'] }],
   touches: [{ do: 'test', tests: ['stress.RandomTouchesTest'] }],
   freeze: [
-    { do: 'test', tests: ['freeze.FreezeProbeTest'] },
+    { do: 'test', tests: ['freeze.FreezeProbeTest', 'freeze.CrowdProbeTest', 'profiles.CrowdTest'] },
     ...Array.from({ length: 5 }, () => FREEZE_ROUND).flat(),
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
   ],

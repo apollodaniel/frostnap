@@ -83,14 +83,22 @@ object Frostnap {
         }
     }
 
-    fun tap(tag: String) = retryWhenStale { find(tag).click() }
+    /** A button is off while the change of the tap before is on its way. */
+    fun tap(tag: String) {
+        retryWhenStale { Device.waitUntil("$tag to be on") { find(tag).isEnabled } }
+        retryWhenStale { find(tag).click() }
+    }
 
     /** Leaves only this app in the list. The field is at the top, so a list that was scrolled goes back first. */
     fun search(text: String) {
+        // The home screen opens on the profiles.
+        if (hasTag("tab_apps") && !find("tab_apps").isSelected) tap("tab_apps")
+        // In the editor of a profile, the field comes after the other choices.
+        var direction = if (hasTag("saveProfile")) Direction.DOWN else Direction.UP
         Device.waitUntil("the search to have $text") {
             val field = Device.ui.findObject(By.res("search"))
             if (field == null) {
-                scroll(Direction.UP)
+                if (!scroll(direction)) direction = Direction.reverse(direction)
             } else if (field.text != text) {
                 field.text = text
             }
@@ -105,22 +113,38 @@ object Frostnap {
 
     fun hasTag(tag: String): Boolean = Device.ui.hasObject(By.res(tag))
 
+    fun type(tag: String, text: String) = retryWhenStale { find(tag).text = text }
+
+    /** Makes a profile as a person would, starting from the home screen. */
+    fun createProfile(name: String, apps: List<Sleeper>) {
+        tap("tab_profiles")
+        tap("newProfile")
+        type("profileName", name)
+        for (app in apps) {
+            search(app.label)
+            tap("choose_${app.name}")
+            waitUntilChosen("choose_${app.name}")
+        }
+        tap("saveProfile")
+        find("profile_$name")
+    }
+
     fun waitUntilChosen(tag: String) = Device.waitUntil("$tag to be chosen") { find(tag).let { it.isChecked || it.isSelected } }
 
     fun textOf(tag: String): String = retryWhenStale { find(tag).text.orEmpty() }
 
     fun has(selector: BySelector): Boolean = Device.ui.hasObject(selector.pkg(Device.target))
 
-    private fun scroll(direction: Direction) {
-        try {
-            Device.ui.findObject(By.pkg(Device.target).scrollable(true))?.run {
-                // The list goes under the title, and a gesture that starts on the title moves nothing.
-                setGestureMarginPercentage(0.2f)
-                scroll(direction, 0.5f)
-            }
-        } catch (_: StaleObjectException) {
-            // The screen changed. The next try sees the new one.
-        }
+    /** False at the end of the list. */
+    private fun scroll(direction: Direction): Boolean = try {
+        Device.ui.findObject(By.pkg(Device.target).scrollable(true))?.run {
+            // The list goes under the title, and a gesture that starts on the title moves nothing.
+            setGestureMarginPercentage(0.2f)
+            scroll(direction, 0.5f)
+        } ?: false
+    } catch (_: StaleObjectException) {
+        // The screen changed. The next try sees the new one.
+        true
     }
 
     /** The tree can change between finding an element and using it. */

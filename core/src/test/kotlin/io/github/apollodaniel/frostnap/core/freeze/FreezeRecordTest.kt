@@ -9,16 +9,22 @@ class FreezeRecordTest {
 
     @Test
     fun `apps come in and go out`() {
-        val record = FreezeRecord() + ("a.b" to app) + ("c.d" to app.copy(mode = FreezeMode.DISABLE))
+        val record = FreezeRecord() + mapOf("a.b" to app, "c.d" to app.copy(mode = FreezeMode.DISABLE))
         assertEquals(setOf("a.b", "c.d"), record.apps.keys)
-        assertEquals(setOf("c.d"), (record - "a.b").apps.keys)
+        assertEquals(setOf("c.d"), (record - setOf("a.b")).apps.keys)
     }
 
     @Test
     fun `the format of version 1 stays readable`() {
         val file = """{"version":1,"apps":{"a.b":{"mode":"suspend","since":1700000000000,"before":{"background":3,"enabled":0}}}}"""
-        assertEquals(FreezeRecord() + ("a.b" to app), FreezeRecordCodec.decode(file))
-        assertEquals(file, FreezeRecordCodec.encode(FreezeRecord() + ("a.b" to app)))
+        // From before the profiles, when every app was frozen by hand.
+        assertEquals(FreezeRecord() + mapOf("a.b" to app.copy(byHand = true)), FreezeRecordCodec.decode(file))
+    }
+
+    @Test
+    fun `the file keeps the active profiles, and which apps they froze`() {
+        val record = FreezeRecord(apps = mapOf("a.b" to app, "c.d" to app.copy(byHand = false)), active = setOf("1"))
+        assertEquals(record, FreezeRecordCodec.decode(FreezeRecordCodec.encode(record)))
     }
 
     @Test

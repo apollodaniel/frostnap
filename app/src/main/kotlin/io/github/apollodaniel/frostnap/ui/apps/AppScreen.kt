@@ -37,6 +37,7 @@ fun AppScreen(
     snackbar: SnackbarHostState,
     onFreeze: (FreezeMode) -> Unit,
     onUnfreeze: () -> Unit,
+    onUnfreezeAndOpen: () -> Unit,
     onClearExemption: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -71,7 +72,10 @@ fun AppScreen(
             }
             if (state is AppState.Frozen) {
                 Choice(R.string.unfreeze_text) {
-                    Button(onClick = onUnfreeze, enabled = !busy, modifier = Modifier.testTag("unfreeze")) {
+                    Button(onClick = onUnfreezeAndOpen, enabled = !busy, modifier = Modifier.testTag("unfreezeAndOpen")) {
+                        Text(stringResource(R.string.unfreeze_and_open))
+                    }
+                    OutlinedButton(onClick = onUnfreeze, enabled = !busy, modifier = Modifier.testTag("unfreeze")) {
                         Text(stringResource(R.string.unfreeze))
                     }
                 }
@@ -118,5 +122,5 @@ private fun Exemption(busy: Boolean, onClear: () -> Unit) {
 @Composable
 private fun AppPreview() = FrostnapTheme {
     val app = AppItem("com.example.game", "Game", system = false, state = AppState.Free)
-    AppScreen(app, exempt = true, busy = false, SnackbarHostState(), {}, {}, {}, {})
+    AppScreen(app, exempt = true, busy = false, SnackbarHostState(), {}, {}, {}, {}, {})
 }

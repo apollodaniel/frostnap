@@ -15,7 +15,21 @@ You need Java 21, the Android SDK and [Bun](https://bun.sh/).
 | `./gradlew ktlintCheck :app:lintRelease` | Code format and Android lint. `ktlintFormat` fixes the format |
 | `bun test` and `bun run typecheck` | Tests and types of the project scripts |
 
-To run an end-to-end suite on an emulator or device that is already on:
+### End-to-end tests on emulators
+
+On Linux, one command builds, starts the emulators and shows what failed. It runs one test in less than a minute, so a test can be right before it reaches a pull request:
+
+```bash
+bun run e2e:local freeze.FreezeTest#undo_unfreezes
+bun run e2e:local lifecycle --on api-34,tablet
+bun run e2e:local --stop
+```
+
+It takes a suite, or any number of tests, and up to 3 devices of [`matrix.ts`](../tools/lib/matrix.ts). Without `--on`, it uses Android 12, 14 and 16. The system images have to be installed. The emulators stay on for the next run, live in the temporary folder, apart from your other emulators, and close by themselves after an hour.
+
+On some computers, the emulator of Android 17 restarts by itself with a graphics error. The workflows cover that version.
+
+To run a suite on an emulator or device that is already on:
 
 ```bash
 ./gradlew :app:assemblePreview :e2e:assemblePreview
@@ -39,8 +53,8 @@ The workflow is [`ci.yml`](../.github/workflows/ci.yml).
 | `static` | Secrets, commit messages, scripts, workflows, code format, Android lint |
 | `unit` | Unit tests and coverage |
 | `build` | Builds the APK and the tests, and compares the size with `main` |
-| `devices / access` | Android 12 to 17: Shizuku missing, stopped, denied, allowed, taken away, killed and restarted |
-| `devices / lifecycle` | Android 12 to 17: launch, settings, rotation, the system closing the app, restart of the device. Freezing: both modes, undo, protected apps, apps frozen by something else, and a restart with an app frozen |
+| `devices / access` | Android 12 to 17: Shizuku missing, stopped, denied, allowed, taken away, killed and restarted. Freezing: both modes, undo, protected apps, apps frozen by something else. Profiles: one tap for all, apps in two of them, one that fails, editing and deleting |
+| `devices / lifecycle` | Android 12 to 17: launch, settings, rotation, the system closing the app, restart of the device. A restart with an app frozen |
 | `devices / ui` | Phone, tablet and foldable: light and dark, both languages, right to left, text at 200%, accessibility |
 | `devices / upgrade` | Updates from the last APK of `main` and checks that everything was kept |
 | `gate` | Passes only when all of the above did, or were skipped for a change in documentation |
@@ -53,7 +67,7 @@ The APK of a pull request is called **Frostnap Preview**. It has a package name 
 
 [`nightly.yml`](../.github/workflows/nightly.yml) runs what is too long or too unusual for a pull request:
 
-- 500 times freezing and unfreezing the same app, with restarts in between, on every Android version;
+- 500 times freezing and unfreezing the same app, with restarts in between, on every Android version, and a profile with 200 apps;
 - hundreds of forced failures and restarts, random touches, and the screen going off with Doze forced;
 - system images with the Play Store, with 16 KB memory pages, and of newer and preview versions of Android;
 - other versions of Shizuku, and Hail and EnforceDoze installed side by side;
@@ -67,7 +81,7 @@ To repeat a test that failed, or to try a fix, there is no need to run everythin
 gh workflow run nightly.yml --ref my-branch -f suite=access -f device=api-35
 ```
 
-It takes any suite and device from this page, including those of a pull request. Leave one of them out to run all of its kind. A run like this publishes nothing, opens no issue and does not count for `gate`. The names are in [`matrix.ts`](../tools/lib/matrix.ts).
+It takes any suite and one or more devices from this page, as in `-f device=api-31,api-36`, including those of a pull request. Leave one of them out to run all of its kind. A run like this publishes nothing, opens no issue and does not count for `gate`. The names are in [`matrix.ts`](../tools/lib/matrix.ts).
 
 ### Results
 

@@ -11,14 +11,14 @@ interface IPrivilegedService {
     /** Every installed app that is never frozen: the package name, and the name of its Protection. */
     Map<String, String> protectedApps() = 2;
 
-    /** What freezing will change, as it is now: the background mode and the enabled state. Null when not installed. */
-    int[] before(String packageName) = 3;
+    /** What freezing will change, as it is now: the background mode and the enabled state of each app, one after the other. */
+    int[] before(in String[] packageNames) = 3;
 
-    /** Suspends the app, or disables it. Returns the code of a FreezeResult. */
-    int freeze(String packageName, boolean disable) = 4;
+    /** Suspends the apps, or disables them. Returns the code of a FreezeResult for each one. */
+    int[] freeze(in String[] packageNames, boolean disable) = 4;
 
     /** Undoes freeze, with the numbers that before returned. It changes only what is still as freeze left it. */
-    int unfreeze(String packageName, boolean disabled, int background, int enabled) = 5;
+    int[] unfreeze(in String[] packageNames, boolean disabled, in int[] before) = 5;
 
     /** Clears the mark that makes Android refuse to suspend the app. Returns the code of a FreezeResult. */
     int clearExemption(String packageName) = 6;

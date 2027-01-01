@@ -35,76 +35,117 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
         }
     }
 
-    override fun before(packageName: String): IntArray? = installed(packageName)?.let {
-        intArrayOf(system.backgroundMode(it), system.enabledState(packageName))
-    }
-
-    @Synchronized
-    override fun freeze(packageName: String, disable: Boolean): Int = answer("freeze $packageName") {
-        val app = installed(packageName)
-        when {
-            app == null -> FreezeResult.NOT_INSTALLED
-            roles.protectedApps().reasonFor(roles.factsOf(app)) != null -> FreezeResult.PROTECTED
-            disable -> disable(app)
-            system.isExempt(app) -> FreezeResult.EXEMPT
-            else -> suspend(app)
-        }
-    }
-
-    @Synchronized
-    override fun unfreeze(packageName: String, disabled: Boolean, background: Int, enabled: Int): Int = answer("unfreeze $packageName") {
-        val app = installed(packageName)
-        when {
-            app == null -> FreezeResult.NOT_INSTALLED
-
-            disabled -> {
-                if (system.enabledState(packageName) == DISABLED) system.setEnabledState(packageName, enabled)
-                doneWhen(system.enabledState(packageName) != DISABLED)
-            }
-
-            else -> {
-                system.setSuspended(packageName, false)
-                val free = !isSuspended(packageName)
-                if (free) giveBackBackground(app, background)
-                doneWhen(free)
+    override fun before(packageNames: Array<String>): IntArray {
+        // An app that is not installed keeps the zeros, and freeze says so.
+        val numbers = IntArray(packageNames.size * 2)
+        packageNames.forEachIndexed { index, name ->
+            attempt("read $name") {
+                installed(name)?.let {
+                    numbers[index * 2] = system.backgroundMode(it)
+                    numbers[index * 2 + 1] = system.enabledState(name)
+                }
+                FreezeResult.DONE
             }
         }
+        return numbers
     }
 
     @Synchronized
-    override fun clearExemption(packageName: String): Int = answer("clear the exemption of $packageName") {
-        val app = installed(packageName)
-        when {
-            app == null -> FreezeResult.NOT_INSTALLED
+    override fun freeze(packageNames: Array<String>, disable: Boolean): IntArray = answers("freeze", packageNames) { apps ->
+        val protectedApps = roles.protectedApps()
+        val refused = apps.associateWith { app ->
+            attempt("look at ${app.packageName}") {
+                when {
+                    protectedApps.reasonFor(roles.factsOf(app)) != null -> FreezeResult.PROTECTED
+                    !disable && system.isExempt(app) -> FreezeResult.EXEMPT
+                    else -> FreezeResult.DONE
+                }
+            }
+        }.filterValues { it != FreezeResult.DONE }
+        val allowed = apps - refused.keys
+        refused + if (disable) allowed.associateWith(::disable) else suspend(allowed)
+    }
 
-            roles.protectedApps().reasonFor(roles.factsOf(app)) != null -> FreezeResult.PROTECTED
+    @Synchronized
+    override fun unfreeze(packageNames: Array<String>, disabled: Boolean, before: IntArray): IntArray =
+        answers("unfreeze", packageNames) { apps ->
+            val place = packageNames.withIndex().associate { (index, name) -> name to index * 2 }
+            if (disabled) {
+                apps.associateWith { enable(it, before[place.getValue(it.packageName) + 1]) }
+            } else {
+                setSuspended(apps, false)
+                apps.associateWith { app ->
+                    attempt("unfreeze ${app.packageName}") {
+                        val free = !isSuspended(app.packageName)
+                        if (free) giveBackBackground(app, before[place.getValue(app.packageName)])
+                        doneWhen(free)
+                    }
+                }
+            }
+        }
 
-            else -> {
+    @Synchronized
+    override fun clearExemption(packageName: String): Int = answers("clear the exemption of", arrayOf(packageName)) { apps ->
+        apps.associateWith { app ->
+            if (roles.protectedApps().reasonFor(roles.factsOf(app)) != null) {
+                FreezeResult.PROTECTED
+            } else {
                 system.clearExemption(app)
                 doneWhen(!system.isExempt(app))
             }
         }
-    }
+    }.single()
 
-    /** Restricted and closed first, so that nothing starts the app again before it is suspended. */
-    private fun suspend(app: ApplicationInfo): FreezeResult {
-        val background = system.backgroundMode(app)
-        var frozen = false
-        try {
-            system.setBackgroundMode(app, RESTRICTED)
-            system.forceStop(app.packageName)
-            system.setSuspended(app.packageName, true)
-            frozen = isSuspended(app.packageName)
-        } finally {
-            if (!frozen) giveBackBackground(app, background)
+    /**
+     * Restricted first, so that nothing starts the apps again, and closed last, because that takes much longer than the rest.
+     * The answer comes from what Android says about each app, not from the call.
+     */
+    private fun suspend(apps: List<ApplicationInfo>): Map<ApplicationInfo, FreezeResult> {
+        val background = mutableMapOf<ApplicationInfo, Int>()
+        val restricted = apps.filter { app ->
+            val result = attempt("restrict ${app.packageName}") {
+                background[app] = system.backgroundMode(app)
+                system.setBackgroundMode(app, RESTRICTED)
+                FreezeResult.DONE
+            }
+            result == FreezeResult.DONE
         }
-        return doneWhen(frozen)
+        setSuspended(restricted, true)
+        val results = apps.associateWith { app ->
+            attempt("suspend ${app.packageName}") {
+                val frozen = isSuspended(app.packageName)
+                if (!frozen) background[app]?.let { giveBackBackground(app, it) }
+                doneWhen(frozen)
+            }
+        }
+        results.filterValues { it == FreezeResult.DONE }.keys.forEach { app ->
+            attempt("close ${app.packageName}") {
+                system.forceStop(app.packageName)
+                FreezeResult.DONE
+            }
+        }
+        return results
     }
 
-    private fun disable(app: ApplicationInfo): FreezeResult {
+    /** All in one call. If Android refuses the call because of one app, the others still get their turn. */
+    private fun setSuspended(apps: List<ApplicationInfo>, suspended: Boolean) {
+        if (apps.isEmpty()) return
+        val result = attempt("change ${apps.size} apps at once") {
+            system.setSuspended(apps.map { it.packageName }.toTypedArray(), suspended)
+            FreezeResult.DONE
+        }
+        if (result != FreezeResult.DONE && apps.size > 1) apps.forEach { setSuspended(listOf(it), suspended) }
+    }
+
+    private fun disable(app: ApplicationInfo) = attempt("disable ${app.packageName}") {
         system.forceStop(app.packageName)
         system.setEnabledState(app.packageName, DISABLED)
-        return doneWhen(system.enabledState(app.packageName) == DISABLED)
+        doneWhen(system.enabledState(app.packageName) == DISABLED)
+    }
+
+    private fun enable(app: ApplicationInfo, state: Int) = attempt("enable ${app.packageName}") {
+        if (system.enabledState(app.packageName) == DISABLED) system.setEnabledState(app.packageName, state)
+        doneWhen(system.enabledState(app.packageName) != DISABLED)
     }
 
     /** Someone may have changed it in the meantime, and then that choice stays. */
@@ -120,19 +161,35 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
 
     private fun doneWhen(done: Boolean) = if (done) FreezeResult.DONE else FreezeResult.REFUSED
 
-    /** Android answers with an exception when it does not allow something. */
-    private fun answer(what: String, action: () -> FreezeResult): Int {
-        val result = try {
-            action()
-        } catch (e: ReflectiveOperationException) {
-            Log.w(TAG, "Could not $what", e)
-            FreezeResult.REFUSED
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "Could not $what", e)
-            FreezeResult.REFUSED
+    /** The code of each answer, in the order of [packageNames]. [action] gets the apps that are installed. */
+    private fun answers(
+        what: String,
+        packageNames: Array<String>,
+        action: (List<ApplicationInfo>) -> Map<ApplicationInfo, FreezeResult>
+    ): IntArray {
+        val apps = packageNames.distinct().mapNotNull(::installed)
+        val results = mutableMapOf<String, FreezeResult>()
+        attempt("$what ${apps.size} apps") {
+            action(apps).forEach { (app, result) -> results[app.packageName] = result }
+            FreezeResult.DONE
         }
-        Log.i(TAG, "$what: $result")
-        return result.code
+        val names = apps.map { it.packageName }.toSet()
+        return packageNames.map { name ->
+            val result = results[name] ?: if (name in names) FreezeResult.REFUSED else FreezeResult.NOT_INSTALLED
+            Log.i(TAG, "$what $name: $result")
+            result.code
+        }.toIntArray()
+    }
+
+    /** Android answers with an exception when it does not allow something. */
+    private fun attempt(what: String, action: () -> FreezeResult): FreezeResult = try {
+        action()
+    } catch (e: ReflectiveOperationException) {
+        Log.w(TAG, "Could not $what", e)
+        FreezeResult.REFUSED
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Could not $what", e)
+        FreezeResult.REFUSED
     }
 
     companion object {

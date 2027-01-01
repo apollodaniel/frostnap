@@ -40,11 +40,11 @@ class SystemCalls(context: Context) {
     }
 
     /** The parameters changed in Android 15, but not what each type of them means. Frostnap only works for the first user, which is 0. */
-    fun setSuspended(packageName: String, suspended: Boolean) {
+    fun setSuspended(packageNames: Array<String>, suspended: Boolean) {
         val method = packageService.javaClass.methods.first { it.name == "setPackagesSuspendedAsUser" }
         val arguments = method.parameterTypes.map { type ->
             when (type) {
-                Array<String>::class.java -> arrayOf(packageName)
+                Array<String>::class.java -> packageNames
 
                 Boolean::class.javaPrimitiveType -> suspended
 

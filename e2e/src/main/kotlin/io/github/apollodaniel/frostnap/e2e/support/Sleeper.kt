@@ -3,8 +3,10 @@ package io.github.apollodaniel.frostnap.e2e.support
 import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
-/** One of the copies of the app that exists to be frozen. It is inside the APK of the tests. */
+/** One of the copies of the app that exists to be frozen. They are inside the APK of the tests: 1 to 3, and [crowd]. */
 class Sleeper(number: Int) {
     private val file = "sleeper-n$number-debug.apk"
     val name = "$PACKAGE.n$number"
@@ -99,8 +101,28 @@ class Sleeper(number: Int) {
 
     private fun userState(): String = Device.run("dumpsys package $name").lines().firstOrNull { it.trim().startsWith("User 0:") }.orEmpty()
 
-    private companion object {
-        const val PACKAGE = "io.github.apollodaniel.frostnap.sleeper"
-        const val EXEMPTION = "SYSTEM_EXEMPT_FROM_SUSPENSION"
+    companion object {
+        /** Many apps at once, up to 200, with numbers from 100 on. */
+        fun crowd(size: Int): List<Sleeper> = (0 until size).map { Sleeper(100 + it) }
+
+        fun installAll(sleepers: List<Sleeper>) = inParallel(sleepers) { it.install() }
+
+        fun removeCrowd() {
+            val installed = Device.run("pm list packages $PACKAGE").lines().map { it.removePrefix("package:") }.toSet()
+            inParallel(crowd(200).filter { it.name in installed }) { it.uninstall() }
+        }
+
+        /** Several at the same time take a third of the time. */
+        private fun inParallel(sleepers: List<Sleeper>, action: (Sleeper) -> Unit) {
+            val workers = Executors.newFixedThreadPool(4)
+            try {
+                workers.invokeAll(sleepers.map { Callable { action(it) } }).forEach { it.get() }
+            } finally {
+                workers.shutdown()
+            }
+        }
+
+        private const val PACKAGE = "io.github.apollodaniel.frostnap.sleeper"
+        private const val EXEMPTION = "SYSTEM_EXEMPT_FROM_SUSPENSION"
     }
 }

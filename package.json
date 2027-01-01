@@ -8,6 +8,7 @@
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit",
+    "e2e:local": "bun tools/e2e/local.ts",
     "hooks:install": "bun tools/hooks.ts",
     "commits:check": "bun tools/commit-lint.ts",
     "secrets:check": "bun tools/secrets-check.ts",

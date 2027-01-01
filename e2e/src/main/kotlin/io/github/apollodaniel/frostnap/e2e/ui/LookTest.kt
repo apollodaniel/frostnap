@@ -1,5 +1,7 @@
 package io.github.apollodaniel.frostnap.e2e.ui
 
+import android.os.SystemClock
+import androidx.test.uiautomator.By
 import io.github.apollodaniel.frostnap.e2e.support.Accessibility
 import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
@@ -11,6 +13,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
@@ -41,6 +44,11 @@ class LookTest(private val language: String, private val night: Boolean, private
         setLanguage("de")
         setLanguage(language)
         Frostnap.openConnected()
+        val tab = if (language == "en") "Profiles" else "Perfis"
+        assertTrue("The app is not in $language", Frostnap.has(By.text(tab)))
+        // The profile of the case before serves this one too.
+        Device.waitUntil("the profiles") { Frostnap.hasTag("profile_$PROFILE") || Frostnap.hasTag("noProfile") }
+        if (Frostnap.hasTag("noProfile")) Frostnap.createProfile(PROFILE, listOf(free, frozen))
         Frostnap.search(frozen.label)
         Frostnap.tap("freeze_${frozen.name}")
         Frostnap.waitForFrozen(frozen)
@@ -67,18 +75,38 @@ class LookTest(private val language: String, private val night: Boolean, private
         checkScreen("app", "disable")
         Frostnap.tap("back")
 
+        Frostnap.tap("tab_profiles")
+        checkScreen("profiles", "newProfile")
+        Frostnap.tap("profile_$PROFILE")
+        checkScreen("profile", "app_${frozen.name}")
+        Frostnap.tap("editProfile")
+        checkScreen("editor", "systemApps")
+        Frostnap.tap("back")
+        Frostnap.tap("back")
+
         Frostnap.tap("openSettings")
         checkScreen("settings", "dynamicColor")
         Frostnap.tap("back")
 
         Frostnap.tap("openAbout")
         checkScreen("about", "author")
+        Frostnap.tap("back")
+
+        // Once is enough, where the texts take the most room.
+        if (language != "en" && fontScale != "1.0" && !night) {
+            Frostnap.tap("profile_$PROFILE")
+            Frostnap.tap("deleteProfile")
+            Frostnap.tap("confirm")
+            checkScreen("empty", "newProfile")
+        }
     }
 
     /** Takes a picture, runs the accessibility checks, and makes sure the last element can be reached. */
     private fun checkScreen(name: String, last: String) {
-        Frostnap.find(if (name == "home") "status_ready" else "back")
+        Frostnap.find(if (name in HOME) "status_ready" else "back")
         Device.ui.waitForIdle()
+        // The elements are known before they are drawn, and the picture would still have the screen of before.
+        SystemClock.sleep(300)
         val theme = if (night) "dark" else "light"
         val file = File(Output.screens, "${name}_${language}_${theme}_$fontScale${if (mirrored) "_mirrored" else ""}.png")
         assertTrue("No picture of $name", Device.ui.takeScreenshot(file))
@@ -104,6 +132,13 @@ class LookTest(private val language: String, private val night: Boolean, private
     private fun actionsAreOnTheLeft(): Boolean = Frostnap.find("openAbout").visibleCenter.x < Device.ui.displayWidth / 2
 
     companion object {
+        private const val PROFILE = "Games"
+        private val HOME = listOf("home", "profiles", "empty")
+
+        @BeforeClass
+        @JvmStatic
+        fun withoutProfiles() = Frostnap.clearData()
+
         @JvmStatic
         @Parameterized.Parameters(name = "{0} night={1} font={2} mirrored={3}")
         fun cases(): List<Array<Any>> = buildList {

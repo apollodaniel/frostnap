@@ -18,10 +18,10 @@ import kotlinx.coroutines.launch
 class FrostnapApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val access by lazy { ShizukuAccess(this, scope) }
-    val settings by lazy { SettingsStore(this) }
+    val settings by lazy { SettingsStore(dataStoreFile("settings.json")) }
+    private val installed by lazy { InstalledApps(this) }
     val freezer by lazy {
-        val installed = InstalledApps(this)
-        Freezer(RecordStore(dataStoreFile("frozen.json")), access.service, installed::read).also { freezer ->
+        Freezer(RecordStore(dataStoreFile("frozen.json")), settings, access.service, installed::read).also { freezer ->
             // Many changes in a row, as when the store updates apps, ask for one more reading and not for one each.
             val changes = Channel<Unit>(Channel.CONFLATED)
             installed.watch { changes.trySend(Unit) }
@@ -29,5 +29,5 @@ class FrostnapApp : Application() {
             scope.launch { for (change in changes) freezer.refresh() }
         }
     }
-    val freezeActions by lazy { FreezeActions(freezer, scope) }
+    val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
 }

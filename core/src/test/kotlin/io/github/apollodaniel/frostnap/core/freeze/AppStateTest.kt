@@ -37,8 +37,12 @@ class AppStateTest {
 
     @Test
     fun `the record follows what happened outside`() {
-        val record = FreezeRecord() +
-            ("still.frozen" to bySuspend) + ("unfrozen.elsewhere" to bySuspend) + ("other.mode" to byDisable) + ("removed" to bySuspend)
+        val record = FreezeRecord() + mapOf(
+            "still.frozen" to bySuspend,
+            "unfrozen.elsewhere" to bySuspend,
+            "other.mode" to byDisable,
+            "removed" to bySuspend
+        )
         val system =
             mapOf("still.frozen" to suspended, "unfrozen.elsewhere" to free, "other.mode" to suspended, "never.touched" to disabled)
         assertEquals(

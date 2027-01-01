@@ -5,8 +5,8 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-/** The tests need several apps to freeze. They are the same one, under other package names. */
-val copies = 3
+/** The tests need several apps to freeze. They are the same one, under other package names. The last is the model of the crowd that `:e2e` makes. */
+val copies = listOf(1, 2, 3, 100)
 
 android {
     namespace = "io.github.apollodaniel.frostnap.sleeper"
@@ -23,7 +23,7 @@ android {
 
     flavorDimensions += "copy"
     productFlavors {
-        for (n in 1..copies) {
+        for (n in copies) {
             create("n$n") {
                 dimension = "copy"
                 applicationIdSuffix = ".n$n"
@@ -31,6 +31,13 @@ android {
             }
         }
     }
+
+    buildTypes {
+        // Without the parts of Kotlin that it does not use, each copy has 11 KB instead of 2.7 MB.
+        debug { isMinifyEnabled = true }
+    }
+
+    packaging.resources.excludes += "kotlin/**"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -1,0 +1,227 @@
+package io.github.apollodaniel.frostnap.ui.profiles
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import io.github.apollodaniel.frostnap.R
+import io.github.apollodaniel.frostnap.core.freeze.AppItem
+import io.github.apollodaniel.frostnap.core.freeze.AppState
+import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
+import io.github.apollodaniel.frostnap.core.freeze.matching
+import io.github.apollodaniel.frostnap.core.profiles.Profile
+import io.github.apollodaniel.frostnap.core.profiles.ProfileColor
+import io.github.apollodaniel.frostnap.ui.apps.AppFilters
+import io.github.apollodaniel.frostnap.ui.apps.AppIcon
+import io.github.apollodaniel.frostnap.ui.apps.Loading
+import io.github.apollodaniel.frostnap.ui.apps.NoAppFound
+import io.github.apollodaniel.frostnap.ui.common.ListPage
+import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
+import java.util.UUID
+
+@StringRes
+private fun nameOf(color: ProfileColor): Int = when (color) {
+    ProfileColor.BLUE -> R.string.color_blue
+    ProfileColor.GREEN -> R.string.color_green
+    ProfileColor.ORANGE -> R.string.color_orange
+    ProfileColor.PINK -> R.string.color_pink
+    ProfileColor.PURPLE -> R.string.color_purple
+    ProfileColor.GRAY -> R.string.color_gray
+}
+
+/** Android can keep a list when it closes the app, but not a set. */
+private val namesSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
+
+/** Creates a profile, or changes [profile]. Nothing happens to the apps until it is saved. */
+@Composable
+fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val id = rememberSaveable { profile?.id ?: UUID.randomUUID().toString() }
+    val original = remember(profile) { profile ?: Profile(id, name = "") }
+    var name by rememberSaveable { mutableStateOf(original.name) }
+    var color by rememberSaveable { mutableStateOf(original.color) }
+    var mode by rememberSaveable { mutableStateOf(original.mode) }
+    var chosen by rememberSaveable(stateSaver = namesSaver) { mutableStateOf(original.apps) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var withSystem by rememberSaveable { mutableStateOf(false) }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+
+    val draft = original.copy(name = name.trim(), color = color, mode = mode, apps = chosen)
+    val back = { if (draft == original) onBack() else leaving = true }
+    // The chosen ones are always there, so they can be taken out.
+    val shown = remember(apps, query, withSystem, chosen) {
+        apps?.matching(query, withSystem, always = chosen)?.filter { it.state !is AppState.Protected || it.name in chosen }
+    }
+
+    BackHandler(onBack = back)
+    ListPage(
+        title = stringResource(if (profile == null) R.string.new_profile else R.string.edit_profile),
+        snackbar = null,
+        modifier = modifier,
+        onBack = back,
+        bottomBar = { SaveBar(enabled = draft.name.isNotEmpty()) { onSave(draft) } }
+    ) {
+        item(key = "name") {
+            TextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.profile_name)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("profileName")
+            )
+        }
+        item(key = "color") { Colors(color) { color = it } }
+        item(key = "mode") { Modes(mode) { mode = it } }
+        item(key = "chosen") { Heading(pluralStringResource(R.plurals.chosen_apps, chosen.size, chosen.size)) }
+        item(key = "filters") { AppFilters(query, { query = it }, withSystem, { withSystem = it }) }
+        when {
+            shown == null -> item(key = "loading") { Loading() }
+
+            shown.isEmpty() -> item(key = "empty") { NoAppFound() }
+
+            else -> items(shown, key = { it.name }) { app ->
+                Choice(app, app.name in chosen) { on -> chosen = if (on) chosen + app.name else chosen - app.name }
+            }
+        }
+    }
+    if (leaving) {
+        Question(
+            title = stringResource(R.string.discard_title),
+            answer = stringResource(R.string.discard),
+            onAnswer = onBack,
+            onCancel = { leaving = false },
+            modifier = modifier
+        )
+    }
+}
+
+/** It stays under the keyboard, which leaves more room for the list. */
+@Composable
+private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
+    Surface(tonalElevation = 3.dp) {
+        Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), Alignment.Center) {
+            Button(onClick = onSave, enabled = enabled, modifier = Modifier.widthIn(max = 568.dp).fillMaxWidth().testTag("saveProfile")) {
+                Text(stringResource(R.string.save))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Heading(text: String) = Text(
+    text = text,
+    style = MaterialTheme.typography.titleSmall,
+    color = MaterialTheme.colorScheme.primary,
+    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }
+)
+
+@Composable
+private fun Colors(chosen: ProfileColor, onChoose: (ProfileColor) -> Unit) {
+    Column {
+        Heading(stringResource(R.string.profile_color))
+        FlowRow(Modifier.padding(horizontal = 12.dp).selectableGroup()) {
+            ProfileColor.entries.forEach { color ->
+                val description = stringResource(nameOf(color))
+                val selected = color == chosen
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .selectable(selected, role = Role.RadioButton) { onChoose(color) }
+                        .semantics { contentDescription = description }
+                        .testTag("color_${color.name.lowercase()}")
+                ) {
+                    val edge = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent
+                    Surface(
+                        color = color.tone,
+                        contentColor = Color.White,
+                        shape = CircleShape,
+                        modifier = Modifier.size(40.dp).border(2.dp, edge, CircleShape).padding(4.dp)
+                    ) {
+                        if (selected) Icon(painterResource(R.drawable.ic_check_circle), null, Modifier.padding(4.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Modes(chosen: FreezeMode, onChoose: (FreezeMode) -> Unit) {
+    Column(Modifier.selectableGroup(), Arrangement.Top) {
+        Heading(stringResource(R.string.profile_mode))
+        FreezeMode.entries.forEach { mode ->
+            val suspend = mode == FreezeMode.SUSPEND
+            ListItem(
+                leadingContent = { RadioButton(selected = mode == chosen, onClick = null) },
+                supportingContent = { Text(stringResource(if (suspend) R.string.suspend_text else R.string.disable_text)) },
+                modifier = Modifier
+                    .selectable(mode == chosen, role = Role.RadioButton) { onChoose(mode) }
+                    .testTag("mode_${mode.name.lowercase()}")
+            ) {
+                Text(stringResource(if (suspend) R.string.suspend else R.string.disable))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Choice(app: AppItem, chosen: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        leadingContent = { AppIcon(app.name, frozen = false, size = 40.dp) },
+        trailingContent = { Checkbox(checked = chosen, onCheckedChange = null) },
+        modifier = Modifier.toggleable(chosen, role = Role.Checkbox, onValueChange = onChange).testTag("choose_${app.name}")
+    ) {
+        Text(app.label)
+    }
+}
+
+@Preview
+@Composable
+private fun EditorPreview() = FrostnapTheme {
+    val app = AppItem("com.example.game", "Game", system = false, state = AppState.Free)
+    ProfileEditor(Profile("1", "Games", apps = setOf(app.name)), listOf(app), {}, {})
+}

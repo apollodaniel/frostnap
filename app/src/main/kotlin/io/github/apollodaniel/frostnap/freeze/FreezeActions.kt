@@ -3,6 +3,7 @@ package io.github.apollodaniel.frostnap.freeze
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
+import io.github.apollodaniel.frostnap.core.profiles.Profile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -13,33 +14,76 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** What to tell the person after a tap. */
-data class Notice(val app: AppItem, val froze: Boolean, val result: FreezeResult)
+sealed interface Notice {
+    data class OfApp(val name: String, val froze: Boolean, val result: FreezeResult) : Notice
+
+    /** [failed] is empty when all went well. Unfreezing the profile undoes the tap only when the tap [activated] it. */
+    data class OfProfile(val profile: Profile, val froze: Boolean, val failed: Results, val activated: Boolean = false) : Notice
+
+    /** It was unfrozen, but there is nothing to open in it. */
+    data class NoScreen(val name: String) : Notice
+}
 
 /** The taps of the person. They run in the [scope] of the app, so leaving the screen does not stop one in the middle. */
-class FreezeActions(private val freezer: Freezer, private val scope: CoroutineScope) {
+class FreezeActions(private val freezer: Freezer, private val scope: CoroutineScope, private val open: (String) -> Boolean) {
     private val mutableBusy = MutableStateFlow(emptySet<String>())
     private val mutableNotices = Channel<Notice>(Channel.BUFFERED)
 
-    /** The apps with a change on its way. */
+    /** The apps with a change on its way, by name, and the profiles, by identifier. */
     val busy: StateFlow<Set<String>> = mutableBusy
     val notices: Flow<Notice> = mutableNotices.receiveAsFlow()
 
-    fun freeze(app: AppItem, mode: FreezeMode = FreezeMode.SUSPEND) = run(app, froze = true) { freezer.freeze(app.name, mode) }
+    fun freeze(app: AppItem, mode: FreezeMode? = null) = run(app.name) {
+        Notice.OfApp(app.name, froze = true, freezer.freeze(app.name, mode))
+    }
 
-    fun unfreeze(app: AppItem) = run(app, froze = false) { freezer.unfreeze(app.name) }
+    /** The list already shows that the app is free again, so only a failure is told. */
+    fun unfreeze(name: String) = run(name) {
+        Notice.OfApp(name, froze = false, freezer.unfreeze(name)).takeIf { it.result != FreezeResult.DONE }
+    }
 
-    fun clearExemption(app: AppItem) = run(app, froze = true) { freezer.clearExemption(app.name) }
+    fun unfreezeAndOpen(app: AppItem) = run(app.name) {
+        val result = freezer.unfreeze(app.name)
+        when {
+            result != FreezeResult.DONE -> Notice.OfApp(app.name, froze = false, result)
+            open(app.name) -> null
+            else -> Notice.NoScreen(app.name)
+        }
+    }
 
-    private fun run(app: AppItem, froze: Boolean, action: suspend () -> FreezeResult) {
-        if (app.name in mutableBusy.value) return
-        mutableBusy.update { it + app.name }
+    fun clearExemption(app: AppItem) = run(app.name) { Notice.OfApp(app.name, froze = true, freezer.clearExemption(app.name)) }
+
+    fun freezeProfile(profile: Profile) = run(profile.id) {
+        Notice.OfProfile(profile, froze = true, failuresOf(freezer.freezeProfile(profile.id)), activated = true)
+    }
+
+    /** The apps of an active profile that are free, because they were opened or failed before. */
+    fun freezeRest(profile: Profile) = run(profile.id) {
+        Notice.OfProfile(profile, froze = true, failuresOf(freezer.freezeProfile(profile.id)))
+    }
+
+    fun unfreezeProfile(profile: Profile) = run(profile.id) { failure(profile, froze = false, freezer.unfreezeProfile(profile.id)) }
+
+    fun saveProfile(profile: Profile) = run(profile.id) {
+        val (stuck, frozen) = freezer.saveProfile(profile)
+        failure(profile, froze = false, stuck) ?: failure(profile, froze = true, frozen)
+    }
+
+    fun deleteProfile(profile: Profile) = run(profile.id) { failure(profile, froze = false, freezer.deleteProfile(profile.id)) }
+
+    private fun failure(profile: Profile, froze: Boolean, results: Results): Notice? =
+        failuresOf(results).takeIf { it.isNotEmpty() }?.let { Notice.OfProfile(profile, froze, it) }
+
+    private fun failuresOf(results: Results): Results = results.filterValues { it != FreezeResult.DONE && it != FreezeResult.NOT_INSTALLED }
+
+    private fun run(key: String, action: suspend () -> Notice?) {
+        if (key in mutableBusy.value) return
+        mutableBusy.update { it + key }
         scope.launch {
             try {
-                val result = action()
-                // The list already shows that the app is free again.
-                if (froze || result != FreezeResult.DONE) mutableNotices.send(Notice(app, froze, result))
+                action()?.let { mutableNotices.send(it) }
             } finally {
-                mutableBusy.update { it - app.name }
+                mutableBusy.update { it - key }
             }
         }
     }

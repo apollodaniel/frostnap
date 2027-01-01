@@ -21,6 +21,7 @@ Frostnap is an Android app in Kotlin and Compose that freezes apps by profile an
 | `./gradlew :core:check :app:testDebugUnitTest` | Unit tests |
 | `./gradlew ktlintCheck :app:lintRelease` | Format and lint. `ktlintFormat` fixes the format |
 | `./gradlew :app:assemblePreview :e2e:assemblePreview` | The minified app and its end-to-end tests |
+| `bun run e2e:local freeze.FreezeTest` | End-to-end tests on local emulators, on Linux. Options in [testing](docs/testing.md) |
 | `bun test` and `bun run typecheck` | The project scripts |
 | `bun run secrets:check` | Looks for secrets in every file git would version |
 

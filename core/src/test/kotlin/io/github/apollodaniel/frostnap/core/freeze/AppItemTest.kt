@@ -14,6 +14,7 @@ class AppItemTest {
     fun `apps of the system wait to be asked for, unless Frostnap froze them`() {
         assertEquals(listOf(bank, cafe, frozenRadio), apps.matching("", withSystem = false))
         assertEquals(listOf(bank, cafe, frozenRadio, radio), apps.matching("", withSystem = true))
+        assertEquals(listOf(bank, cafe, frozenRadio, radio), apps.matching("", withSystem = false, always = setOf(radio.name)))
     }
 
     @Test

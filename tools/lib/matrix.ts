@@ -46,7 +46,8 @@ const nightly: DeviceJob[] = [
   ...['35', '36'].flatMap((v) => (['access', 'lifecycle'] as const).map((suite) => job(suite, `api-${v}-play`, v, { target: 'google_apis_playstore' }))),
   // New phones use memory pages of 16 KB.
   ...['35', '36', '37'].map((v) => job('access', `api-${v}-16k`, sdkName(v), { target: 'google_apis_ps16k' })),
-  ...(['access', 'lifecycle'] as const).map((suite) => job(suite, 'api-37.2', '37.2')),
+  // The updates in the middle of the life of a version change the system too.
+  ...['36.1', '37.2'].flatMap((v) => (['access', 'lifecycle'] as const).map((suite) => job(suite, `api-${v}`, v))),
   job('access', 'api-38-beta', '37.2', { image: '38.0-beta2', target: 'google_apis_ps16k', optional: true }),
   job('access', 'shizuku-13.5.4', '36', { shizuku: 'shizuku-13.5.4' }),
   job('access', 'shizuku-thedjchi', '36', { shizuku: 'shizuku-thedjchi-13.7.0' }),
@@ -57,11 +58,13 @@ export function devicesOf(group: Group): DeviceJob[] {
   return group === 'nightly' ? nightly : full;
 }
 
-/** The devices of any group with this suite and this name. An empty value, or "all", means any. */
+/** The devices of any group with this suite and one of these names. An empty value, or "all", means any. */
 export function selectDevices(suite: string, device: string): DeviceJob[] {
   const any = (value: string) => value === '' || value === 'all';
   const every = [...full, ...nightly];
-  const found = every.filter((j) => (any(suite) || j.suite === suite) && (any(device) || j.device === device));
-  if (!found.length) throw new Error(`There is no "${suite}" on "${device}". These exist:\n${every.map((j) => `  ${j.suite} ${j.device}`).join('\n')}`);
+  const found = every.filter((j) => (any(suite) || j.suite === suite) && (any(device) || device.split(',').includes(j.device)));
+  // Without a job for each name, a typing mistake would pass as a test that ran.
+  const missing = any(device) ? [] : device.split(',').filter((name) => !found.some((j) => j.device === name));
+  if (!found.length || missing.length) throw new Error(`There is no "${suite}" on "${missing.join(',') || device}". These exist:\n${every.map((j) => `  ${j.suite} ${j.device}`).join('\n')}`);
   return found;
 }

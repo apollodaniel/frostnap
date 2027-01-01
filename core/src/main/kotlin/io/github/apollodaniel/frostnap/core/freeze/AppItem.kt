@@ -8,11 +8,11 @@ data class AppItem(val name: String, val label: String, val system: Boolean, val
 /**
  * What the list shows, in alphabetical order.
  *
- * The apps of the system stay out until they are asked for, except the ones Frostnap froze: those can always be found.
+ * The apps of the system stay out until they are asked for, except the ones Frostnap froze, and those in [always].
  */
-fun List<AppItem>.matching(query: String, withSystem: Boolean): List<AppItem> {
+fun List<AppItem>.matching(query: String, withSystem: Boolean, always: Set<String> = emptySet()): List<AppItem> {
     val wanted = query.trim().simplified()
-    return filter { withSystem || !it.system || it.state is AppState.Frozen }
+    return filter { withSystem || !it.system || it.state is AppState.Frozen || it.name in always }
         .filter { wanted in it.label.simplified() || wanted in it.name.lowercase() }
         .sortedWith(compareBy({ it.label.simplified() }, { it.name }))
 }
