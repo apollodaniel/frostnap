@@ -23,6 +23,10 @@ object Frostnap {
     private const val HOME = "status_"
     private const val SKIP = "skipFirstUse"
 
+    /** The parts of the screen that the title and the buttons of Android may cover, from the top. */
+    private const val TITLE = 0.13f
+    private const val BUTTONS = 0.9f
+
     /** The names that Android gives to its own elements have a colon. */
     private val OWN_TAG = Regex("[^:]+").toPattern()
 
@@ -152,7 +156,25 @@ object Frostnap {
     /** A button is off while the change of the tap before is on its way. */
     fun tap(tag: String) {
         retryWhenStale { Device.waitUntil("$tag to be on") { find(tag).isEnabled } }
-        retryWhenStale { findStill(tag).click() }
+        retryWhenStale { findClear(tag).click() }
+    }
+
+    /** A list also goes under the title of the screen and under the buttons of Android, and a tap there misses what is below. */
+    private fun findClear(tag: String): UiObject2 {
+        repeat(3) {
+            val element = findStill(tag)
+            if (generateSequence(element.parent) { it.parent }.none { it.isScrollable }) return element
+            val place = element.visibleCenter.y.toFloat() / Device.ui.displayHeight
+            val direction = if (place < TITLE) {
+                Direction.UP
+            } else if (place > BUTTONS) {
+                Direction.DOWN
+            } else {
+                return element
+            }
+            if (!scroll(direction, 0.2f)) return element
+        }
+        return findStill(tag)
     }
 
     /** Leaves only this app in the list. The field is at the top, so a list that was scrolled goes back first. */
