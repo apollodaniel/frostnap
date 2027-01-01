@@ -39,7 +39,15 @@ data class Settings(
     /** The first use has not ended. Only a phone without settings starts with it, so a file of before never brings it up. */
     val firstUse: Boolean = false,
     /** The other apps that may start profiles. */
-    val automation: AutomationSettings = AutomationSettings()
+    val automation: AutomationSettings = AutomationSettings(),
+    /** With the screen off, nothing happens until the music ends. Without it, only the app that plays is left alone. */
+    val waitForMusic: Boolean = false,
+    /** The same, while other devices use the connection of the phone. */
+    val waitForSharing: Boolean = false,
+    /** The same, until the charger is disconnected. Without it, the apps freeze, and there is no Doze. */
+    val waitForCharger: Boolean = false,
+    /** The app on the screen is not frozen when it turns off. */
+    val keepOpenApp: Boolean = true
 ) {
     /** Something has to happen when the screen turns off. */
     val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }

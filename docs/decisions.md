@@ -36,6 +36,10 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **When in doubt, do not freeze.** If the system does not say which app is in use or playing audio, the screen turning off freezes nothing, and the history says so.
 
+**A call always holds the sequence.** It is the one exception that is not a choice. The others are off at first, and then only the app that plays is left alone.
+
+**Exceptions wait for a notice of Android.** Asking every few seconds would keep the phone awake, which is what Frostnap is there to avoid.
+
 **The Doze state is read by whole words.** `IDLE_MAINTENANCE` contains `IDLE`, but the phone is awake in it.
 
 **Write first, change after.** Before Frostnap changes something in the system, the old value goes to disk. If the app is closed in the middle, it still knows what to give back.

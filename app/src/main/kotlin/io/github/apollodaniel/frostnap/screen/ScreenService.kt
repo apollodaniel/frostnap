@@ -23,6 +23,7 @@ import io.github.apollodaniel.frostnap.MainActivity
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.access.titleOf
 import io.github.apollodaniel.frostnap.core.access.AccessState
+import io.github.apollodaniel.frostnap.core.screen.PhoneUse
 import io.github.apollodaniel.frostnap.core.settings.Settings
 import io.github.apollodaniel.frostnap.triggers.PowerWatch
 import kotlinx.coroutines.CancellationException
@@ -66,6 +67,10 @@ class ScreenService : Service() {
     private var tries = 0
     private var waiting: Job? = null
 
+    /** What the exceptions wait for. */
+    private var uses: AutoCloseable? = null
+    private var goingOn: Job? = null
+
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
@@ -107,6 +112,7 @@ class ScreenService : Service() {
         }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         watching = true
+        uses = UseReader(this).watch(::onUseChanged)
         app.access.refresh()
 
         scope.launch { for (event in events) run(event) }
@@ -144,9 +150,22 @@ class ScreenService : Service() {
 
     override fun onDestroy() {
         if (watching) unregisterReceiver(receiver)
+        uses?.close()
         scope.cancel()
         if (awake.isHeld) awake.release()
         super.onDestroy()
+    }
+
+    /** Between two songs, or from the ringing to the call, there is a moment of nothing. That is not the end. */
+    private fun onUseChanged() {
+        goingOn?.cancel()
+        if (!app.screenOff.isHeld) return
+        goingOn = scope.launch {
+            if (!app.screenOff.canGoOn()) return@launch
+            awake.acquire(STEPS_MS)
+            delay(PAUSE_MS)
+            if (app.screenOff.isHeld) send(Event.OFF)
+        }
     }
 
     private fun send(event: Event) {
@@ -222,6 +241,7 @@ class ScreenService : Service() {
         private const val NOTIFICATION = 1
         private const val STEPS_MS = 60_000L
         private const val SETTLE_MS = 2_000L
+        private const val PAUSE_MS = 10_000L
         private val WAITS_MINUTES = listOf(1, 5, 15, 30, 30)
 
         /** Android only lets it start from the screen of the app, or right after a restart or an update. */
@@ -237,10 +257,14 @@ class ScreenService : Service() {
 
 /** What Android tells about the phone. */
 class AndroidPhone(private val context: Context) : Phone {
+    private val uses = UseReader(context)
+
     override fun isScreenOn(): Boolean = context.getSystemService(PowerManager::class.java).isInteractive
 
     override fun isCharging(): Boolean {
         val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         return battery != null && battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
     }
+
+    override fun use(): PhoneUse = uses.read(isCharging())
 }

@@ -98,6 +98,11 @@ class LookTest(private val language: String, private val night: Boolean, private
 
         Frostnap.tap("openSettings")
         checkScreen("settings", "dynamicColor")
+        // In the middle, where the check of the whole screen does not stop.
+        Frostnap.tap("back")
+        Frostnap.tap("openSettings")
+        Frostnap.find("waitForMusic")
+        checkScreen("exceptions", "keepOpenApp")
         // The check leaves the list at the end, where the line of the history may be under the title.
         Frostnap.tap("back")
         Frostnap.tap("openSettings")

@@ -112,7 +112,8 @@ object Frostnap {
         repeat(3) {
             val element = findStill(tag)
             val list = Device.ui.findObject(By.pkg(Device.target).scrollable(true)) ?: return element
-            if (element.visibleBounds.bottom < list.visibleBounds.bottom) return element
+            // The list also goes under the buttons of Android, and a tap there would press one of them.
+            if (element.visibleBounds.bottom < minOf(list.visibleBounds.bottom, Device.ui.displayHeight * 9 / 10)) return element
             if (!scroll(Direction.DOWN, 0.2f)) return element
         }
         return findStill(tag)

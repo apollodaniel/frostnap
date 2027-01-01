@@ -253,4 +253,18 @@
     <string name="automation_allow_text">It can freeze and unfreeze your profiles at any time, without asking. It does not see which apps are in them.</string>
     <string name="automation_allow_shared">Android treats these as a single app, so they are allowed together: %1$s.</string>
     <string name="automation_allow">Allow</string>
+    <string name="exceptions">Exceptions</string>
+    <string name="exceptions_text">During a call, nothing happens. When the call ends with the screen still off, Frostnap goes on. You can have it wait for more:</string>
+    <string name="wait_music">Wait for the music to end</string>
+    <string name="wait_music_text">Without it, only the app that plays is left alone, and the phone can enter Doze</string>
+    <string name="wait_sharing">Wait while the connection is shared</string>
+    <string name="wait_sharing_text">While other devices use the internet of this phone</string>
+    <string name="wait_charger">Wait while charging</string>
+    <string name="wait_charger_text">Without it, the apps freeze, but there is no Doze until the next time</string>
+    <string name="keep_open_app">Leave the open app alone</string>
+    <string name="keep_open_app_text">Without it, the app on the screen is frozen too, unless it plays audio</string>
+    <string name="history_held_call">Waited because of a call</string>
+    <string name="history_held_music">Waited because of the music</string>
+    <string name="history_held_sharing">Waited because the connection was being shared</string>
+    <string name="history_held_charger">Waited because the phone was charging</string>
 </resources>

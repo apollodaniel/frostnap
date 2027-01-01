@@ -71,6 +71,12 @@ screen on  ─►       └────────► ScreenOff: end Doze ─�
 - The app on the screen and the ones that play audio are not frozen. If the system does not say which ones they are, nothing is frozen.
 - `HistoryStore` keeps the last 100 times in `history.json`. Each one is written before Doze is asked for, so if the app is closed in that instant, it knows that there may be a Doze to end. The time in Doze counts only what Frostnap saw.
 
+### Exceptions
+
+- `holdFor`, in `:core`, says what the sequence waits for: a call, always, and the music, the shared connection and the charger when they are chosen. The sequence looks before it freezes, before it enters Doze, and each time it would enter it again.
+- `UseReader` reads all of it without a permission and without Shizuku: the audio mode tells about calls, also the ones made through the internet, and a notice that Android keeps tells about the shared connection.
+- While it waits, nothing runs. Android tells `ScreenService` when something changes, and the sequence goes on after 10 seconds without a reason to wait, so that the silence between two songs is not taken for the end. It goes on from where it stopped, in the same line of the history.
+- `switchesToKeep`, in `:core`, names the radios that have to stay on while the connection is shared or an app plays.
 
 ## Updating the apps
 

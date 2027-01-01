@@ -256,4 +256,18 @@
     <string name="automation_allow_text">Ele pode congelar e descongelar seus perfis a qualquer momento, sem perguntar. Ele não vê quais apps estão neles.</string>
     <string name="automation_allow_shared">O Android trata estes como um só app, por isso são permitidos juntos: %1$s.</string>
     <string name="automation_allow">Permitir</string>
+    <string name="exceptions">Exceções</string>
+    <string name="exceptions_text">Durante uma chamada, nada acontece. Quando ela termina com a tela ainda apagada, o Frostnap continua. Você pode fazer ele esperar por mais:</string>
+    <string name="wait_music">Esperar a música terminar</string>
+    <string name="wait_music_text">Sem isso, só o app que está tocando fica de fora, e o celular pode entrar em Doze</string>
+    <string name="wait_sharing">Esperar enquanto a conexão é compartilhada</string>
+    <string name="wait_sharing_text">Enquanto outros aparelhos usam a internet deste celular</string>
+    <string name="wait_charger">Esperar enquanto carrega</string>
+    <string name="wait_charger_text">Sem isso, os apps são congelados, mas não há Doze até a próxima vez</string>
+    <string name="keep_open_app">Deixar o app aberto em paz</string>
+    <string name="keep_open_app_text">Sem isso, o app que está na tela também é congelado, a não ser que toque áudio</string>
+    <string name="history_held_call">Esperou por causa de uma chamada</string>
+    <string name="history_held_music">Esperou por causa da música</string>
+    <string name="history_held_sharing">Esperou porque a conexão estava sendo compartilhada</string>
+    <string name="history_held_charger">Esperou porque o celular estava carregando</string>
 </resources>
