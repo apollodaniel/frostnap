@@ -31,6 +31,17 @@ object Owner {
         Frostnap.find("back")
     }
 
+    /** Android refuses to force the app that owns the device to stop, and only ends it in the background. */
+    fun reopen() {
+        val before = Frostnap.pid()
+        Device.ui.pressHome()
+        Device.waitUntil("Frostnap to stop") {
+            Device.run("am kill ${Device.target}")
+            before == null || Frostnap.pid() != before
+        }
+        Frostnap.open()
+    }
+
     /** From an app with no data to one that freezes as the owner, without Shizuku. */
     fun openAsOwner() {
         become()

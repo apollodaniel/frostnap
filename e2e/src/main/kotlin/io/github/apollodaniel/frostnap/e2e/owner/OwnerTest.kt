@@ -67,7 +67,7 @@ class OwnerTest : E2eTest() {
         assertTrue("Not hidden", app.isHidden())
         assertFalse("Still running", app.isRunning())
         // Nothing has to be started for it to work again.
-        Frostnap.reopen()
+        Owner.reopen()
         Frostnap.search(app.label)
         Frostnap.waitForFrozen(app)
         Frostnap.tap("unfreeze_${app.name}")
