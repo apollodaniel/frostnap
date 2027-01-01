@@ -1,25 +1,35 @@
 Frostnap freezes the apps you do not use and forces Android's deep sleep, called Doze, when the screen turns off. One app does both, so they happen in the right order and neither undoes the other.
 
-It works without root, through Shizuku, which has to be installed and running.
+It works without root, through Shizuku, which has to be installed and running. It can also use root. With Dhizuku, or as the device owner, it freezes apps with nothing to start after a restart, but it cannot force Doze.
 
 Freezing
 
 * Freeze or unfreeze an app with one tap, and undo it
 * Join apps in profiles and freeze the whole group at once
-* Suspend an app, which keeps its place and its data, or disable it
+* Suspend an app, which keeps its place and its data, or disable it. With root, you can also hide it
+* Start a profile from a quick settings tile, a shortcut on the home screen, the charger or the battery level
+* Let Tasker, MacroDroid or Automate start a profile. Only the apps you allow are accepted
 * Apps the phone cannot do without are protected, and apps frozen by something else are left alone
 
 When the screen turns off
 
 * The profiles you choose are frozen, and then the phone enters deep Doze, unless it is charging
-* Apps in use or playing audio are left out
+* Apps in use or playing audio are left out, and nothing happens during a call. It can also wait for the music, a shared connection or the charger
+* Wi-Fi, mobile data, Bluetooth, location and the sensors can turn off too, and each one goes back to how it was
 * You choose how long to wait, and whether a profile is unfrozen with the screen
-* A history says what happened each time, and why something was left alone
+* You choose the apps that escape Doze and the ones that stay silent in it
+* A history says what happened each time, and the statistics show the time in Doze and the battery used
 
 Updating your apps
 
 * A daily reminder, if you want it: one tap unfreezes the apps and opens the Play Store or Droid-ify
 * They freeze again by themselves 5 minutes after the last update
+
+Moving in
+
+* A guide for the first use takes you to your first profile
+* Import your apps and settings from Hail and EnforceDoze, and see what comes in before anything changes
+* Keep a copy of your profiles and settings in a file
 
 Private by design
 

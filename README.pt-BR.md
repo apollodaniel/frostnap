@@ -18,9 +18,9 @@ O Frostnap é um app Android livre que junta duas tarefas em um lugar só: conge
 > O Frostnap está no começo do desenvolvimento e ainda não tem versão publicada. A tabela abaixo diz o que já funciona.
 
 <p align="center">
-  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/1_home.png" width="220" alt="Tela inicial: a lista de apps, um deles congelado">
-  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/2_settings.png" width="220" alt="Ajustes no tema escuro">
-  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/3_about.png" width="220" alt="Tela Sobre">
+  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/1_home.png" width="220" alt="Tela inicial: três perfis, um deles ativo com os quatro apps congelados">
+  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/2_profile.png" width="220" alt="Um perfil com os quatro apps suspensos, e um botão para descongelar e abrir cada um">
+  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/3_settings.png" width="220" alt="Ajustes no tema escuro: o Doze, a espera antes dele e o que desliga com a tela">
 </p>
 
 ## Funções
@@ -34,7 +34,7 @@ O Frostnap é um app Android livre que junta duas tarefas em um lugar só: conge
 | Apps que escapam do Doze ou ficam em silêncio nele, e estatísticas | Pronta |
 | Atalho rápido, atalhos na tela inicial, gatilhos de carregador e bateria | Pronta |
 | Janela diária de atualização: um toque descongela e abre a loja, e depois tudo congela de novo | Pronta |
-| Desligar rádios e sensores durante o Doze e devolver só o que estava ligado | Pronta |
+| Desligar rádios e sensores com a tela e devolver só o que estava ligado | Pronta |
 | Importar do Hail e do EnforceDoze | Pronta |
 | Iniciar um perfil pelo [Tasker, MacroDroid e Automate](docs/automation.md), só dos apps que você permitir | Pronta |
 | Root, como outra escolha ao lado do Shizuku, e ocultar apps com ele | Pronta |

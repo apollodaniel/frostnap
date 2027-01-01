@@ -1,9 +1,9 @@
 # Install Frostnap
 
-Frostnap needs Android 12 or newer and [Shizuku](https://shizuku.rikka.app/). Root is not needed. If your phone has it, see [With root](#with-root).
+Frostnap needs Android 12 or newer and [Shizuku](https://shizuku.rikka.app/). Root is not needed. If your phone has it, see [With root](#with-root). To only freeze apps, Frostnap can also be [the device owner, or use Dhizuku](faq.md#can-it-work-without-shizuku).
 
 > [!NOTE]
-> There is no release yet. Until then, the only APKs are the test ones attached to [pull requests](https://github.com/apollodaniel/frostnap/pulls).
+> There is no release yet. Until then, the only APKs are test ones: the [nightly](https://github.com/apollodaniel/frostnap/releases/tag/nightly) build of `main`, and the ones attached to [pull requests](https://github.com/apollodaniel/frostnap/pulls). They are called Frostnap Preview and signed with a key that anyone can use, so do not give them root or make them the device owner on the phone you use every day.
 
 ## 1. Install and start Shizuku
 

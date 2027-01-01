@@ -18,9 +18,9 @@ Frostnap is a free Android app that brings two jobs into one place: freezing app
 > Frostnap is in early development and has no release yet. The table below says what works today.
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_home.png" width="220" alt="Home screen: the list of apps, one of them frozen">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_settings.png" width="220" alt="Settings in the dark theme">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_about.png" width="220" alt="About screen">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_home.png" width="220" alt="Home screen: three profiles, one of them active with its four apps frozen">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_profile.png" width="220" alt="A profile with its four suspended apps, and a button to unfreeze and open each one">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_settings.png" width="220" alt="Settings in the dark theme: Doze, the wait before it, and what turns off with the screen">
 </p>
 
 ## Features
@@ -34,7 +34,7 @@ Frostnap is a free Android app that brings two jobs into one place: freezing app
 | Apps that escape Doze or stay silent in it, and statistics | Done |
 | Daily update window: one tap unfreezes and opens the store, then everything freezes again | Done |
 | Quick tile, home screen shortcuts, charger and battery triggers | Done |
-| Turn off radios and sensors during Doze, and restore exactly what was on | Done |
+| Turn off radios and sensors with the screen, and restore exactly what was on | Done |
 | Import from Hail and EnforceDoze | Done |
 | Start a profile from [Tasker, MacroDroid and Automate](docs/automation.md), only from the apps you allow | Done |
 | Root, as another choice next to Shizuku, and hiding apps with it | Done |

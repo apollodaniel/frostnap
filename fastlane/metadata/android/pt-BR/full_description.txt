@@ -1,25 +1,35 @@
 O Frostnap congela os apps que você não usa e força o sono profundo do Android, chamado Doze, quando a tela apaga. Um app só faz as duas coisas, então elas acontecem na ordem certa e uma não desfaz a outra.
 
-Funciona sem root, pelo Shizuku, que precisa estar instalado e rodando.
+Funciona sem root, pelo Shizuku, que precisa estar instalado e rodando. Também pode usar root. Com o Dhizuku, ou como dono do dispositivo, ele congela apps sem nada para iniciar depois de reiniciar, mas não força o Doze.
 
 Congelar
 
 * Congele ou descongele um app com um toque, e desfaça se quiser
 * Junte apps em perfis e congele o grupo todo de uma vez
-* Suspenda um app, que mantém o lugar e os dados dele, ou desative
+* Suspenda um app, que mantém o lugar e os dados dele, ou desative. Com root, também dá para ocultar
+* Inicie um perfil por um bloco das configurações rápidas, um atalho na tela inicial, o carregador ou o nível da bateria
+* Deixe o Tasker, o MacroDroid ou o Automate iniciar um perfil. Só os apps que você permitir são aceitos
 * Os apps que fazem falta ao celular são protegidos, e os congelados por outra ferramenta ficam como estão
 
 Quando a tela apaga
 
 * Os perfis que você escolher são congelados, e depois o celular entra em Doze profundo, a não ser que esteja carregando
-* Apps em uso ou tocando áudio ficam de fora
+* Apps em uso ou tocando áudio ficam de fora, e nada acontece durante uma ligação. Ele também pode esperar a música, a conexão compartilhada ou o carregador
+* Wi-Fi, dados móveis, Bluetooth, localização e sensores também podem desligar, e cada um volta a ficar como estava
 * Você escolhe quanto tempo esperar, e se um perfil é descongelado ao acender a tela
-* Um histórico diz o que aconteceu cada vez, e por que algo ficou de fora
+* Você escolhe os apps que escapam do Doze e os que ficam em silêncio nele
+* Um histórico diz o que aconteceu cada vez, e as estatísticas mostram o tempo em Doze e a bateria gasta
 
 Atualizar os apps
 
 * Um lembrete diário, se você quiser: um toque descongela os apps e abre a Play Store ou o Droid-ify
 * Eles congelam de novo sozinhos 5 minutos depois da última atualização
+
+Chegar de outro app
+
+* Um guia para o primeiro uso leva você até o primeiro perfil
+* Importe seus apps e ajustes do Hail e do EnforceDoze, e veja o que entra antes de qualquer mudança
+* Guarde uma cópia dos perfis e ajustes em um arquivo
 
 Privacidade
 

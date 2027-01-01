@@ -43,7 +43,7 @@ RootAccess ─► su ─► app_process ─► RootMain ─► PrivilegedService
 - `RootMain` does what Shizuku does for its services: it makes the same `PrivilegedService`, with the same calls, and hands it over. It ends when the app does.
 - `RootProvider` can be reached from outside, so it checks the user that Android gives for the caller. It takes a service only from the user 0, and only while root is the chosen access.
 - After a refusal, `RootAccess` waits for the button to try again, because each `su` may open a window. It asks once more when the app starts, which is how it comes back after a restart.
-- Android changes the apps in the name of the shell for both Shizuku and root, so each one can unfreeze what the other froze. Only root can hide an app and bring it back. `Freezer.changeAccess` unfreezes what the new access could not, in the same turn in which it writes the choice. If some app stays frozen, the access does not change, and the person decides.
+- Android changes the apps in the name of the shell for both Shizuku and root, so each one can unfreeze what the other froze. Of the two, only root can hide an app and bring it back. `Freezer.changeAccess` unfreezes what the new access could not, in the same turn in which it writes the choice. If some app stays frozen, the access does not change, and the person decides.
 
 ## Access as the device owner
 
@@ -65,7 +65,7 @@ tap ─► FreezeActions ─► Freezer ─► RecordStore: what the app was lik
 - `Freezer` makes one change at a time, and a whole profile is one change. It writes the record **before** it asks the service to freeze, and removes the entry of each app that the service refuses.
 - All the apps of a change go in one call, and each one has its own answer. If Android refuses the call because of one app, the service tries them one by one.
 - `PrivilegedService` trusts nothing it receives. It checks the package name, reads again who is protected, and confirms the result with the system. If a step fails, it gives back what it had changed.
-- To suspend, it restricts the apps in the background, suspends all of them in one call, and then closes them, which is the slow part. To disable, it closes the app and changes its enabled state. To hide, which only root can, it closes the app and marks it as hidden.
+- To suspend, it restricts the apps in the background, suspends all of them in one call, and then closes them, which is the slow part. To disable, it closes the app and changes its enabled state. To hide, which the shell cannot, it closes the app and marks it as hidden.
 - `RoleReader` finds the launcher, the keyboards, the phone app and the others that are never frozen, and `ProtectedApps`, in `:core`, says why. When it cannot tell which keyboards are in use, it protects all of them.
 - When the app opens, or when any package changes, `Freezer.refresh` compares the record with the system. An app unfrozen by something else gets back its background setting, and leaves the record.
 - `SystemCalls` has every call that is not public. They are found by name, and the arguments of the suspend call are filled by type, because their number changed in Android 15.
@@ -138,6 +138,7 @@ A store cannot update an app that is frozen, and deep Doze stops its downloads. 
 - `UpdateService` runs while the window is open. It hears about every installation, also of other stores, and closes the window 5 minutes after the last one, with the screen off. An installation that stops in the middle keeps it open for 30 minutes at most. An app that plays audio gets 5 more minutes. An alarm every 15 minutes brings the service back if Android closes it.
 - While the window is open, `ScreenOff` does nothing, and a profile that is changed only freezes its new apps when the window closes. When it closes with the screen off, `ScreenOff` has its turn.
 - `Store` knows the page of each store that lists the updates. Neither is documented, so without it the main page opens, and a store that is not installed is not offered.
+
 ## Starting a profile without opening the app
 
 ```text
@@ -163,6 +164,7 @@ Three steps, in `ui/start`: choose the access, see that it works, and make the f
 - `accessChoices` is the list of the first step. Another way of access is another entry. The second step shows the same card as the home screen.
 - `UsageCalls`, in the privileged process, asks Android when each app was last used. The ADB user may read it, so the person has no permission to give. An app that works in the background with a notification, like one that plays music, counts as used.
 - `rarelyUsed`, in `:core`, suggests what was not used for 30 days, the longest first, and at most 10 apps. Android forgets the use when it is reset, so it only counts the days it remembers, and a new phone gets no suggestions. What is protected or part of the system never comes up. Nothing of it is kept.
+
 ## Requests from automation apps
 
 ```text
