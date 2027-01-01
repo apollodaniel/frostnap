@@ -26,10 +26,18 @@ object Calls {
 object Hotspot {
     /** Android needs Wi-Fi to be there, and not every emulator can share it. */
     fun start() {
-        val answer = AsShell.startHotspot()
-        Output.note("hotspot.txt", answer)
-        check("onTetheringStarted" in answer) { "The hotspot did not start: $answer" }
-        Device.waitUntil("the hotspot") { isOn() }
+        repeat(TRIES) {
+            val answer = AsShell.startHotspot()
+            Output.note("hotspot.txt", answer)
+            check("onTetheringStarted" in answer) { "The hotspot did not start: $answer" }
+            // Android 13 can say that it started, and have its own network service refuse it a moment later.
+            val end = SystemClock.uptimeMillis() + START_MS
+            while (SystemClock.uptimeMillis() < end) {
+                if (isOn()) return
+                SystemClock.sleep(200)
+            }
+        }
+        throw AssertionError("The hotspot did not stay on in $TRIES tries")
     }
 
     fun stop() {
@@ -38,4 +46,7 @@ object Hotspot {
     }
 
     fun isOn(): Boolean = Regex("- TetheredState -").containsMatchIn(Device.run("dumpsys tethering"))
+
+    private const val TRIES = 3
+    private const val START_MS = 10_000L
 }

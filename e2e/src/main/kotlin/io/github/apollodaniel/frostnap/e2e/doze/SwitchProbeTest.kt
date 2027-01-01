@@ -32,8 +32,16 @@ class SwitchProbeTest : E2eTest() {
         for (radio in Radio.there) {
             for (on in listOf(radio.asleep, !radio.asleep)) {
                 val start = SystemClock.uptimeMillis()
-                val answer = radio.set(on).trim()
-                while (radio.isOn() != on && SystemClock.uptimeMillis() - start < LIMIT_MS) SystemClock.sleep(50)
+                var answer = radio.set(on).trim()
+                var asked = start
+                while (radio.isOn() != on && SystemClock.uptimeMillis() - start < LIMIT_MS) {
+                    SystemClock.sleep(50)
+                    // Android 12 forgets it when the Bluetooth is still turning off.
+                    if (SystemClock.uptimeMillis() - asked > ASK_AGAIN_MS) {
+                        answer += " again " + radio.set(on).trim()
+                        asked = SystemClock.uptimeMillis()
+                    }
+                }
                 val line = "${radio.tag} on=$on: ${radio.isOn()} after ${SystemClock.uptimeMillis() - start} ms $answer"
                 Output.note("switches.txt", line)
                 if (radio.isOn() != on) problems += line
@@ -60,5 +68,6 @@ class SwitchProbeTest : E2eTest() {
     private companion object {
         /** Android 12 can need this long when the Bluetooth is turned on right after it was turned off. */
         const val LIMIT_MS = 15_000L
+        const val ASK_AGAIN_MS = 5_000L
     }
 }

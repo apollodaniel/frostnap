@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import java.util.concurrent.CompletableFuture
@@ -39,9 +40,14 @@ object Device {
     /** Repeats [check] until it returns something, also when the screen changes under it. The message says what never happened. */
     fun <T : Any> waitFor(what: String, timeoutMs: Long = 20_000, check: () -> T?): T {
         val end = SystemClock.uptimeMillis() + timeoutMs
+        var look = SystemClock.uptimeMillis() + FIRST_LOOK_MS
         while (true) {
             try {
                 check()?.let { return it }
+                if (SystemClock.uptimeMillis() > look) {
+                    waitForSystemUi()
+                    look = SystemClock.uptimeMillis() + FIRST_LOOK_MS
+                }
             } catch (_: StaleObjectException) {
                 // An element was replaced between finding it and reading it, as in a rotation. The next try finds the new one.
             }
@@ -51,6 +57,15 @@ object Device {
             }
             SystemClock.sleep(200)
         }
+    }
+
+    /**
+     * Right after a restart, a slow emulator can say that its own interface does not answer, over everything else. It goes on
+     * when it gets more time. The same message about any other app stays, and the test fails.
+     */
+    private fun waitForSystemUi() {
+        if (ui.findObject(By.res("android:id/alertTitle"))?.text?.startsWith("System UI") != true) return
+        ui.findObject(By.res("android:id/aerr_wait"))?.click()
     }
 
     fun waitUntil(what: String, timeoutMs: Long = 20_000, check: () -> Boolean) {
@@ -69,6 +84,8 @@ object Device {
         { it.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED && it.className == "android.widget.Toast" },
         20_000
     ).text.first().toString()
+
+    private const val FIRST_LOOK_MS = 3_000L
 
     data class Process(val user: String, val pid: String, val name: String)
 }
