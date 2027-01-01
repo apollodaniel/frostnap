@@ -61,6 +61,15 @@ class ProfileSwitchTest {
     }
 
     @Test
+    fun `what another profile keeps frozen is told`() = test {
+        settings.update { Settings(profiles = listOf(games, Profile("2", "Work", apps = setOf(CHAT)))) }
+        switch.switch("1")
+        switch.switch("2")
+        assertEquals(Switched.Done(Notice.OfProfile(games, froze = false, failed = emptyMap(), kept = 1)), switch.switch("1"))
+        assertEquals(setOf(CHAT), phone.frozen())
+    }
+
+    @Test
     fun `a second tap in the middle of the first does nothing`() = test {
         var second: Switched? = null
         phone.onFreeze = { runBlocking { second = switch.switch("1") } }

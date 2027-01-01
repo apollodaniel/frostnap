@@ -182,6 +182,17 @@ class FreezerTest {
     }
 
     @Test
+    fun `the apps are only read again after a change`() = runBlocking {
+        settings.update { it.copy(profiles = listOf(Profile("1", "Games", apps = setOf(GAME, CHAT)))) }
+        freezer.refresh()
+        assertEquals(1, phone.readings)
+        freezer.freezeProfile("1")
+        assertEquals(3, phone.readings)
+        freezer.unfreezeProfile("1")
+        assertEquals(5, phone.readings)
+    }
+
+    @Test
     fun `an app of two active profiles stays frozen until the last one lets it go`() = runBlocking {
         listOf(games, work).forEach { freezer.saveProfile(it) }
         freezer.freezeProfile("1")

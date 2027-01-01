@@ -6,14 +6,21 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.LocaleList
 import androidx.core.content.ContextCompat
 import io.github.apollodaniel.frostnap.core.freeze.SystemState
+import java.util.concurrent.ConcurrentHashMap
 
-data class InstalledApp(val name: String, val label: String, val system: Boolean, val state: SystemState)
+/** An app that is updated moves to another [place]. */
+data class InstalledApp(val name: String, val place: String?, val system: Boolean, val state: SystemState)
 
 /** The apps on the phone and what Android says about each one. It needs no special access. */
 class InstalledApps(private val context: Context) {
     private val packages = context.packageManager
+
+    private val labels = ConcurrentHashMap<String, Label>()
+
+    private data class Label(val text: String, val place: String?, val languages: LocaleList)
 
     /**
      * It takes a moment, so not on the main thread.
@@ -34,10 +41,26 @@ class InstalledApps(private val context: Context) {
     }.map {
         InstalledApp(
             name = it.packageName,
-            label = it.loadLabel(packages).toString().ifBlank { it.packageName },
+            place = it.sourceDir,
             system = it.flags and ApplicationInfo.FLAG_SYSTEM != 0,
             state = SystemState(suspended = it.flags and ApplicationInfo.FLAG_SUSPENDED != 0, disabled = !it.enabled, hidden = hidden)
         )
+    }
+
+    /**
+     * The name that the person sees. Android opens the file of the app to read it, which takes much longer than all of [read],
+     * so it is only for the screens, and only once for each app.
+     */
+    fun labelOf(app: InstalledApp): String {
+        val languages = context.resources.configuration.locales
+        labels[app.name]?.takeIf { it.place == app.place && it.languages == languages }?.let { return it.text }
+        val text = try {
+            packages.getApplicationInfo(app.name, PackageManager.MATCH_UNINSTALLED_PACKAGES).loadLabel(packages).toString()
+        } catch (_: PackageManager.NameNotFoundException) {
+            // Removed after the list was made.
+            return app.name
+        }
+        return text.ifBlank { app.name }.also { labels[app.name] = Label(it, app.place, languages) }
     }
 
     /** False when the app has no screen to open. */

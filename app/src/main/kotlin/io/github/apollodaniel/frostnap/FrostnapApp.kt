@@ -50,7 +50,7 @@ class FrostnapApp : Application() {
     val access by lazy { ChosenAccess(settings, scope, ::accessOf) }
     private val installed by lazy { InstalledApps(this) }
     val freezer by lazy {
-        Freezer(RecordStore(dataStoreFile("frozen.json")), settings, access.service, installed::read).also { freezer ->
+        Freezer(RecordStore(dataStoreFile("frozen.json")), settings, access.service, installed::read, installed::labelOf).also { freezer ->
             // Many changes in a row, as when the store updates apps, ask for one more reading and not for one each.
             val changes = Channel<Unit>(Channel.CONFLATED)
             installed.watch { changes.trySend(Unit) }

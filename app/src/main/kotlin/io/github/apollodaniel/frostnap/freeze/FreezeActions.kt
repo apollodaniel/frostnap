@@ -19,8 +19,12 @@ import kotlinx.coroutines.launch
 sealed interface Notice {
     data class OfApp(val name: String, val froze: Boolean, val result: FreezeResult) : Notice
 
-    /** [failed] is empty when all went well. Unfreezing the profile undoes the tap only when the tap [activated] it. */
-    data class OfProfile(val profile: Profile, val froze: Boolean, val failed: Results, val activated: Boolean = false) : Notice
+    /**
+     * [failed] is empty when all went well. Unfreezing the profile undoes the tap only when the tap [activated] it. [kept] are
+     * the apps that were not for this profile to unfreeze, because something else froze them.
+     */
+    data class OfProfile(val profile: Profile, val froze: Boolean, val failed: Results, val activated: Boolean = false, val kept: Int = 0) :
+        Notice
 
     /** It was unfrozen, but there is nothing to open in it. */
     data class NoScreen(val name: String) : Notice
@@ -73,7 +77,9 @@ class FreezeActions(private val freezer: Freezer, private val scope: CoroutineSc
     suspend fun switchProfile(profile: Profile): Notice.OfProfile? = start(profile.id) {
         val froze = profile.id !in freezer.active()
         val results = if (froze) freezer.freezeProfile(profile.id) else freezer.unfreezeProfile(profile.id)
-        Notice.OfProfile(profile, froze, failuresOf(results), activated = froze)
+        val failed = failuresOf(results)
+        val kept = if (froze) 0 else (freezer.frozenOf(profile.apps) - failed.keys).size
+        Notice.OfProfile(profile, froze, failed, activated = froze, kept)
     }?.await()
 
     /** For another app, which says what it wants and leaves the apps in [skip] alone. Null as in [switchProfile]. */

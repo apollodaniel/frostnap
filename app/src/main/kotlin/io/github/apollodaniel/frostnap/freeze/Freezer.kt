@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
@@ -61,11 +62,15 @@ class Freezer(
     private val settings: SettingsStore,
     private val service: StateFlow<IPrivilegedService?>,
     private val readApps: () -> List<InstalledApp>,
+    private val labelOf: (InstalledApp) -> String = { it.name },
     private val now: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
     private val turn = Mutex()
     private val installed = MutableStateFlow<List<InstalledApp>?>(null)
+
+    /** What Android said about each app in this [turn]. Null after a change, and then the next one to ask reads it again. */
+    private var seen: Map<String, SystemState>? = null
     private val protections = MutableStateFlow<Map<String, Protection>?>(null)
     private val mutableProblems = MutableStateFlow(emptyMap<String, FreezeResult>())
 
@@ -75,8 +80,8 @@ class Freezer(
     /** Null until everything that decides the state of an app is known. */
     val apps: Flow<List<AppItem>?> = combine(installed, protections, store.record) { installed, protections, record ->
         if (installed == null || protections == null) return@combine null
-        installed.map { AppItem(it.name, it.label, it.system, stateOf(it.state, record.apps[it.name], protections[it.name])) }
-    }
+        installed.map { AppItem(it.name, labelOf(it), it.system, stateOf(it.state, record.apps[it.name], protections[it.name])) }
+    }.flowOn(io)
 
     val profiles: Flow<List<ProfileItem>?> = combine(settings.settings, store.record, apps) { settings, record, apps ->
         apps?.let { settings.profiles.items(record, it) }
@@ -112,7 +117,7 @@ class Freezer(
     suspend fun closeWindow(skip: Set<String> = emptySet()): Results? = inTurn {
         val record = store.record.first()
         val window = record.window ?: return@inTurn emptyMap()
-        val system = readInstalled()
+        val system = system()
         val again = record.toFreezeAgain(profiles()).filterKeys { system[it]?.frozen == false }
         val results = again.filterKeys { it !in skip }.entries.groupBy({ it.value }, { it.key }).flatMap { (app, names) ->
             freezeNow(names.toSet(), app.mode, app.byHand).toList()
@@ -125,10 +130,14 @@ class Freezer(
     }
 
     /** Reads the system again, and brings the record in line with it. */
-    suspend fun refresh() = inTurn {
-        val found = ask("list the protected apps") { it.protectedApps() } ?: return@inTurn
-        protections.value = found.mapValues { (_, reason) -> protectionNamed(reason) }
-        reconcile()
+    suspend fun refresh() {
+        // It takes a while and changes nothing, so a tap does not wait for it.
+        val found = withContext(io) { ask("list the protected apps") { it.protectedApps() } }
+        inTurn {
+            if (found == null) return@inTurn
+            protections.value = found.mapValues { (_, reason) -> protectionNamed(reason) }
+            reconcile()
+        }
     }
 
     /** Without a [mode], it is the one of the active profile that has the app, or to suspend. */
@@ -177,6 +186,10 @@ class Freezer(
             if (results.values.all { it.isFree }) store.update { it.copy(active = it.active - id) }
         }
     }
+
+    /** What is frozen out of [names], no matter by whom, as of the last change or look at the system. */
+    fun frozenOf(names: Set<String>): Set<String> =
+        installed.value.orEmpty().filter { it.name in names && it.state.frozen }.map { it.name }.toSet()
 
     /**
      * Creates the profile, or changes the one with the same identifier. What leaves an active profile is unfrozen, and what
@@ -238,10 +251,11 @@ class Freezer(
         stuck
     }
 
+    /** The system is read before the [action], and again after it changed something. Each reading takes a while. */
     private suspend fun <T> inTurn(action: suspend () -> T): T = turn.withLock {
         withContext(io) {
-            readInstalled()
-            action().also { readInstalled() }
+            look()
+            action().also { system() }
         }
     }
 
@@ -256,13 +270,13 @@ class Freezer(
 
     /** What is already frozen, by Frostnap or not, needs nothing. What is not installed may come back some day. */
     private suspend fun freezeAppsOf(profile: Profile, stop: () -> Boolean = { false }): Results {
-        val system = readInstalled()
+        val system = system()
         return freezeNow(profile.apps.filter { system[it]?.frozen == false }.toSet(), profile.mode, byHand = false, stop)
     }
 
     /** They freeze when the window closes. */
     private suspend fun pause(profile: Profile) {
-        val system = readInstalled()
+        val system = system()
         val free = profile.apps.filter { system[it]?.frozen == false }
         store.update { it.withPaused(free.associateWith { PausedApp(profile.mode, byHand = false) }) }
     }
@@ -275,7 +289,7 @@ class Freezer(
 
     private suspend fun freezeNow(names: Set<String>, asked: FreezeMode, byHand: Boolean, stop: () -> Boolean = { false }): Results {
         val mode = asked.with(settings.settings.first().access.abilities)
-        val system = readInstalled()
+        val system = system()
         // Already frozen, by Frostnap or not. Freezing again would lose what it was like before, or take what is not ours.
         val refused = names.filter { system[it]?.frozen != false }
             .associateWith { if (it in system) FreezeResult.REFUSED else FreezeResult.NOT_INSTALLED }
@@ -323,19 +337,26 @@ class Freezer(
 
     private suspend fun reconcile() {
         val record = store.record.first()
-        val found = record.reconcile(readInstalled())
+        val found = record.reconcile(system())
         val active = record.active intersect profiles().map { it.id }.toSet()
         if (found.gone.isNotEmpty() || active != record.active) store.update { (it - found.gone).copy(active = active) }
         giveBack(record.apps.filterKeys { it in found.released })
     }
 
-    private fun readInstalled(): Map<String, SystemState> = readApps().also { installed.value = it }.associate { it.name to it.state }
+    private fun system(): Map<String, SystemState> = seen ?: look()
+
+    private fun look(): Map<String, SystemState> {
+        val apps = readApps()
+        installed.value = apps
+        return apps.associate { it.name to it.state }.also { seen = it }
+    }
 
     /** A service that is newer than the app may give a reason the app does not know. */
     private fun protectionNamed(name: String) = Protection.entries.firstOrNull { it.name == name } ?: Protection.ESSENTIAL
 
+    /** Without an answer something may have changed too. */
     private fun resultsOf(what: String, names: List<String>, call: (IPrivilegedService) -> IntArray?): Results? =
-        ask("$what ${names.size} apps", call)?.let { codes -> names.zip(codes.map(FreezeResult::of)).toMap() }
+        ask("$what ${names.size} apps", call).also { seen = null }?.let { codes -> names.zip(codes.map(FreezeResult::of)).toMap() }
 
     /** Null when the service is not there or does not answer, as when Shizuku stops in the middle of a call. */
     private fun <T : Any> ask(what: String, call: (IPrivilegedService) -> T?): T? = try {
