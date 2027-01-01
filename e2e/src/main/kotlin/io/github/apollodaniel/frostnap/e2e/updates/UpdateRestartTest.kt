@@ -28,8 +28,8 @@ class UpdateRestartTest : E2eTest() {
         Frostnap.tap("openSettings")
         Frostnap.tap("update_droidify")
         Device.waitUntil("the app to be free") { !app.isSuspended() }
-        // Android writes what it knows about the packages a while after it changes.
-        SystemClock.sleep(5_000)
+        // Android and Shizuku write what changed, such as the permission just given, up to 10 seconds later.
+        SystemClock.sleep(15_000)
     }
 
     /** Without opening Frostnap. The 5 minutes count from the moment when the screen turns off. */
