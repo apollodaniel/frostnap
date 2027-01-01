@@ -40,7 +40,9 @@ class MainActivity : ComponentActivity() {
         // And apps may have been frozen or unfrozen by something else.
         app.scope.launch { app.freezer.refresh() }
         // The service gives back what was turned off, also when nothing else needs it any more.
-        lifecycleScope.launch { if (app.switches.pending.first()) ScreenService.start(this@MainActivity) }
+        lifecycleScope.launch {
+            if (app.settings.settings.first().changesSystem && app.switches.pending.first()) ScreenService.start(this@MainActivity)
+        }
     }
 
     companion object {

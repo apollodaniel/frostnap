@@ -63,6 +63,17 @@ class SwitchesTest {
     }
 
     @Test
+    fun `one that is still on its way back is turned off again`() = runBlocking {
+        switches.turnOff(listOf(Switch.WIFI))
+        phone.events.clear()
+        // It was asked to return, and Android still says that it is off.
+        switches.turnOff(listOf(Switch.WIFI))
+        assertEquals(listOf("wifi=0"), phone.events)
+        switches.giveBack()
+        assertEquals(before, phone.switches)
+    }
+
+    @Test
     fun `the ones to leave alone, and the ones the phone does not have, are not touched`() = runBlocking {
         phone.switches.remove("mobile_data")
         switches.turnOff(listOf(Switch.WIFI, Switch.MOBILE_DATA, Switch.LOCATION), leaveAlone = setOf(Switch.WIFI))

@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.apollodaniel.frostnap.R
+import io.github.apollodaniel.frostnap.core.backup.MAX_TEXT
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.AppState
 import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
@@ -132,7 +133,8 @@ fun ProfileEditor(
         item(key = "name") {
             TextField(
                 value = name,
-                onValueChange = { name = it },
+                // The longest that a backup takes back.
+                onValueChange = { name = it.take(MAX_TEXT) },
                 label = { Text(stringResource(R.string.profile_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("profileName")

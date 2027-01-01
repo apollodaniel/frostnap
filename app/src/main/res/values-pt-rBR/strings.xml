@@ -340,6 +340,8 @@
         <item quantity="other">%1$d apps continuam congelados</item>
     </plurals>
     <string name="access_held_text">Só o acesso em uso pode descongelar, e ele não conseguiu. Nada mudou. Se você trocar mesmo assim, eles ficam congelados até você voltar para ele.</string>
+    <string name="access_radios">Algo ainda está desligado</string>
+    <string name="access_radios_text">O Frostnap desligou rádios ou sensores junto com a tela, e o acesso em uso não os ligou de novo. Nada mudou. Se você trocar mesmo assim, ligue-os à mão.</string>
     <string name="access_keep">Manter o acesso em uso</string>
     <string name="access_anyway">Trocar mesmo assim</string>
     <string name="access_other">Usar outro acesso</string>

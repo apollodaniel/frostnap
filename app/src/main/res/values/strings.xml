@@ -336,6 +336,8 @@
         <item quantity="other">%1$d apps are still frozen</item>
     </plurals>
     <string name="access_held_text">Only the access in use can unfreeze them, and it did not. Nothing was changed. If you change anyway, they stay frozen until you come back to it.</string>
+    <string name="access_radios">Something is still turned off</string>
+    <string name="access_radios_text">Frostnap turned off radios or sensors with the screen, and the access in use did not turn them on again. Nothing was changed. If you change anyway, turn them on by hand.</string>
     <string name="access_keep">Keep the access in use</string>
     <string name="access_anyway">Change anyway</string>
     <string name="access_other">Use another access</string>

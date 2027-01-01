@@ -59,10 +59,16 @@ data class Settings(
     val silentInDoze: Set<String> = emptySet()
 ) {
     /** The choice stays when the access changes to one that cannot force Doze, and counts again after it. */
-    val forcesDoze: Boolean get() = doze && Ability.DOZE in access.abilities
+    val forcesDoze: Boolean get() = doze && changesSystem
+
+    /** The same, for the [turnOff] of the access in use. */
+    val turnsOff: Set<String> get() = if (changesSystem) turnOff else emptySet()
+
+    /** The access in use can change more than the apps: Doze, the radios and the notifications. */
+    val changesSystem: Boolean get() = Ability.DOZE in access.abilities
 
     /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
-    val watchesScreen: Boolean get() = forcesDoze || turnOff.isNotEmpty() || profiles.any { it.onScreenOff }
+    val watchesScreen: Boolean get() = forcesDoze || turnsOff.isNotEmpty() || profiles.any { it.onScreenOff }
 
     /** A profile waits for the charger or the battery. */
     val watchesPower: Boolean get() = profiles.any { it.watchesPower }

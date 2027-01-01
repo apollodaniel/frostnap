@@ -80,7 +80,7 @@ class ScreenOff(
         if (done == started) return false
         val settings = settings.settings.first()
         val profiles = settings.profiles.filter { it.onScreenOff }
-        val toTurnOff = Switch.of(settings.turnOff)
+        val toTurnOff = Switch.of(settings.turnsOff)
         if (profiles.isEmpty() && !settings.forcesDoze && toTurnOff.isEmpty()) return false
         // Doze would stop the downloads. When the window closes, this is called again.
         if (freezer.windowOpen.first()) return false
@@ -135,7 +135,7 @@ class ScreenOff(
         }
         inDoze.forEach { it.end() }
         open.forEach { history.save(if (it.at == seen) it.end(now()) else it.endUnseen(now())) }
-        switches.confirm(stop = { !phone.isScreenOn() })
+        if (settings.settings.first().changesSystem) switches.confirm(stop = { !phone.isScreenOn() })
     }
 
     /** Android says that Doze ended, with the screen off. True when it is worth to try [again] later. */

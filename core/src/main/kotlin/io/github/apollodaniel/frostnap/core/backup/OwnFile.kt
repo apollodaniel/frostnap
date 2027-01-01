@@ -63,8 +63,10 @@ internal object OwnFile {
         settings.silentInDoze.all(PackageNames::isValid)
 }
 
-/** Not empty, and not so long that Android cannot hand it from one app to another. */
-internal fun String.isShort(): Boolean = isNotBlank() && length <= 200
+/** The longest name of a profile. Android cannot hand a very long text from one app to another. */
+const val MAX_TEXT = 200
+
+internal fun String.isShort(): Boolean = isNotBlank() && length <= MAX_TEXT
 
 /** The text of a file with all the [settings]. */
 fun backupOf(settings: Settings): String = OwnFile.write(settings)

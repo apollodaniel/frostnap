@@ -63,7 +63,14 @@ class FrostnapApp : Application() {
     val doze by lazy { DozeParts(this, settings, access) }
     val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this), switches, listOf(doze.silence)) }
     val reminder by lazy { UpdateReminder(this) }
-    val accessActions by lazy { AccessActions(freezer, scope) }
+    val accessActions by lazy {
+        AccessActions(freezer, scope) {
+            doze.silence.end()
+            switches.giveBack()
+            switches.confirm()
+            !switches.pending.first()
+        }
+    }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
     val profileSwitch by lazy { ProfileSwitch(settings, freezeActions, access::await) }
     val powerTriggers by lazy { PowerTriggers(settings, freezer, PowerStore(dataStoreFile("power.json")), access::await) }
