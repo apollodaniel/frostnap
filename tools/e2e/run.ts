@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Adb } from '../lib/adb';
 import { type DeviceResult, type Suite, SUITES } from '../lib/ci-report';
-import { parseInstrumentation, type TestCase } from '../lib/instrument';
+import { parseInstrumentation, restOf, type TestCase } from '../lib/instrument';
 import { PACKAGE, STEPS, type Step } from './suites';
 
 const text = { type: 'string' } as const;
@@ -69,9 +69,9 @@ const packages = async () => (await adb.shell('pm list packages -3')).split(/\r?
 const install = (path: string) => adb.run(['install', '-r', '-t', path], 180_000);
 
 /** Longer than all the tests of a suite at their own limits, so that a slow test does not cut the next one. */
-const INSTRUMENT_LIMIT_MS = ({ stress: 47, screen: 132, switches: 45, ui: 50 }[suite as string] ?? 25) * 60_000;
+const INSTRUMENT_LIMIT_MS = (opt.only ? 50 : ({ stress: 47, screen: 132, switches: 45, ui: 50 }[suite as string] ?? 25)) * 60_000;
 
-async function instrument(tests: string[], extra: string[] = []): Promise<TestCase[]> {
+async function instrument(tests: string[], extra: string[] = []): Promise<{ tests: TestCase[]; missing: number }> {
   const classes = tests.map((t) => `${PACKAGE}.${t}`).join(',');
   const args = ['-e', 'class', classes, '-e', 'target', target, ...(opt.rounds ? ['-e', 'rounds', opt.rounds] : []), ...extra].map((a) => `'${a.replaceAll("'", '')}'`).join(' ');
   const { out: raw } = await adb.try(['shell', `am instrument -r -w ${args} ${PACKAGE}/androidx.test.runner.AndroidJUnitRunner`], INSTRUMENT_LIMIT_MS);
@@ -80,7 +80,7 @@ async function instrument(tests: string[], extra: string[] = []): Promise<TestCa
     log(`The test process stopped: ${result.crash}`);
     if (!result.tests.some((t) => t.status === 'failed')) result.tests.push({ name: `${tests[0]}#run`, status: 'failed', stack: `${result.crash}\n${raw.slice(-2000)}` });
   }
-  return result.tests;
+  return result;
 }
 
 function report(test: TestCase) {
@@ -88,12 +88,21 @@ function report(test: TestCase) {
   if (test.stack) console.log(test.stack.split('\n').slice(0, 12).join('\n'));
 }
 
-/** Runs the tests, and once more the ones that failed. */
-async function runTests(tests: string[]) {
-  const first = await instrument(tests);
+/** Runs the tests, and once more the ones that failed. When the run stops in the middle, the ones after that also run. */
+async function runTests(tests: string[], rest = false) {
+  const { tests: first, missing } = await instrument(tests);
   first.forEach(report);
   for (const t of first) if (t.status === 'passed') passed.add(t.name);
   const again = first.filter((t) => t.status === 'failed');
+  await repeat(tests, again);
+  if (!missing) return;
+  log(`${missing} tests did not start.`);
+  // Only once. A test that never runs is a failure, and not something to leave out of the result.
+  if (rest) failed.add('Suite#run');
+  else await runTests(restOf(tests, first.at(-1)?.name), true);
+}
+
+async function repeat(tests: string[], again: TestCase[]) {
   if (!again.length) return;
 
   await collect('first-failure');
@@ -101,7 +110,7 @@ async function runTests(tests: string[]) {
     log(`Again: ${t.name}`);
     const [name = '', method = 'run'] = t.name.split('#');
     const full = tests.map((x) => x.split('#')[0]!).find((x) => x.endsWith(`.${name}`)) ?? tests[0]!.split('#')[0]!;
-    const second = await instrument([method === 'run' ? full : `${full}#${method}`]);
+    const { tests: second } = await instrument([method === 'run' ? full : `${full}#${method}`]);
     second.forEach(report);
     if (second.length && second.every((x) => x.status !== 'failed')) {
       flaky.add(t.name);
@@ -158,7 +167,7 @@ try {
   for (const step of steps) {
     if (step.do === 'test') await runTests(step.tests);
     else if (step.do === 'mustFail') {
-      const tests = await instrument([step.test], ['-e', 'canary', 'true']);
+      const { tests } = await instrument([step.test], ['-e', 'canary', 'true']);
       const name = `Canary#${step.test.split('#')[1]}`;
       if (tests.length && tests.every((t) => t.status === 'failed')) {
         log(`ok     ${step.test} fails without Shizuku, as it should`);
