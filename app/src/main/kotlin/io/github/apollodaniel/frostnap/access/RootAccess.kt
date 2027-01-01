@@ -102,7 +102,7 @@ class RootAccess(private val context: Context, private val scope: CoroutineScope
 
     /** The shell of `su` reads the command from its input, which works the same in every root manager. */
     private fun runAsRoot(command: String): SuAnswer {
-        val output = File.createTempFile("su", null, context.cacheDir)
+        val output = File.createTempFile("root", null, context.cacheDir)
         // To a file, because a pipe would keep this waiting for a shell that never ends.
         val process = ProcessBuilder("su").redirectErrorStream(true).redirectOutput(output).start()
         try {
