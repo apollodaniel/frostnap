@@ -30,6 +30,10 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **Hiding needs root or a device owner.** The shell user cannot hide apps, so the choice only shows up where the access allows it.
 
+**An app can be open only for now.** It freezes again 30 seconds after the person leaves it, which is enough to copy something from another app and come back. Audio keeps it open, and the screen turning off counts as leaving. To find out, Frostnap asks every 5 seconds which app is open, because Android has no notice for it. It only asks while there is such an app.
+
+**An icon of Frostnap opens a frozen app.** The home screen takes away the icon of an app that is disabled or hidden, and no other app can put it back. A shortcut of Frostnap stays, because it belongs to an app that is never frozen.
+
 ## Screen off and Doze
 
 **Freeze, then Doze.** Android holds background work during Doze, so freezing has to finish before it starts. This is the main reason to have both functions in one app.
@@ -59,6 +63,8 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 **An allowed app is its packages and its signature.** Apps that share a user identifier look the same to Android, so they are allowed together or not at all. A secret word in the request was left out, because whoever reads it once can use it.
 
 **The radios do not depend on Doze.** They turn off with the screen also while the phone charges, or with Doze not chosen. Each one is off by default.
+
+**A profile can also ask for Doze and the radios.** It adds to what is chosen for all, and never takes anything away, so the order and the way back are the same. What it turned off returns with the screen even if its apps stay frozen.
 
 **What is off is noted until it is back.** Without Shizuku, as after a restart, the radios stay off until it starts, or until someone turns them on by hand. Shizuku without root needs Wi-Fi to start, so the person may have to turn it on first.
 

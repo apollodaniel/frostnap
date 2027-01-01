@@ -6,7 +6,7 @@ Android stops the app from running and from showing notifications until you unfr
 
 ## An icon is gone from my home screen after unfreezing. Where is it?
 
-In the list of all apps, from where you can put it back. When an app is disabled or hidden, the home screen takes its icon away for good, and no other app can put it back. Suspend keeps the icon where it is, so prefer it for what you have on the home screen.
+In the list of all apps, from where you can put it back. When an app is disabled or hidden, the home screen takes its icon away for good, and no other app can put it back. Suspend keeps the icon where it is, so prefer it for what you have on the home screen. The details of each app in Frostnap can also put an icon there that stays, and opens the app while it is frozen.
 
 ## Why can some apps not be frozen?
 

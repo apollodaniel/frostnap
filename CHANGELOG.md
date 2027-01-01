@@ -8,6 +8,8 @@ Nothing has been released yet.
 
 ### Added
 
+- A profile can save battery by itself with the screen off: it enters Doze, also with the sensors off, turns off the radios you choose and turns on the battery saver. Everything goes back to how it was when the screen turns on.
+- Open a frozen app only for now. It freezes again 30 seconds after you leave it, or when its audio ends. The app can also have an icon on the home screen that stays there when the app is disabled.
 - A guided first use, in three steps: the access, a check that it works, and the first profile, with the apps you have not used for a while on top. You can skip it.
 - Exceptions with the screen off: nothing happens during a call, and it goes on when the call ends. You can have it wait also for the music, a shared connection or the charger, and have the open app frozen too. The history says what it waited for.
 - Import from Hail and EnforceDoze. You see what comes in, what has no equivalent and what is not installed before anything changes, and importing freezes nothing. Hail only lets its list of apps out, without the tags, unless you have root.

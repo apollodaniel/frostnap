@@ -79,7 +79,22 @@ A profile is a name, a color, a mode and a list of apps, and lives in the settin
 - Each entry of the record says if the app was frozen by hand or by a profile. `heldOnlyBy`, in `:core`, finds the apps that only one profile keeps frozen: those are the ones it gives back.
 - Changing an active profile unfreezes what leaves it and freezes what comes in. A new mode freezes the apps again. An app that two active profiles ask for keeps the mode it was first frozen with.
 - An app that cannot be unfrozen stays in the profile, and the profile cannot be deleted until it is free.
-- An app opened from an active profile stays free until the profile freezes again, and then it goes back to it.
+- An app unfrozen on its own stays free until its active profile freezes again, and then it goes back to it.
+- With `onScreenOff`, a profile can also ask for Doze and for the radios. `Settings.forcesDoze` and `Settings.turnsOff` add that to what is chosen for all, and the rest of the app only reads those two.
+
+## Opening an app only for now
+
+```text
+tap ─► Freezer.open: note on the disk ─► unfreeze ─► OpenedService ─► the app opens
+OpenedService ─► every 5 seconds: who is in use ─► left for 30 seconds ─► Freezer.closeOpened
+```
+
+- The note is `opened`, in the record, with the mode and the reason that the app had. It leaves when the system says that the app is frozen, when the person chooses to keep it free, or when the profile that froze it is not active any more. So the app is not forgotten when something stops in the middle.
+- `OpenedService` is a foreground service that only lives while there is a note. It starts again with the phone and with the app, and without access it waits.
+- `LastUse`, in `:core`, counts the time of each app. With the screen off, only the ones that play audio count as in use.
+- A device owner only knows which app is open with the usage access. Without it, the app freezes after the screen turns off.
+- The update window takes these apps too, and freezes them when it closes.
+- `ProfileShortcuts` also makes the icon of an app. `SwitchActivity` gets the tap, and `AppOpening` decides if the app has to be unfrozen first.
 
 ## When the screen turns off
 

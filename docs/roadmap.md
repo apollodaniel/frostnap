@@ -22,6 +22,8 @@ Frostnap grows in three versions. Each line links to the issue with the expected
 | [Doze exemptions and statistics](https://github.com/apollodaniel/frostnap/issues/9) | Choose who escapes Doze and see how long it lasted |
 | [Import](https://github.com/apollodaniel/frostnap/issues/10) | Bring your settings from Hail and EnforceDoze |
 | [Automation apps](https://github.com/apollodaniel/frostnap/issues/11) | Start a profile from Tasker and similar apps |
+| [Saver profile](https://github.com/apollodaniel/frostnap/issues/35) | Freeze, enter Doze and turn the radios off with one profile, and get everything back with the screen |
+| [Open for now](https://github.com/apollodaniel/frostnap/issues/36) | Use a frozen app once, and it freezes again after you leave it |
 | [Release 0.2.0](https://github.com/apollodaniel/frostnap/issues/12) | |
 
 ## 1.0: ready for everyone
