@@ -35,6 +35,60 @@
     <string name="exempt_title">O Android não deixa suspender este app</string>
     <string name="exempt_text">O app tem uma marca que o isenta da suspensão. Não foi o Frostnap que a colocou. Você pode remover a marca, ou desativar o app.</string>
     <string name="clear_exemption">Remover a marca e suspender</string>
+    <string name="unfreeze_and_open">Descongelar e abrir</string>
+    <string name="unfreeze_and_open_app">Descongelar e abrir %1$s</string>
+
+    <string name="profiles">Perfis</string>
+    <string name="apps">Apps</string>
+    <string name="new_profile">Novo perfil</string>
+    <string name="edit_profile">Editar perfil</string>
+    <string name="no_profile_title">Congele vários apps de uma vez</string>
+    <string name="no_profile_text">Junte os apps que você usa nos mesmos momentos, como trabalho ou jogos, e congele todos com um toque.</string>
+    <string name="profile_active">Ativo, %1$d de %2$d congelados</string>
+    <string name="profile_not_active">Inativo</string>
+    <string name="profile_empty">Nenhum app ainda</string>
+    <plurals name="profile_apps">
+        <item quantity="one">%1$d app</item>
+        <item quantity="many">%1$d de apps</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="freeze_rest">Congelar o resto</string>
+    <string name="profile_name">Nome</string>
+    <string name="profile_color">Cor</string>
+    <string name="color_blue">Azul</string>
+    <string name="color_green">Verde</string>
+    <string name="color_orange">Laranja</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_purple">Roxo</string>
+    <string name="color_gray">Cinza</string>
+    <string name="profile_mode">Como congelar</string>
+    <plurals name="chosen_apps">
+        <item quantity="one">%1$d app escolhido</item>
+        <item quantity="many">%1$d de apps escolhidos</item>
+        <item quantity="other">%1$d apps escolhidos</item>
+    </plurals>
+    <string name="save">Salvar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Excluir</string>
+    <string name="delete_profile">Excluir perfil</string>
+    <string name="delete_profile_title">Excluir %1$s?</string>
+    <string name="delete_profile_text">Os apps que ele congelou são descongelados antes. Os que você congelou à mão, ou que outro perfil ativo congela, ficam como estão.</string>
+    <string name="discard_title">Descartar as mudanças?</string>
+    <string name="discard">Descartar</string>
+    <string name="problem_protected">É necessário agora, por isso não foi congelado</string>
+    <string name="problem_exempt">O Android não deixa suspender</string>
+    <string name="problem_refused">O Android não congelou</string>
+    <plurals name="notice_profile_not_frozen">
+        <item quantity="one">Não foi possível congelar %1$d app de %2$s</item>
+        <item quantity="many">Não foi possível congelar %1$d de apps de %2$s</item>
+        <item quantity="other">Não foi possível congelar %1$d apps de %2$s</item>
+    </plurals>
+    <plurals name="notice_profile_not_unfrozen">
+        <item quantity="one">Não foi possível descongelar %1$d app de %2$s</item>
+        <item quantity="many">Não foi possível descongelar %1$d de apps de %2$s</item>
+        <item quantity="other">Não foi possível descongelar %1$d apps de %2$s</item>
+    </plurals>
+    <string name="notice_no_screen">%1$s foi descongelado, mas não tem tela para abrir</string>
     <string name="undo">Desfazer</string>
     <string name="details">Detalhes</string>
     <string name="notice_frozen">%1$s foi congelado</string>

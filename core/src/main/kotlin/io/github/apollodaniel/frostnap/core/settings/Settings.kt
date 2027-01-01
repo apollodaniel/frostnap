@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.core.settings
 
+import io.github.apollodaniel.frostnap.core.profiles.Profile
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -19,7 +20,12 @@ enum class ThemeMode {
 
 /** What the user chose. Every field has a default, so older files stay readable. */
 @Serializable
-data class Settings(val version: Int = CURRENT_VERSION, val theme: ThemeMode = ThemeMode.SYSTEM, val dynamicColor: Boolean = true) {
+data class Settings(
+    val version: Int = CURRENT_VERSION,
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColor: Boolean = true,
+    val profiles: List<Profile> = emptyList()
+) {
     companion object {
         const val CURRENT_VERSION = 1
     }

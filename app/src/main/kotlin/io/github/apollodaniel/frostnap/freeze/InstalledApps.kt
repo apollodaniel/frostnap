@@ -28,6 +28,13 @@ class InstalledApps(private val context: Context) {
         )
     }
 
+    /** False when the app has no screen to open. */
+    fun open(name: String): Boolean {
+        val intent = packages.getLaunchIntentForPackage(name) ?: return false
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return true
+    }
+
     /** Calls [onChange] when an app is installed, removed, or frozen by anything. */
     fun watch(onChange: () -> Unit) {
         val receiver = object : BroadcastReceiver() {

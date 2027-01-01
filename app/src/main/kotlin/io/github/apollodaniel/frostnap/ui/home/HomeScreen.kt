@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -15,19 +14,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,59 +50,114 @@ import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.AppState
 import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
 import io.github.apollodaniel.frostnap.core.freeze.matching
+import io.github.apollodaniel.frostnap.core.profiles.Profile
+import io.github.apollodaniel.frostnap.core.profiles.ProfileColor
+import io.github.apollodaniel.frostnap.core.profiles.ProfileItem
+import io.github.apollodaniel.frostnap.ui.apps.AppFilters
 import io.github.apollodaniel.frostnap.ui.apps.AppRow
+import io.github.apollodaniel.frostnap.ui.apps.Loading
+import io.github.apollodaniel.frostnap.ui.apps.NoAppFound
 import io.github.apollodaniel.frostnap.ui.common.ListPage
 import io.github.apollodaniel.frostnap.ui.common.Page
 import io.github.apollodaniel.frostnap.ui.common.openLink
+import io.github.apollodaniel.frostnap.ui.profiles.NewProfileButton
+import io.github.apollodaniel.frostnap.ui.profiles.profileList
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 
 private const val SHIZUKU_DOWNLOAD = "https://shizuku.rikka.app/download/"
 
-/** With access, the list of apps. Without it, the one step that is missing. */
+private enum class Tab(val tag: String, @param:StringRes val title: Int, @param:DrawableRes val icon: Int) {
+    PROFILES("tab_profiles", R.string.profiles, R.drawable.ic_layers),
+    APPS("tab_apps", R.string.apps, R.drawable.ic_apps)
+}
+
+/** What the lists of the home screen can ask for. */
+class HomeActions(
+    val onFreezeApp: (AppItem) -> Unit = {},
+    val onUnfreezeApp: (AppItem) -> Unit = {},
+    val onOpenApp: (AppItem) -> Unit = {},
+    val onFreezeProfile: (Profile) -> Unit = {},
+    val onUnfreezeProfile: (Profile) -> Unit = {},
+    val onOpenProfile: (Profile) -> Unit = {},
+    val onNewProfile: () -> Unit = {},
+    val onRequestPermission: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onOpenSettings: () -> Unit = {},
+    val onOpenAbout: () -> Unit = {}
+)
+
+/** With access, the profiles and the apps. Without it, the one step that is missing. */
 @Composable
 fun HomeScreen(
     state: AccessState,
+    profiles: List<ProfileItem>?,
     apps: List<AppItem>?,
     busy: Set<String>,
     snackbar: SnackbarHostState,
-    onFreeze: (AppItem) -> Unit,
-    onUnfreeze: (AppItem) -> Unit,
-    onOpenApp: (AppItem) -> Unit,
-    onRequestPermission: () -> Unit,
-    onRetry: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenAbout: () -> Unit,
+    on: HomeActions,
     modifier: Modifier = Modifier
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
-    var withSystem by rememberSaveable { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableStateOf(Tab.PROFILES) }
+    val lists = rememberSaveableStateHolder()
     val title = stringResource(R.string.app_name)
     val actions: @Composable RowScope.() -> Unit = {
-        IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("openSettings")) {
+        IconButton(onClick = on.onOpenSettings, modifier = Modifier.testTag("openSettings")) {
             Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
         }
-        IconButton(onClick = onOpenAbout, modifier = Modifier.testTag("openAbout")) {
+        IconButton(onClick = on.onOpenAbout, modifier = Modifier.testTag("openAbout")) {
             Icon(painterResource(R.drawable.ic_info), stringResource(R.string.about))
         }
     }
     if (state !is AccessState.Ready) {
-        Page(title, modifier, actions = actions) { AccessCard(state, onRequestPermission, onRetry) }
+        Page(title, modifier, actions = actions) { AccessCard(state, on.onRequestPermission, on.onRetry) }
         return
     }
 
-    val shown = remember(apps, query, withSystem) { apps?.matching(query, withSystem) }
-    ListPage(title, snackbar, modifier, actions) {
-        item(key = "status") { ReadyLine(state) }
-        item(key = "filters") { Filters(query, { query = it }, withSystem, { withSystem = it }) }
-        when {
-            shown == null -> item(key = "loading") { Loading() }
-
-            shown.isEmpty() -> item(key = "empty") {
-                Text(stringResource(R.string.no_app_found), Modifier.padding(horizontal = 16.dp, vertical = 24.dp).testTag("noAppFound"))
+    val tabs: @Composable () -> Unit = {
+        NavigationBar {
+            Tab.entries.forEach {
+                NavigationBarItem(
+                    selected = tab == it,
+                    onClick = { tab = it },
+                    icon = { Icon(painterResource(it.icon), contentDescription = null) },
+                    label = { Text(stringResource(it.title)) },
+                    modifier = Modifier.testTag(it.tag)
+                )
+            }
+        }
+    }
+    // Each list keeps its own place, and the search, while the other is open.
+    lists.SaveableStateProvider(tab) {
+        when (tab) {
+            Tab.PROFILES -> ListPage(
+                title = title,
+                snackbar = snackbar,
+                modifier = modifier,
+                actions = actions,
+                bottomBar = tabs,
+                mainAction = { if (!profiles.isNullOrEmpty()) NewProfileButton(on.onNewProfile) }
+            ) {
+                item(key = "status") { ReadyLine(state) }
+                profileList(profiles, busy, on)
             }
 
-            else -> items(shown, key = { it.name }) { app ->
-                AppRow(app, app.name in busy, { onFreeze(app) }, { onUnfreeze(app) }, { onOpenApp(app) })
+            Tab.APPS -> {
+                var query by rememberSaveable { mutableStateOf("") }
+                var withSystem by rememberSaveable { mutableStateOf(false) }
+                val shown = remember(apps, query, withSystem) { apps?.matching(query, withSystem) }
+                ListPage(title, snackbar, modifier, actions = actions, bottomBar = tabs) {
+                    item(key = "status") { ReadyLine(state) }
+                    item(key = "filters") { AppFilters(query, { query = it }, withSystem, { withSystem = it }) }
+                    when {
+                        shown == null -> item(key = "loading") { Loading() }
+
+                        shown.isEmpty() -> item(key = "empty") { NoAppFound() }
+
+                        else -> items(shown, key = { it.name }) { app ->
+                            AppRow(app, app.name in busy, { on.onFreezeApp(app) }, { on.onUnfreezeApp(app) }, { on.onOpenApp(app) })
+                        }
+                    }
+                }
             }
         }
     }
@@ -131,38 +186,6 @@ private fun ReadyLine(state: AccessState.Ready) {
         }
     }
 }
-
-@Composable
-private fun Filters(query: String, onQuery: (String) -> Unit, withSystem: Boolean, onWithSystem: (Boolean) -> Unit) {
-    Column(Modifier.padding(horizontal = 16.dp)) {
-        TextField(
-            value = query,
-            onValueChange = onQuery,
-            label = { Text(stringResource(R.string.search_apps)) },
-            leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
-            trailingIcon = if (query.isEmpty()) {
-                null
-            } else {
-                {
-                    IconButton(onClick = { onQuery("") }, modifier = Modifier.testTag("clearSearch")) {
-                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.clear_search))
-                    }
-                }
-            },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().testTag("search")
-        )
-        FilterChip(
-            selected = withSystem,
-            onClick = { onWithSystem(!withSystem) },
-            label = { Text(stringResource(R.string.system_apps)) },
-            modifier = Modifier.testTag("systemApps")
-        )
-    }
-}
-
-@Composable
-private fun Loading() = Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() }
 
 /** How one state looks: what is going on, and the only button that helps. */
 private class Look(
@@ -292,9 +315,7 @@ private fun Context.openShizuku() {
 @Preview
 @Composable
 private fun HomePreview() = FrostnapTheme {
-    val apps = listOf(
-        AppItem("com.example.game", "Game", system = false, state = AppState.Free),
-        AppItem("com.example.shop", "Shop", system = false, state = AppState.Frozen(FreezeMode.SUSPEND, 0))
-    )
-    HomeScreen(AccessState.Ready(Privilege.ADB), apps, emptySet(), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {})
+    val game = AppItem("com.example.game", "Game", system = false, state = AppState.Frozen(FreezeMode.SUSPEND, 0))
+    val profile = ProfileItem(Profile("1", "Games", ProfileColor.PURPLE, apps = setOf(game.name)), active = true, listOf(game))
+    HomeScreen(AccessState.Ready(Privilege.ADB), listOf(profile), listOf(game), emptySet(), SnackbarHostState(), HomeActions())
 }

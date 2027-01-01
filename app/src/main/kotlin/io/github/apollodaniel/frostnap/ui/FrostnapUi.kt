@@ -1,6 +1,7 @@
 package io.github.apollodaniel.frostnap.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -11,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -22,21 +24,32 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
 import io.github.apollodaniel.frostnap.core.access.AccessState
-import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
+import io.github.apollodaniel.frostnap.freeze.Notice
 import io.github.apollodaniel.frostnap.settings.SettingsStore
 import io.github.apollodaniel.frostnap.ui.about.AboutScreen
 import io.github.apollodaniel.frostnap.ui.apps.AppScreen
 import io.github.apollodaniel.frostnap.ui.apps.textOf
+import io.github.apollodaniel.frostnap.ui.home.HomeActions
 import io.github.apollodaniel.frostnap.ui.home.HomeScreen
+import io.github.apollodaniel.frostnap.ui.profiles.ProfileEditor
+import io.github.apollodaniel.frostnap.ui.profiles.ProfileScreen
 import io.github.apollodaniel.frostnap.ui.settings.SettingsScreen
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, SETTINGS, ABOUT, APP }
+private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR }
+
+/** A screen, and the app or the profile it is about. */
+private data class Place(val screen: Screen, val about: String? = null)
+
+private val placesSaver = listSaver<List<Place>, String?>(
+    save = { places -> places.flatMap { listOf(it.screen.name, it.about) } },
+    restore = { saved -> saved.chunked(2) { (screen, about) -> Place(Screen.valueOf(screen!!), about) } }
+)
 
 @Composable
 fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, actions: FreezeActions) {
@@ -44,39 +57,51 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
     val settings = store.settings.collectAsStateWithLifecycle(null).value ?: return
     val state by access.state.collectAsStateWithLifecycle()
     val apps by freezer.apps.collectAsStateWithLifecycle(null)
-    val exempt by freezer.exempt.collectAsStateWithLifecycle()
+    val profiles by freezer.profiles.collectAsStateWithLifecycle(null)
+    val problems by freezer.problems.collectAsStateWithLifecycle()
     val busy by actions.busy.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val lists = rememberSaveableStateHolder()
-    var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
-    var opened by rememberSaveable { mutableStateOf<String?>(null) }
-    val goHome = { screen = Screen.HOME }
-    val open = { app: AppItem ->
-        opened = app.name
-        screen = Screen.APP
-    }
+    // The last one is on the screen, and the others are where the back button leads.
+    var places by rememberSaveable(stateSaver = placesSaver) { mutableStateOf(listOf(Place(Screen.HOME))) }
+    val place = places.last()
+    val open = { screen: Screen, about: String? -> places = places + Place(screen, about) }
+    val back = { if (places.size > 1) places = places.dropLast(1) }
     // The end-to-end tests find elements by these tags.
     val root = Modifier.semantics { testTagsAsResourceId = true }
 
     FrostnapTheme(settings) {
-        BackHandler(enabled = screen != Screen.HOME, onBack = goHome)
-        Notices(actions, snackbar, open)
-        when (screen) {
+        BackHandler(enabled = places.size > 1, onBack = back)
+        Notices(
+            actions = actions,
+            labels = apps.orEmpty().associate { it.name to it.label },
+            snackbar = snackbar,
+            onOpenApp = { if (place != Place(Screen.APP, it)) open(Screen.APP, it) },
+            onOpenProfile = { if (place != Place(Screen.PROFILE, it)) open(Screen.PROFILE, it) }
+        )
+        when (place.screen) {
             // Keeps the search and the place in the list while another screen is open.
             Screen.HOME -> lists.SaveableStateProvider(Screen.HOME) {
                 HomeScreen(
                     state = state,
+                    profiles = profiles,
                     apps = apps,
                     busy = busy,
                     snackbar = snackbar,
-                    onFreeze = actions::freeze,
-                    onUnfreeze = actions::unfreeze,
-                    onOpenApp = open,
-                    onRequestPermission = access::requestPermission,
-                    onRetry = access::retry,
-                    onOpenSettings = { screen = Screen.SETTINGS },
-                    onOpenAbout = { screen = Screen.ABOUT },
+                    on = HomeActions(
+                        onFreezeApp = { actions.freeze(it) },
+                        onUnfreezeApp = { actions.unfreeze(it.name) },
+                        onOpenApp = { open(Screen.APP, it.name) },
+                        onFreezeProfile = actions::freezeProfile,
+                        onUnfreezeProfile = actions::unfreezeProfile,
+                        onOpenProfile = { open(Screen.PROFILE, it.id) },
+                        onNewProfile = { open(Screen.EDITOR, null) },
+                        onRequestPermission = access::requestPermission,
+                        onRetry = access::retry,
+                        onOpenSettings = { open(Screen.SETTINGS, null) },
+                        onOpenAbout = { open(Screen.ABOUT, null) }
+                    ),
                     modifier = root
                 )
             }
@@ -84,57 +109,129 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
             Screen.SETTINGS -> SettingsScreen(
                 settings = settings,
                 onChange = { change -> scope.launch { store.update(change) } },
-                onBack = goHome,
+                onBack = back,
                 modifier = root
             )
 
-            Screen.ABOUT -> AboutScreen(onBack = goHome, modifier = root)
+            Screen.ABOUT -> AboutScreen(onBack = back, modifier = root)
 
             Screen.APP -> {
-                val list = apps
-                val app = list?.firstOrNull { it.name == opened }
-                // Without access nothing can be done here, and the home screen says what is missing.
-                val leave = state !is AccessState.Ready || (list != null && app == null)
-                LaunchedEffect(leave) { if (leave) goHome() }
+                val app = apps?.firstOrNull { it.name == place.about }
+                Leave(place, state !is AccessState.Ready || (apps != null && app == null), back)
                 if (app != null) {
                     AppScreen(
                         app = app,
-                        exempt = app.name in exempt,
+                        exempt = problems[app.name] == FreezeResult.EXEMPT,
                         busy = app.name in busy,
                         snackbar = snackbar,
                         onFreeze = { mode -> actions.freeze(app, mode) },
-                        onUnfreeze = { actions.unfreeze(app) },
+                        onUnfreeze = { actions.unfreeze(app.name) },
+                        onUnfreezeAndOpen = { actions.unfreezeAndOpen(app) },
                         onClearExemption = { actions.clearExemption(app) },
-                        onBack = goHome,
+                        onBack = back,
                         modifier = root
                     )
                 }
             }
+
+            Screen.PROFILE -> {
+                val item = profiles?.firstOrNull { it.profile.id == place.about }
+                Leave(place, state !is AccessState.Ready || (profiles != null && item == null), back)
+                if (item != null) {
+                    // Keeps the place in the list while one of the apps is open.
+                    lists.SaveableStateProvider(place.toString()) {
+                        ProfileScreen(
+                            item = item,
+                            problems = problems,
+                            busy = busy,
+                            snackbar = snackbar,
+                            onFreeze = { if (item.active) actions.freezeRest(item.profile) else actions.freezeProfile(item.profile) },
+                            onUnfreeze = { actions.unfreezeProfile(item.profile) },
+                            onOpenApp = { open(Screen.APP, it.name) },
+                            onUnfreezeAndOpen = actions::unfreezeAndOpen,
+                            onEdit = { open(Screen.EDITOR, item.profile.id) },
+                            onDelete = { actions.deleteProfile(item.profile) },
+                            onBack = back,
+                            modifier = root
+                        )
+                    }
+                }
+            }
+
+            Screen.EDITOR -> ProfileEditor(
+                profile = settings.profiles.firstOrNull { it.id == place.about },
+                apps = apps,
+                onSave = { profile ->
+                    actions.saveProfile(profile)
+                    back()
+                },
+                onBack = back,
+                modifier = root
+            )
         }
     }
 }
 
+/** Without access, or without the app or the profile, nothing can be done in the screen. The home screen says what is missing. */
+@Composable
+private fun Leave(place: Place, now: Boolean, onBack: () -> Unit) {
+    val currentOnBack by rememberUpdatedState(onBack)
+    LaunchedEffect(place, now) { if (now) currentOnBack() }
+}
+
+/** What to say, and the button that helps. */
+private class Message(val text: String, @param:StringRes val button: Int? = null, val onButton: () -> Unit = {})
+
 /** Says how a tap ended, on whatever screen is open, with the way to undo it or to know more. */
 @Composable
-private fun Notices(actions: FreezeActions, snackbar: SnackbarHostState, onOpen: (AppItem) -> Unit) {
+private fun Notices(
+    actions: FreezeActions,
+    labels: Map<String, String>,
+    snackbar: SnackbarHostState,
+    onOpenApp: (String) -> Unit,
+    onOpenProfile: (String) -> Unit
+) {
     val resources = LocalResources.current
-    val currentOnOpen by rememberUpdatedState(onOpen)
+    val currentLabels by rememberUpdatedState(labels)
+    val currentOnOpenApp by rememberUpdatedState(onOpenApp)
+    val currentOnOpenProfile by rememberUpdatedState(onOpenProfile)
+
+    fun messageOf(notice: Notice.OfApp): Message {
+        val text = resources.getString(textOf(notice), currentLabels[notice.name] ?: notice.name)
+        return when (notice.result) {
+            FreezeResult.DONE -> Message(text, R.string.undo) { actions.unfreeze(notice.name) }
+            FreezeResult.EXEMPT -> Message(text, R.string.details) { currentOnOpenApp(notice.name) }
+            else -> Message(text)
+        }
+    }
+
+    fun messageOf(notice: Notice.OfProfile): Message {
+        val profile = notice.profile
+        val count = notice.failed.size
+        if (count == 0) {
+            val text = resources.getString(R.string.notice_frozen, profile.name)
+            return if (notice.activated) Message(text, R.string.undo) { actions.unfreezeProfile(profile) } else Message(text)
+        }
+        val text = if (count == 1) {
+            val (name, result) = notice.failed.entries.single()
+            resources.getString(textOf(Notice.OfApp(name, notice.froze, result)), currentLabels[name] ?: name)
+        } else {
+            val plural = if (notice.froze) R.plurals.notice_profile_not_frozen else R.plurals.notice_profile_not_unfrozen
+            resources.getQuantityString(plural, count, count, profile.name)
+        }
+        return Message(text, R.string.details) { currentOnOpenProfile(profile.id) }
+    }
+
     LaunchedEffect(actions, snackbar, resources) {
         // A new tap replaces the message of the one before, instead of waiting for it to go away.
         actions.notices.collectLatest { notice ->
-            val button = when (notice.result) {
-                FreezeResult.DONE -> R.string.undo
-                FreezeResult.EXEMPT -> R.string.details
-                else -> null
+            val message = when (notice) {
+                is Notice.OfApp -> messageOf(notice)
+                is Notice.OfProfile -> messageOf(notice)
+                is Notice.NoScreen -> Message(resources.getString(R.string.notice_no_screen, currentLabels[notice.name] ?: notice.name))
             }
-            val answer = snackbar.showSnackbar(
-                message = resources.getString(textOf(notice), notice.app.label),
-                actionLabel = button?.let(resources::getString),
-                duration = SnackbarDuration.Long
-            )
-            if (answer == SnackbarResult.ActionPerformed) {
-                if (notice.result == FreezeResult.DONE) actions.unfreeze(notice.app) else currentOnOpen(notice.app)
-            }
+            val answer = snackbar.showSnackbar(message.text, message.button?.let(resources::getString), duration = SnackbarDuration.Long)
+            if (answer == SnackbarResult.ActionPerformed) message.onButton()
         }
     }
 }

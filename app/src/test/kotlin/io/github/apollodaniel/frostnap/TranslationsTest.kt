@@ -12,9 +12,14 @@ class TranslationsTest {
 
     private fun texts(folder: String): Map<String, String> {
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/$folder/strings.xml"))
-        val nodes = document.getElementsByTagName("string")
-        return (0 until nodes.length).map { nodes.item(it) as Element }
-            .filter { it.getAttribute("translatable") != "false" }
+
+        fun elements(tag: String) = document.getElementsByTagName(tag).let { nodes ->
+            (0 until nodes.length).map { nodes.item(it) as Element }
+        }
+        // Each language has its own set of quantities, but all of them have this one.
+        val plurals = elements("item").filter { it.getAttribute("quantity") == "other" }
+            .associate { (it.parentNode as Element).getAttribute("name") to it.textContent }
+        return plurals + elements("string").filter { it.getAttribute("translatable") != "false" }
             .associate { it.getAttribute("name") to it.textContent }
     }
 

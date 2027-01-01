@@ -8,6 +8,14 @@ import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.freeze.Protection
 import io.github.apollodaniel.frostnap.freeze.Notice
 
+/** Why an app of a profile is still free. */
+@StringRes
+fun problemOf(result: FreezeResult): Int = when (result) {
+    FreezeResult.PROTECTED -> R.string.problem_protected
+    FreezeResult.EXEMPT -> R.string.problem_exempt
+    else -> R.string.problem_refused
+}
+
 /** Null for an app that can be frozen: there is nothing to say about it. */
 @StringRes
 fun textOf(state: AppState): Int? = when (state) {
@@ -30,7 +38,7 @@ private fun textOf(reason: Protection): Int = when (reason) {
 }
 
 @StringRes
-fun textOf(notice: Notice): Int = when (notice.result) {
+fun textOf(notice: Notice.OfApp): Int = when (notice.result) {
     FreezeResult.DONE -> R.string.notice_frozen
     FreezeResult.PROTECTED -> R.string.notice_protected
     FreezeResult.EXEMPT -> R.string.notice_exempt

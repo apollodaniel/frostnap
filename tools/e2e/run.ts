@@ -147,6 +147,8 @@ try {
   await prepare();
   stopRecording = record();
   log(`Installing. Suite ${suite} on ${device}.`);
+  // A device that ran tests before still has the permissions that were given, and Shizuku running.
+  await adb.try(['shell', `pkill -9 -f shizuku_server; pm uninstall moe.shizuku.privileged.api; pm uninstall ${target}`]);
   await install(files.tests);
   await adb.run(['push', files.shizuku, '/data/local/tmp/shizuku.apk'], 120_000);
   if (suite !== 'upgrade') await install(files.app);
@@ -154,8 +156,6 @@ try {
   for (const step of steps) {
     if (step.do === 'test') await runTests(step.tests);
     else if (step.do === 'mustFail') {
-      // A device that ran tests before may still have it.
-      await adb.try(['shell', 'pkill -9 -f shizuku_server; pm uninstall moe.shizuku.privileged.api']);
       const tests = await instrument([step.test], ['-e', 'canary', 'true']);
       const name = `Canary#${step.test.split('#')[1]}`;
       if (tests.length && tests.every((t) => t.status === 'failed')) {

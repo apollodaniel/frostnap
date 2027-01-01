@@ -5,13 +5,19 @@ import android.util.Log
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.Before
 import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
-import io.github.apollodaniel.frostnap.core.freeze.FreezeRecord
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.freeze.FrozenApp
 import io.github.apollodaniel.frostnap.core.freeze.Protection
+import io.github.apollodaniel.frostnap.core.freeze.SystemState
 import io.github.apollodaniel.frostnap.core.freeze.reconcile
 import io.github.apollodaniel.frostnap.core.freeze.stateOf
+import io.github.apollodaniel.frostnap.core.profiles.Profile
+import io.github.apollodaniel.frostnap.core.profiles.ProfileItem
+import io.github.apollodaniel.frostnap.core.profiles.heldOnlyBy
+import io.github.apollodaniel.frostnap.core.profiles.items
+import io.github.apollodaniel.frostnap.core.profiles.with
 import io.github.apollodaniel.frostnap.privileged.IPrivilegedService
+import io.github.apollodaniel.frostnap.settings.SettingsStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -24,14 +30,24 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** How each app answered. An app that needed no change is not here. */
+typealias Results = Map<String, FreezeResult>
+
+/** What happened to the apps when a profile was saved: [stuck] should have been unfrozen, and [frozen] should be frozen now. */
+data class Saved(val stuck: Results, val frozen: Results = emptyMap())
+
+/** An app that is not installed anymore has nothing left to give back. */
+private val FreezeResult.isFree get() = this == FreezeResult.DONE || this == FreezeResult.NOT_INSTALLED
+
 /**
- * Freezes and unfreezes apps, one at a time, and keeps the record of it.
+ * Freezes and unfreezes apps, one change at a time, and keeps the record of it. A profile is one change.
  *
  * The record is written before an app is frozen. If Frostnap is closed in the middle, [refresh] finds out
  * what happened and gives back what is missing.
  */
 class Freezer(
     private val store: RecordStore,
+    private val settings: SettingsStore,
     private val service: StateFlow<IPrivilegedService?>,
     private val readApps: () -> List<InstalledApp>,
     private val now: () -> Long = System::currentTimeMillis,
@@ -40,10 +56,10 @@ class Freezer(
     private val turn = Mutex()
     private val installed = MutableStateFlow<List<InstalledApp>?>(null)
     private val protections = MutableStateFlow<Map<String, Protection>?>(null)
-    private val mutableExempt = MutableStateFlow(emptySet<String>())
+    private val mutableProblems = MutableStateFlow(emptyMap<String, FreezeResult>())
 
-    /** The apps Android refused to suspend because of a mark that can be cleared with [clearExemption]. */
-    val exempt: StateFlow<Set<String>> = mutableExempt
+    /** Why the last try to freeze an app failed. One marked as exempt can be suspended after [clearExemption]. */
+    val problems: StateFlow<Results> = mutableProblems
 
     /** Null until everything that decides the state of an app is known. */
     val apps: Flow<List<AppItem>?> = combine(installed, protections, store.record) { installed, protections, record ->
@@ -51,86 +67,172 @@ class Freezer(
         installed.map { AppItem(it.name, it.label, it.system, stateOf(it.state, record.apps[it.name], protections[it.name])) }
     }
 
-    /** Reads the system again, and brings the record in line with it. */
-    suspend fun refresh() = turn.withLock {
-        withContext(io) {
-            readInstalled()
-            val found = service.value?.let { ask("list the protected apps", it::protectedApps) } ?: return@withContext
-            protections.value = found.mapValues { (_, reason) -> protectionNamed(reason) }
-            reconcile()
-        }
+    val profiles: Flow<List<ProfileItem>?> = combine(settings.settings, store.record, apps) { settings, record, apps ->
+        apps?.let { settings.profiles.items(record, it) }
     }
 
-    suspend fun freeze(name: String, mode: FreezeMode): FreezeResult = change { service -> freezeNow(service, name, mode) }
+    /** Reads the system again, and brings the record in line with it. */
+    suspend fun refresh() = inTurn {
+        val found = ask("list the protected apps") { it.protectedApps() } ?: return@inTurn
+        protections.value = found.mapValues { (_, reason) -> protectionNamed(reason) }
+        reconcile()
+    }
+
+    /** Without a [mode], it is the one of the active profile that has the app, or to suspend. */
+    suspend fun freeze(name: String, mode: FreezeMode? = null): FreezeResult = inTurn { freezeOne(name, mode) }
 
     /** Only what is in the record. Anything else was not frozen by Frostnap. */
-    suspend fun unfreeze(name: String): FreezeResult = change { service ->
-        val frozen = store.record.first().apps[name] ?: return@change FreezeResult.REFUSED
-        giveBack(service, name, frozen)
+    suspend fun unfreeze(name: String): FreezeResult = inTurn {
+        val frozen = store.record.first().apps[name] ?: return@inTurn FreezeResult.REFUSED
+        giveBack(mapOf(name to frozen)).getValue(name)
     }
 
     /** Clears the mark that protects the app from being suspended, and suspends it. */
-    suspend fun clearExemption(name: String): FreezeResult = change { service ->
-        val cleared = resultOf("clear the exemption of $name") { service.clearExemption(name) } ?: FreezeResult.REFUSED
-        if (cleared == FreezeResult.DONE) freezeNow(service, name, FreezeMode.SUSPEND) else cleared
+    suspend fun clearExemption(name: String): FreezeResult = inTurn {
+        val cleared = ask("clear the exemption of $name") { it.clearExemption(name) }?.let(FreezeResult::of) ?: FreezeResult.REFUSED
+        if (cleared == FreezeResult.DONE) freezeOne(name, FreezeMode.SUSPEND) else cleared
     }
 
-    private suspend fun change(action: suspend (IPrivilegedService) -> FreezeResult): FreezeResult = turn.withLock {
+    /** Freezes what is still free in the profile, so it also completes one that is already active. */
+    suspend fun freezeProfile(id: String): Results = inTurn {
+        val profile = profiles().firstOrNull { it.id == id } ?: return@inTurn emptyMap()
+        if (service.value == null) return@inTurn profile.apps.associateWith { FreezeResult.REFUSED }
+        store.update { it.copy(active = it.active + id) }
+        freezeAppsOf(profile)
+    }
+
+    /** What another active profile also asks for, or was frozen by hand, stays frozen. */
+    suspend fun unfreezeProfile(id: String): Results = inTurn {
+        val profile = profiles().firstOrNull { it.id == id } ?: return@inTurn emptyMap()
+        release(profile, profile.apps).also { results ->
+            // While something is still frozen because of it, the profile can be asked to unfreeze again.
+            if (results.values.all { it.isFree }) store.update { it.copy(active = it.active - id) }
+        }
+    }
+
+    /**
+     * Creates the profile, or changes the one with the same identifier. What leaves an active profile is unfrozen, and what
+     * comes in is frozen. An app that could not be unfrozen stays in the profile, which then also keeps its mode.
+     */
+    suspend fun saveProfile(profile: Profile): Saved = inTurn {
+        val old = profiles().firstOrNull { it.id == profile.id }
+        val active = profile.id in store.record.first().active
+        val released = when {
+            old == null -> emptyMap()
+
+            // To change the mode, the apps have to be frozen again.
+            active && old.mode != profile.mode -> release(old, old.apps)
+
+            else -> release(old, old.apps - profile.apps)
+        }
+        val stuck = released.filterValues { !it.isFree }
+        val mode = if (old == null || stuck.isEmpty()) profile.mode else old.mode
+        val saved = profile.copy(apps = profile.apps + stuck.keys, mode = mode)
+        settings.update { it.copy(profiles = it.profiles.with(saved)) }
+        Saved(stuck, if (active) freezeAppsOf(saved) else emptyMap())
+    }
+
+    /** A profile goes away only after its apps are free. */
+    suspend fun deleteProfile(id: String): Results = inTurn {
+        val profile = profiles().firstOrNull { it.id == id } ?: return@inTurn emptyMap()
+        release(profile, profile.apps).also { results ->
+            if (results.values.all { it.isFree }) {
+                settings.update { settings -> settings.copy(profiles = settings.profiles.filter { it.id != id }) }
+                store.update { it.copy(active = it.active - id) }
+            }
+        }
+    }
+
+    private suspend fun <T> inTurn(action: suspend () -> T): T = turn.withLock {
         withContext(io) {
-            val result = service.value?.let { action(it) } ?: FreezeResult.REFUSED
             readInstalled()
-            result
+            action().also { readInstalled() }
         }
     }
 
-    private suspend fun freezeNow(service: IPrivilegedService, name: String, mode: FreezeMode): FreezeResult {
-        val state = readInstalled().firstOrNull { it.name == name }?.state ?: return FreezeResult.NOT_INSTALLED
+    private suspend fun profiles(): List<Profile> = settings.settings.first().profiles
+
+    private suspend fun freezeOne(name: String, mode: FreezeMode?): FreezeResult {
+        val active = store.record.first().active
+        // An app that came out of an active profile and is frozen again goes back to it.
+        val owner = profiles().firstOrNull { it.id in active && name in it.apps }
+        return freezeNow(setOf(name), mode ?: owner?.mode ?: FreezeMode.SUSPEND, byHand = owner == null).getValue(name)
+    }
+
+    /** What is already frozen, by Frostnap or not, needs nothing. What is not installed may come back some day. */
+    private suspend fun freezeAppsOf(profile: Profile): Results {
+        val system = readInstalled()
+        return freezeNow(profile.apps.filter { system[it]?.frozen == false }.toSet(), profile.mode, byHand = false)
+    }
+
+    private suspend fun release(profile: Profile, names: Set<String>): Results {
+        val record = store.record.first()
+        val held = record.heldOnlyBy(profile, profiles(), names)
+        return giveBack(record.apps.filterKeys { it in held })
+    }
+
+    private suspend fun freezeNow(names: Set<String>, mode: FreezeMode, byHand: Boolean): Results {
+        val system = readInstalled()
         // Already frozen, by Frostnap or not. Freezing again would lose what it was like before, or take what is not ours.
-        if (state.frozen) return FreezeResult.REFUSED
+        val refused = names.filter { system[it]?.frozen != false }
+            .associateWith { if (it in system) FreezeResult.REFUSED else FreezeResult.NOT_INSTALLED }
         // Something left from before: the app was unfrozen outside, and what it had was not given back yet.
-        store.record.first().apps[name]?.let { if (giveBack(service, name, it) != FreezeResult.DONE) return FreezeResult.REFUSED }
+        val left = store.record.first().apps.filterKeys { it in names && it !in refused }
+        val stuck = giveBack(left).filterValues { it != FreezeResult.DONE }
 
-        val before = ask("read $name") { service.before(name) } ?: return FreezeResult.REFUSED
-        store.update { it + (name to FrozenApp(mode, now(), Before(background = before[0], enabled = before[1]))) }
-        val result = resultOf("freeze $name") { service.freeze(name, mode == FreezeMode.DISABLE) }
-        when (result) {
-            // Without an answer, the app may be frozen. The entry stays until refresh compares it with the system.
-            null -> return FreezeResult.REFUSED
-
-            FreezeResult.DONE -> Unit
-
-            else -> store.update { it - name }
-        }
-        mutableExempt.update { if (result == FreezeResult.EXEMPT) it + name else it - name }
-        return result
+        val results = refused + stuck + freezeFree((names - refused.keys - stuck.keys).toList(), mode, byHand)
+        mutableProblems.update { it - names + results.filterValues { result -> result != FreezeResult.DONE } }
+        return results
     }
 
-    private suspend fun giveBack(service: IPrivilegedService, name: String, app: FrozenApp): FreezeResult {
-        val result = resultOf("unfreeze $name") {
-            service.unfreeze(name, app.mode == FreezeMode.DISABLE, app.before.background, app.before.enabled)
+    private suspend fun freezeFree(names: List<String>, mode: FreezeMode, byHand: Boolean): Results {
+        if (names.isEmpty()) return emptyMap()
+        val refused = names.associateWith { FreezeResult.REFUSED }
+        val before = ask("read ${names.size} apps") { it.before(names.toTypedArray()) } ?: return refused
+        val since = now()
+        store.update { record ->
+            record + names.withIndex().associate { (index, name) ->
+                name to FrozenApp(mode, since, Before(background = before[index * 2], enabled = before[index * 2 + 1]), byHand)
+            }
         }
-        if (result == FreezeResult.DONE || result == FreezeResult.NOT_INSTALLED) store.update { it - name }
-        return result ?: FreezeResult.REFUSED
+        // Without an answer, the apps may be frozen. The entries stay until refresh compares them with the system.
+        val results = resultsOf("freeze", names) { it.freeze(names.toTypedArray(), mode == FreezeMode.DISABLE) } ?: return refused
+        val failed = results.filterValues { it != FreezeResult.DONE }.keys
+        if (failed.isNotEmpty()) store.update { it - failed }
+        return results
+    }
+
+    private suspend fun giveBack(apps: Map<String, FrozenApp>): Results {
+        val results = apps.entries.groupBy { it.value.mode }.flatMap { (mode, entries) ->
+            val names = entries.map { it.key }
+            val before = entries.flatMap { listOf(it.value.before.background, it.value.before.enabled) }.toIntArray()
+            val answer = resultsOf("unfreeze", names) { it.unfreeze(names.toTypedArray(), mode == FreezeMode.DISABLE, before) }
+            (answer ?: names.associateWith { FreezeResult.REFUSED }).toList()
+        }.toMap()
+        val free = results.filterValues { it.isFree }.keys
+        if (free.isNotEmpty()) store.update { it - free }
+        return results
     }
 
     private suspend fun reconcile() {
-        val service = service.value ?: return
-        val record: FreezeRecord = store.record.first()
-        val found = record.reconcile(readInstalled().associate { it.name to it.state })
-        if (found.gone.isNotEmpty()) store.update { it.copy(apps = it.apps - found.gone) }
-        found.released.forEach { giveBack(service, it, record.apps.getValue(it)) }
+        val record = store.record.first()
+        val found = record.reconcile(readInstalled())
+        val active = record.active intersect profiles().map { it.id }.toSet()
+        if (found.gone.isNotEmpty() || active != record.active) store.update { (it - found.gone).copy(active = active) }
+        giveBack(record.apps.filterKeys { it in found.released })
     }
 
-    private fun readInstalled(): List<InstalledApp> = readApps().also { installed.value = it }
+    private fun readInstalled(): Map<String, SystemState> = readApps().also { installed.value = it }.associate { it.name to it.state }
 
     /** A service that is newer than the app may give a reason the app does not know. */
     private fun protectionNamed(name: String) = Protection.entries.firstOrNull { it.name == name } ?: Protection.ESSENTIAL
 
-    private fun resultOf(what: String, call: () -> Int): FreezeResult? = ask(what, call)?.let(FreezeResult::of)
+    private fun resultsOf(what: String, names: List<String>, call: (IPrivilegedService) -> IntArray?): Results? =
+        ask("$what ${names.size} apps", call)?.let { codes -> names.zip(codes.map(FreezeResult::of)).toMap() }
 
-    /** Null when the service does not answer, as when Shizuku stops in the middle of a call. */
-    private fun <T : Any> ask(what: String, call: () -> T?): T? = try {
-        call()
+    /** Null when the service is not there or does not answer, as when Shizuku stops in the middle of a call. */
+    private fun <T : Any> ask(what: String, call: (IPrivilegedService) -> T?): T? = try {
+        service.value?.let(call)
     } catch (e: RemoteException) {
         Log.w(TAG, "No answer to: $what", e)
         null

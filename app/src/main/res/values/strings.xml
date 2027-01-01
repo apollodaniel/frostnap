@@ -36,6 +36,56 @@
     <string name="exempt_title">Android does not let this app be suspended</string>
     <string name="exempt_text">The app has a mark that exempts it from suspension. Frostnap did not put it there. You can remove the mark, or disable the app instead.</string>
     <string name="clear_exemption">Remove the mark and suspend</string>
+    <string name="unfreeze_and_open">Unfreeze and open</string>
+    <string name="unfreeze_and_open_app">Unfreeze and open %1$s</string>
+
+    <string name="profiles">Profiles</string>
+    <string name="apps">Apps</string>
+    <string name="new_profile">New profile</string>
+    <string name="edit_profile">Edit profile</string>
+    <string name="no_profile_title">Freeze several apps at once</string>
+    <string name="no_profile_text">Put together the apps you use at the same moments, such as work or games, and freeze them all with one tap.</string>
+    <string name="profile_active">Active, %1$d of %2$d frozen</string>
+    <string name="profile_not_active">Not active</string>
+    <string name="profile_empty">No apps yet</string>
+    <plurals name="profile_apps">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="freeze_rest">Freeze the rest</string>
+    <string name="profile_name">Name</string>
+    <string name="profile_color">Color</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_green">Green</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_gray">Gray</string>
+    <string name="profile_mode">How to freeze</string>
+    <plurals name="chosen_apps">
+        <item quantity="one">%1$d app chosen</item>
+        <item quantity="other">%1$d apps chosen</item>
+    </plurals>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="delete_profile">Delete profile</string>
+    <string name="delete_profile_title">Delete %1$s?</string>
+    <string name="delete_profile_text">The apps it froze are unfrozen first. The ones that you froze by hand, or that another active profile freezes, stay as they are.</string>
+    <string name="discard_title">Discard the changes?</string>
+    <string name="discard">Discard</string>
+    <string name="problem_protected">Needed right now, so it was not frozen</string>
+    <string name="problem_exempt">Android does not let it be suspended</string>
+    <string name="problem_refused">Android did not freeze it</string>
+    <plurals name="notice_profile_not_frozen">
+        <item quantity="one">Could not freeze %1$d app of %2$s</item>
+        <item quantity="other">Could not freeze %1$d apps of %2$s</item>
+    </plurals>
+    <plurals name="notice_profile_not_unfrozen">
+        <item quantity="one">Could not unfreeze %1$d app of %2$s</item>
+        <item quantity="other">Could not unfreeze %1$d apps of %2$s</item>
+    </plurals>
+    <string name="notice_no_screen">%1$s is unfrozen, but has no screen to open</string>
     <string name="undo">Undo</string>
     <string name="details">Details</string>
     <string name="notice_frozen">%1$s is frozen</string>

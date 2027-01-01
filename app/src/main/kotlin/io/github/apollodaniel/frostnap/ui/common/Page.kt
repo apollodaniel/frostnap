@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -62,18 +63,18 @@ fun Page(
 @Composable
 fun ListPage(
     title: String,
-    snackbar: SnackbarHostState,
+    snackbar: SnackbarHostState?,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+    mainAction: @Composable () -> Unit = {},
     content: LazyListScope.() -> Unit
 ) {
-    Frame(title, modifier, onBack = null, snackbar, actions) { insets ->
-        Box(Modifier.fillMaxSize().imePadding(), Alignment.TopCenter) {
-            LazyColumn(
-                modifier = Modifier.widthIn(max = READABLE_WIDTH).fillMaxSize(),
-                contentPadding = insets,
-                content = content
-            )
+    Frame(title, modifier, onBack, snackbar, actions, bottomBar, mainAction) { insets ->
+        // Between the bars and above the keyboard, so that whatever gets the focus is scrolled to where it can be seen.
+        Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding(), Alignment.TopCenter) {
+            LazyColumn(Modifier.widthIn(max = READABLE_WIDTH).fillMaxSize(), content = content)
         }
     }
 }
@@ -86,6 +87,8 @@ private fun Frame(
     onBack: (() -> Unit)?,
     snackbar: SnackbarHostState?,
     actions: @Composable RowScope.() -> Unit,
+    bottomBar: @Composable () -> Unit = {},
+    mainAction: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
@@ -103,6 +106,8 @@ private fun Frame(
                 actions = actions
             )
         },
+        bottomBar = bottomBar,
+        floatingActionButton = mainAction,
         snackbarHost = { if (snackbar != null) SnackbarHost(snackbar) },
         content = content
     )

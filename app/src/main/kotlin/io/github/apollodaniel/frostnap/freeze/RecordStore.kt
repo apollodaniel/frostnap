@@ -8,13 +8,11 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import io.github.apollodaniel.frostnap.core.freeze.CorruptRecordException
 import io.github.apollodaniel.frostnap.core.freeze.FreezeRecord
 import io.github.apollodaniel.frostnap.core.freeze.FreezeRecordCodec
+import io.github.apollodaniel.frostnap.storage.keepDamaged
 import java.io.File
-import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.flow.Flow
-
-private const val TAG = "FrostnapFreeze"
 
 object RecordSerializer : Serializer<FreezeRecord> {
     override val defaultValue = FreezeRecord()
@@ -34,13 +32,8 @@ class RecordStore(file: File) {
         serializer = RecordSerializer,
         corruptionHandler = ReplaceFileCorruptionHandler {
             // The damaged file is the only trace of what was frozen, so it is kept for whoever has to look into it.
-            val copy = File(file.parentFile, "${file.name}.damaged")
-            try {
-                file.copyTo(copy, overwrite = true)
-            } catch (e: IOException) {
-                Log.e(TAG, "The damaged record could not be kept", e)
-            }
-            Log.e(TAG, "The record of frozen apps was not readable and starts empty", it)
+            keepDamaged(file)
+            Log.e("FrostnapFreeze", "The record of frozen apps was not readable and starts empty", it)
             FreezeRecord()
         },
         produceFile = { file }

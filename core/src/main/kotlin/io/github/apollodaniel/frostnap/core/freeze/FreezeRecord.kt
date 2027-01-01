@@ -25,15 +25,23 @@ enum class FreezeMode {
 @Serializable
 data class Before(val background: Int, val enabled: Int)
 
+/** [byHand] tells an app frozen on its own from one that a profile froze: only the second goes back with the profile. */
 @Serializable
-data class FrozenApp(val mode: FreezeMode, val since: Long, val before: Before)
+data class FrozenApp(val mode: FreezeMode, val since: Long, val before: Before, val byHand: Boolean = true)
 
-/** Every app Frostnap froze, by package name. It is written before the app is frozen. */
+/**
+ * Every app Frostnap froze, by package name, and the identifiers of the profiles that are active.
+ * It is written before the apps are frozen.
+ */
 @Serializable
-data class FreezeRecord(val version: Int = CURRENT_VERSION, val apps: Map<String, FrozenApp> = emptyMap()) {
-    operator fun plus(entry: Pair<String, FrozenApp>) = copy(apps = apps + entry)
+data class FreezeRecord(
+    val version: Int = CURRENT_VERSION,
+    val apps: Map<String, FrozenApp> = emptyMap(),
+    val active: Set<String> = emptySet()
+) {
+    operator fun plus(entries: Map<String, FrozenApp>) = copy(apps = apps + entries)
 
-    operator fun minus(packageName: String) = copy(apps = apps - packageName)
+    operator fun minus(packageNames: Set<String>) = copy(apps = apps - packageNames)
 
     companion object {
         const val CURRENT_VERSION = 1

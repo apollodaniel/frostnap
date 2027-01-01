@@ -53,7 +53,7 @@ The workflow is [`ci.yml`](../.github/workflows/ci.yml).
 | `static` | Secrets, commit messages, scripts, workflows, code format, Android lint |
 | `unit` | Unit tests and coverage |
 | `build` | Builds the APK and the tests, and compares the size with `main` |
-| `devices / access` | Android 12 to 17: Shizuku missing, stopped, denied, allowed, taken away, killed and restarted. Freezing: both modes, undo, protected apps, apps frozen by something else |
+| `devices / access` | Android 12 to 17: Shizuku missing, stopped, denied, allowed, taken away, killed and restarted. Freezing: both modes, undo, protected apps, apps frozen by something else. Profiles: one tap for all, apps in two of them, one that fails, editing and deleting |
 | `devices / lifecycle` | Android 12 to 17: launch, settings, rotation, the system closing the app, restart of the device. A restart with an app frozen |
 | `devices / ui` | Phone, tablet and foldable: light and dark, both languages, right to left, text at 200%, accessibility |
 | `devices / upgrade` | Updates from the last APK of `main` and checks that everything was kept |
@@ -67,7 +67,7 @@ The APK of a pull request is called **Frostnap Preview**. It has a package name 
 
 [`nightly.yml`](../.github/workflows/nightly.yml) runs what is too long or too unusual for a pull request:
 
-- 500 times freezing and unfreezing the same app, with restarts in between, on every Android version;
+- 500 times freezing and unfreezing the same app, with restarts in between, on every Android version, and a profile with 200 apps;
 - hundreds of forced failures and restarts, random touches, and the screen going off with Doze forced;
 - system images with the Play Store, with 16 KB memory pages, and of newer and preview versions of Android;
 - other versions of Shizuku, and Hail and EnforceDoze installed side by side;

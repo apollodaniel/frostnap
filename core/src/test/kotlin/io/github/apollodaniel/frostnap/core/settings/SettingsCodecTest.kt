@@ -1,5 +1,8 @@
 package io.github.apollodaniel.frostnap.core.settings
 
+import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
+import io.github.apollodaniel.frostnap.core.profiles.Profile
+import io.github.apollodaniel.frostnap.core.profiles.ProfileColor
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -7,7 +10,8 @@ import org.junit.jupiter.api.Test
 class SettingsCodecTest {
     @Test
     fun `what is written is read back`() {
-        val settings = Settings(theme = ThemeMode.DARK, dynamicColor = false)
+        val profile = Profile("1", "Work", ProfileColor.GREEN, FreezeMode.DISABLE, setOf("a.b"))
+        val settings = Settings(theme = ThemeMode.DARK, dynamicColor = false, profiles = listOf(profile))
         assertEquals(settings, SettingsCodec.decode(SettingsCodec.encode(settings)))
     }
 
@@ -15,7 +19,12 @@ class SettingsCodecTest {
     fun `the format of version 1 stays readable`() {
         val file = """{"version":1,"theme":"dark","dynamicColor":false}"""
         assertEquals(Settings(theme = ThemeMode.DARK, dynamicColor = false), SettingsCodec.decode(file))
-        assertEquals(file, SettingsCodec.encode(Settings(theme = ThemeMode.DARK, dynamicColor = false)))
+    }
+
+    @Test
+    fun `a profile with a color of a newer version keeps the rest`() {
+        val file = """{"profiles":[{"id":"1","name":"Work","color":"gold","apps":["a.b"],"new":true}]}"""
+        assertEquals(listOf(Profile("1", "Work", apps = setOf("a.b"))), SettingsCodec.decode(file).profiles)
     }
 
     @Test
