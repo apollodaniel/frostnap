@@ -5,8 +5,17 @@ import android.app.ActivityManager.RunningAppProcessInfo
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.AppOpsManager
 import android.app.TaskInfo
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.IBinder
+import android.os.Looper
 import androidx.test.platform.app.InstrumentationRegistry
+import java.lang.reflect.Proxy
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
+import java.util.function.Supplier
+import kotlin.system.exitProcess
 import kotlin.system.measureNanoTime
 
 /**
@@ -31,6 +40,11 @@ object AsShell {
     /** The apps on the screen and the ones that play audio, one by line, as the system tells them without a report to read. */
     fun inUse(): String = start("inUse")
 
+    /** Shares the connection by Wi-Fi, as the settings of Android do. Returns what the system answered. */
+    fun startHotspot(): String = start("startHotspot")
+
+    fun stopHotspot(): String = start("stopHotspot")
+
     private fun start(arguments: String): String {
         val apk = InstrumentationRegistry.getInstrumentation().context.applicationInfo.sourceDir
         return Device.run("app_process -Djava.class.path=$apk / ${AsShell::class.java.name} $arguments").trim()
@@ -53,6 +67,11 @@ object AsShell {
             attempt("tasks", ::printTasks)
             attempt("players", ::printPlayers)
             return
+        }
+        if (arguments[0].endsWith("Hotspot")) {
+            attempt(arguments[0]) { changeHotspot(arguments[0] == "startHotspot") }
+            // The system threads of this process would keep it open.
+            exitProcess(0)
         }
         val names = arguments.drop(1)
         val packages = service("package", "android.content.pm.IPackageManager")
@@ -109,6 +128,36 @@ object AsShell {
             val (uid, state) = listOf("getClientUid", "getPlayerState").map { player!!.javaClass.getMethod(it).invoke(player) }
             println("player uid=$uid state=$state $player")
         }
+    }
+
+    /** Nothing else prepares the main thread of a process that is not an app. */
+    @Suppress("DEPRECATION")
+    private fun changeHotspot(on: Boolean) {
+        Looper.prepareMainLooper()
+        val thread = Class.forName("android.app.ActivityThread").getMethod("systemMain").invoke(null)!!
+        val system = call(thread, "getSystemContext") as Context
+        // Android refuses the name of the first context of the process, which is not the shell.
+        val shell = object : ContextWrapper(system) {
+            override fun getOpPackageName() = "com.android.shell"
+        }
+        val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, "tethering")
+        val manager = Class.forName("android.net.TetheringManager").getConstructor(Context::class.java, Supplier::class.java)
+            .newInstance(shell, Supplier { binder })
+        val wifi = 0
+        if (!on) {
+            call(manager, "stopTethering", wifi)
+            return println("asked to stop")
+        }
+        val answered = CountDownLatch(1)
+        val type = Class.forName("android.net.TetheringManager\$StartTetheringCallback")
+        val callback = Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, values ->
+            println("${method.name} ${values.orEmpty().joinToString()}")
+            answered.countDown()
+            null
+        }
+        manager.javaClass.getMethod("startTethering", Int::class.javaPrimitiveType, Executor::class.java, type)
+            .invoke(manager, wifi, Executor { it.run() }, callback)
+        if (!answered.await(20, TimeUnit.SECONDS)) println("no answer")
     }
 
     private fun timed(name: String, action: () -> Unit) = println("ms.$name=${measureNanoTime(action) / 1e6}")
