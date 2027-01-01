@@ -7,6 +7,7 @@ import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Output
 import io.github.apollodaniel.frostnap.e2e.support.Radio
+import io.github.apollodaniel.frostnap.e2e.support.Status
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -89,11 +90,13 @@ class SwitchTest : E2eTest() {
     fun appClosedInTheMiddle_givesEverythingBackWhenItOpens() {
         Frostnap.turnOff(Radio.there)
         for (wait in listOf(200L, 500, 900, 3_000)) {
+            Frostnap.waitForStatus(Status.READY)
             Doze.screenOff()
             SystemClock.sleep(wait)
             Frostnap.forceStop()
-            val off = Radio.there.filter { it.isAsleep() }
-            Output.note("switches.txt", "Closed after $wait ms, with ${off.size} changed")
+            val off = Radio.there.count { it.isAsleep() }
+            Output.note("switches.txt", "Closed after $wait ms, with $off changed")
+            if (wait == 3_000L) assertTrue("Nothing had changed yet, so this proves nothing", off > 0)
             Doze.screenOn()
             Frostnap.open()
             Device.waitUntil("everything to be back after $wait ms") { Radio.there.none { it.isAsleep() } }

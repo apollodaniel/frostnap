@@ -1,10 +1,8 @@
 package io.github.apollodaniel.frostnap.privileged
 
-import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
-import android.telephony.TelephonyManager
 import io.github.apollodaniel.frostnap.core.screen.Switch
 
 /**
@@ -24,8 +22,7 @@ class SwitchCommands(private val system: SystemCalls) {
         return state(id)
     }
 
-    /** Null when the phone does not have it, or does not say. The permissions are the ones of the ADB user, and not of the app. */
-    @SuppressLint("MissingPermission")
+    /** Null when the phone does not have it, or does not say. */
     private fun isOn(switch: Switch): Boolean? = when (switch) {
         Switch.WIFI -> reportOf("cmd", "wifi", "status").let {
             when {
@@ -35,12 +32,7 @@ class SwitchCommands(private val system: SystemCalls) {
             }
         }
 
-        // The setting has another name for each SIM card, and this knows which one is in use.
-        Switch.MOBILE_DATA -> if (system.packages.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) {
-            system.context.getSystemService(TelephonyManager::class.java)?.isDataEnabled
-        } else {
-            null
-        }
+        Switch.MOBILE_DATA -> if (system.packages.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) isDataOn() else null
 
         Switch.BLUETOOTH -> if (system.packages.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)) setting("bluetooth_on") else null
 
@@ -79,6 +71,18 @@ class SwitchCommands(private val system: SystemCalls) {
         }
     }
 
+    /**
+     * The setting has another name for each SIM card, and the phone service knows which one is in use. It is called directly,
+     * because TelephonyManager needs something that Android only prepares in the process of an app.
+     */
+    private fun isDataOn(): Boolean {
+        val int = Int::class.javaPrimitiveType
+        val cards = system.service("isub", "com.android.internal.telephony.ISub")
+        val card = cards.javaClass.getMethod("getDefaultDataSubId").invoke(cards)
+        val phone = system.service("phone", "com.android.internal.telephony.ITelephony")
+        return phone.javaClass.getMethod("isDataEnabledForReason", int, int).invoke(phone, card, CHOSEN_BY_USER) as Boolean
+    }
+
     private val sensors get() = system.service("sensor_privacy", "android.hardware.ISensorPrivacyManager")
 
     private fun setting(name: String): Boolean = reportOf("settings", "get", "global", name) == "1"
@@ -87,6 +91,9 @@ class SwitchCommands(private val system: SystemCalls) {
 
     private companion object {
         const val UNKNOWN = -1
+
+        /** `TelephonyManager.DATA_ENABLED_REASON_USER`. */
+        const val CHOSEN_BY_USER = 0
         const val MOST_MS = 5_000
         const val STEP_MS = 50L
     }

@@ -8,6 +8,7 @@ import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Output
 import io.github.apollodaniel.frostnap.e2e.support.Radio
+import io.github.apollodaniel.frostnap.e2e.support.Status
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -42,6 +43,7 @@ class SwitchCyclesTest : E2eTest() {
     fun appClosedInTheMiddle_losesNoChange() = repeat(rounds) { round ->
         val wait = round * STEP_MS % LONGEST_MS
         val returning = round % 2 == 1
+        Frostnap.waitForStatus(Status.READY)
         Doze.screenOff()
         if (returning) {
             Device.waitUntil("everything to rest, round $round") { Radio.there.all { it.isAsleep() } }
