@@ -1,6 +1,7 @@
 package io.github.apollodaniel.frostnap.core.settings
 
 import io.github.apollodaniel.frostnap.core.profiles.Profile
+import io.github.apollodaniel.frostnap.core.screen.Switch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -32,10 +33,12 @@ data class Settings(
     /** A notification each day, to update the apps. */
     val updateReminder: Boolean = false,
     /** When it comes, in minutes after midnight. */
-    val updateTime: Int = 20 * 60
+    val updateTime: Int = 20 * 60,
+    /** The [Switch.id] of what turns off with the screen. Names, so that an older version can read a newer file. */
+    val turnOff: Set<String> = emptySet()
 ) {
     /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
-    val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }
+    val watchesScreen: Boolean get() = doze || turnOff.isNotEmpty() || profiles.any { it.onScreenOff }
 
     companion object {
         const val CURRENT_VERSION = 1

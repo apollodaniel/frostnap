@@ -118,7 +118,7 @@ class SystemCalls(context: Context) {
             .map { it.javaClass.getMethod("getClientUid").invoke(it) as Int }.toSet()
     }
 
-    private fun service(name: String, type: String): Any {
+    fun service(name: String, type: String): Any {
         val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, name)
         return Class.forName("$type\$Stub").getMethod("asInterface", IBinder::class.java).invoke(null, binder)!!
     }

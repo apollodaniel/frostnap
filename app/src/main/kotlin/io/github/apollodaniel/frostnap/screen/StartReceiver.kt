@@ -17,7 +17,7 @@ class StartReceiver : BroadcastReceiver() {
         val pending = goAsync()
         app.scope.launch {
             try {
-                if (app.settings.settings.first().watchesScreen) ScreenService.start(app)
+                if (app.settings.settings.first().watchesScreen || app.switches.pending.first()) ScreenService.start(app)
             } catch (e: IOException) {
                 Log.w("FrostnapScreen", "The settings could not be read", e)
             } finally {

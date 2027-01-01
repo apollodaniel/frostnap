@@ -34,4 +34,10 @@ interface IPrivilegedService {
 
     /** Ends Doze. Returns the state after it. */
     String leaveDoze() = 10;
+
+    /** What can turn off with the screen, by the id of a Switch: 1 when it is on, 0 when it is off, -1 when the phone does not have it. */
+    int switchState(String id) = 11;
+
+    /** Changes it, waits for the change for at most this long, and returns the state after it. */
+    int setSwitch(String id, boolean on, int limitMs) = 12;
 }

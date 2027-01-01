@@ -195,4 +195,23 @@
     <string name="thanks_enforcedoze">Forçar o Doze. Dá continuidade ao ForceDoze.</string>
     <string name="thanks_shizuku">Acesso sem root</string>
     <string name="created_by">Criado por Apollo Daniel</string>
+
+    <!-- What turns off with the screen. -->
+    <string name="turn_off">Desligar com a tela</string>
+    <string name="turn_off_wifi">Wi-Fi</string>
+    <string name="turn_off_wifi_text">Apps e downloads ficam sem essa conexão até a tela ligar.</string>
+    <string name="turn_off_mobile_data">Dados móveis</string>
+    <string name="turn_off_mobile_data_text">Sem Wi-Fi, nenhuma mensagem chega pela internet. Ligações e SMS continuam chegando.</string>
+    <string name="turn_off_bluetooth">Bluetooth</string>
+    <string name="turn_off_bluetooth_text">Fones, relógios e outros aparelhos são desconectados.</string>
+    <string name="turn_off_location">Localização</string>
+    <string name="turn_off_location_text">Apps que gravam um trajeto ou mostram onde você está param de fazer isso.</string>
+    <string name="turn_off_sensors">Sensores, câmera e microfone</string>
+    <string name="turn_off_sensors_text">Afeta a rotação, o contador de passos, o desbloqueio facial, as gravações e ligar a tela ao levantar o celular.</string>
+    <string name="turn_on_battery_saver">Ligar a economia de bateria</string>
+    <string name="turn_on_battery_saver_text">Ela desliga de novo quando a tela liga. Não funciona com o celular carregando.</string>
+    <string name="battery_saver">Economia de bateria</string>
+    <string name="history_turned_off">Desligados: %1$s</string>
+    <string name="history_battery_saver">Economia de bateria ligada</string>
+    <string name="history_not_turned_off">O Android não mudou: %1$s</string>
 </resources>

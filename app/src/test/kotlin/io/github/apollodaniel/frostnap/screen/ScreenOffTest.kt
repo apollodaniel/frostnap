@@ -47,7 +47,10 @@ class ScreenOffTest {
     private val freezer by lazy {
         Freezer(RecordStore(File(folder, "frozen.json")), settings, service, phone::read, now = { 7 }, io = Dispatchers.Unconfined)
     }
-    private val screenOff by lazy { ScreenOff(settings, freezer, history, service, screen, now = { time++ }, io = Dispatchers.Unconfined) }
+    private val switches by lazy { Switches(File(folder, "switches.json"), service, Dispatchers.Unconfined) }
+    private val screenOff by lazy {
+        ScreenOff(settings, freezer, history, service, screen, switches, now = { time++ }, io = Dispatchers.Unconfined)
+    }
 
     private val games = Profile("1", "Games", apps = setOf(GAME, CHAT), onScreenOff = true)
 
@@ -310,7 +313,7 @@ class ScreenOffTest {
         screenOff.turnedOff()
         time = 9_000
         screen.on = true
-        ScreenOff(settings, freezer, history, service, screen, now = { time }, io = Dispatchers.Unconfined).turnedOn()
+        ScreenOff(settings, freezer, history, service, screen, switches, now = { time }, io = Dispatchers.Unconfined).turnedOn()
         assertEquals(0L, runs().single().dozeTime)
         assertFalse(runs().single().isOpen)
         assertEquals(emptySet<String>(), phone.frozen())
@@ -324,5 +327,44 @@ class ScreenOffTest {
         assertEquals(emptyList<String>(), phone.events)
         assertEquals(emptySet<String>(), freezer.active())
         assertEquals(DozeOutcome.INTERRUPTED, runs().single().doze)
+    }
+
+    @Test
+    fun `switches turn off between the apps and doze, and return first`() = runBlocking {
+        settings.update { Settings(profiles = listOf(games), doze = true, turnOff = setOf("wifi", "battery_saver")) }
+        screenOff.turnedOff()
+        assertEquals(listOf("freeze", "wifi=0", "battery_saver=1", "doze"), phone.events)
+        assertEquals(setOf("wifi", "battery_saver"), runs().single().turnedOff)
+        phone.events.clear()
+        turnOn()
+        screenOff.turnedOn()
+        assertEquals(listOf("battery_saver=0", "wifi=1", "awake"), phone.events)
+    }
+
+    @Test
+    fun `switches work without doze, and the charger leaves only the battery saver out`() = runBlocking {
+        settings.update { Settings(turnOff = setOf("wifi", "battery_saver")) }
+        screen.charging = true
+        screenOff.turnedOff()
+        assertEquals(listOf("wifi=0"), phone.events)
+    }
+
+    @Test
+    fun `the screen turning on between two switches stops the rest`() = runBlocking {
+        settings.update { Settings(doze = true, turnOff = setOf("wifi", "bluetooth")) }
+        phone.onSwitch = ::turnOn
+        screenOff.turnedOff()
+        phone.onSwitch = {}
+        screenOff.turnedOn()
+        assertEquals(listOf("wifi=0", "wifi=1"), phone.events)
+        assertFalse(switches.pending.first())
+    }
+
+    @Test
+    fun `no switch changes while the apps are being updated`() = runBlocking {
+        settings.update { Settings(turnOff = setOf("wifi")) }
+        freezer.openWindow()
+        screenOff.turnedOff()
+        assertEquals(emptyList<String>(), phone.events)
     }
 }

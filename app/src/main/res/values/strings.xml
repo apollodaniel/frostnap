@@ -193,4 +193,23 @@
     <string name="thanks_enforcedoze">Forcing Doze. It continues ForceDoze.</string>
     <string name="thanks_shizuku">Access without root</string>
     <string name="created_by">Created by Apollo Daniel</string>
+
+    <!-- What turns off with the screen. -->
+    <string name="turn_off">Turn off with the screen</string>
+    <string name="turn_off_wifi">Wi-Fi</string>
+    <string name="turn_off_wifi_text">Apps and downloads lose this connection until the screen turns on.</string>
+    <string name="turn_off_mobile_data">Mobile data</string>
+    <string name="turn_off_mobile_data_text">Without Wi-Fi, no messages arrive from the internet. Calls and SMS still do.</string>
+    <string name="turn_off_bluetooth">Bluetooth</string>
+    <string name="turn_off_bluetooth_text">Headphones, watches and other devices disconnect.</string>
+    <string name="turn_off_location">Location</string>
+    <string name="turn_off_location_text">Apps that record a route or share where you are stop doing it.</string>
+    <string name="turn_off_sensors">Sensors, camera and microphone</string>
+    <string name="turn_off_sensors_text">Affects rotation, the step counter, face unlock, recordings and turning the screen on by lifting the phone.</string>
+    <string name="turn_on_battery_saver">Turn on the battery saver</string>
+    <string name="turn_on_battery_saver_text">It turns off again with the screen on. Not while the phone charges.</string>
+    <string name="battery_saver">Battery saver</string>
+    <string name="history_turned_off">Turned off: %1$s</string>
+    <string name="history_battery_saver">Battery saver turned on</string>
+    <string name="history_not_turned_off">Android did not change: %1$s</string>
 </resources>

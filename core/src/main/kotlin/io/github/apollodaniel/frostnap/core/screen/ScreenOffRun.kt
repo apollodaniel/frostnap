@@ -61,7 +61,11 @@ data class ScreenOffRun(
     /** Shizuku was not there, so nothing could be done. */
     val noAccess: Boolean = false,
     /** Android did not say which apps are in use, so none was frozen. */
-    val useUnknown: Boolean = false
+    val useUnknown: Boolean = false,
+    /** The [Switch.id] of each thing that was turned off. */
+    val turnedOff: Set<String> = emptySet(),
+    /** The ones that Android did not change. */
+    val notTurnedOff: Set<String> = emptySet()
 ) {
     val isOpen: Boolean get() = ended == null
 
@@ -74,7 +78,7 @@ data class ScreenOffRun(
     /** Nothing to tell, and nothing to undo. */
     val isEmpty: Boolean
         get() = frozen.isEmpty() && skipped.isEmpty() && failed.isEmpty() && activated.isEmpty() && doze == DozeOutcome.OFF &&
-            !noAccess && !useUnknown
+            !noAccess && !useUnknown && turnedOff.isEmpty() && notTurnedOff.isEmpty()
 
     /** The phone left Doze. A clock that was set back counts as no time. */
     fun awake(now: Long): ScreenOffRun = copy(dozeTime = dozeTime + (dozeSince?.let { now - it } ?: 0).coerceAtLeast(0), dozeSince = null)

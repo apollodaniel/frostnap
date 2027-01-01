@@ -112,6 +112,30 @@ class FakePhone : IPrivilegedService {
         return doze
     }
 
+    /** The switches, as on most phones during the day. One that is missing here is missing on the phone. */
+    val switches = mutableMapOf(
+        "wifi" to 1,
+        "mobile_data" to 1,
+        "bluetooth" to 1,
+        "location" to 1,
+        "sensors" to 1,
+        "battery_saver" to 0
+    )
+    val stuckSwitches = mutableSetOf<String>()
+    var onSwitch = {}
+
+    override fun switchState(id: String): Int {
+        check(answers) { "Shizuku stopped" }
+        return switches[id] ?: -1
+    }
+
+    override fun setSwitch(id: String, on: Boolean, limitMs: Int): Int {
+        events += "$id=${if (on) 1 else 0}"
+        if (id !in stuckSwitches) switches[id] = if (on) 1 else 0
+        onSwitch()
+        return switchState(id)
+    }
+
     override fun clearExemption(packageName: String): Int {
         refusals.remove(packageName)
         return FreezeResult.DONE.code

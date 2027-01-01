@@ -38,7 +38,8 @@ private const val LIMIT_SECONDS = 5L
 /** What `dumpsys` says about a service of the system. It gives up by itself after a few seconds. */
 internal fun report(vararg arguments: String): String = reportOf("dumpsys", "-t", "$LIMIT_SECONDS", *arguments)
 
-private fun reportOf(vararg command: String): String {
+/** The answer of a command, which is always a fixed one. */
+internal fun reportOf(vararg command: String): String {
     val process = ProcessBuilder(*command).redirectErrorStream(true).start()
     val answer = process.inputStream.bufferedReader().readText().trim()
     if (!process.waitFor(LIMIT_SECONDS, TimeUnit.SECONDS)) process.destroyForcibly()

@@ -24,6 +24,7 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     private val system by lazy { SystemCalls(context) }
     private val roles by lazy { RoleReader(system) }
     private val idle = DeviceIdle()
+    private val switches by lazy { SwitchCommands(system) }
 
     override fun destroy() {
         exitProcess(0)
@@ -111,6 +112,13 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
 
     @Synchronized
     override fun leaveDoze(): String = answering { idle.leave() }.also { Log.i(TAG, "leave Doze: $it") }
+
+    override fun switchState(id: String): Int = answering { switches.state(id) }
+
+    @Synchronized
+    override fun setSwitch(id: String, on: Boolean, limitMs: Int): Int = answering { switches.set(id, on, limitMs) }.also {
+        Log.i(TAG, "turn $id ${if (on) "on" else "off"}: $it")
+    }
 
     /** Only some exceptions reach the app. With any other, it would get an empty answer, as if everything had gone well. */
     private fun <T> answering(call: () -> T): T = try {

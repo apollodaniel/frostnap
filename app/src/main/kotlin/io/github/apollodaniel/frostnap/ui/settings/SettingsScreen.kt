@@ -42,6 +42,7 @@ fun SettingsScreen(
 ) {
     Page(title = stringResource(R.string.settings), modifier = modifier, onBack = onBack) {
         ScreenOffSettings(settings, onChange, onOpenHistory)
+        SwitchSettings(settings, onChange)
         UpdateSettings(settings, stores, onChange, onUpdate)
         Heading(stringResource(R.string.theme))
         Column(Modifier.selectableGroup()) {

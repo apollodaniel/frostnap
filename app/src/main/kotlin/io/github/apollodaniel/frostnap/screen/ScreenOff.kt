@@ -8,6 +8,7 @@ import io.github.apollodaniel.frostnap.core.screen.DozeOutcome
 import io.github.apollodaniel.frostnap.core.screen.DozeState
 import io.github.apollodaniel.frostnap.core.screen.ScreenOffRun
 import io.github.apollodaniel.frostnap.core.screen.SkipReason
+import io.github.apollodaniel.frostnap.core.screen.Switch
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.privileged.IPrivilegedService
 import io.github.apollodaniel.frostnap.settings.SettingsStore
@@ -38,6 +39,7 @@ class ScreenOff(
     private val history: HistoryStore,
     private val service: StateFlow<IPrivilegedService?>,
     private val phone: Phone,
+    private val switches: Switches,
     private val now: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
@@ -61,7 +63,8 @@ class ScreenOff(
         if (done == started) return false
         val settings = settings.settings.first()
         val profiles = settings.profiles.filter { it.onScreenOff }
-        if (profiles.isEmpty() && !settings.doze) return false
+        val toTurnOff = Switch.of(settings.turnOff)
+        if (profiles.isEmpty() && !settings.doze && toTurnOff.isEmpty()) return false
         // Doze would stop the downloads. When the window closes, this is called again.
         if (freezer.windowOpen.first()) return false
         withTimeoutOrNull(settings.screenOffDelay * 1_000L) { timesOn.first { it != started } }
@@ -81,6 +84,7 @@ class ScreenOff(
 
         done = started
         if (profiles.isNotEmpty()) run = freeze(profiles, run, on)
+        if (toTurnOff.isNotEmpty()) run = turnOff(toTurnOff, run, on)
         if (settings.doze) run = enterDoze(run, on)
         if (!run.isEmpty) history.save(run)
         // The phone may have been moved in that very moment, as when it goes into a pocket.
@@ -89,6 +93,8 @@ class ScreenOff(
 
     /** Also when Shizuku comes back with the screen on, because without it nothing could be undone. */
     suspend fun turnedOn() {
+        // First, because this is what a person notices.
+        switches.giveBack()
         val open = openRuns()
         if (open.any { it.hasToUndo }) {
             if (service.value == null) return
@@ -98,6 +104,7 @@ class ScreenOff(
             open.flatMap { it.activated }.distinct().filter { it in profiles }.forEach { freezer.unfreezeProfile(it) }
         }
         open.forEach { history.save(if (it.at == seen) it.end(now()) else it.endUnseen(now())) }
+        switches.confirm(stop = { !phone.isScreenOn() })
     }
 
     /** Android says that Doze ended, with the screen off. True when it is worth to try [again] later. */
@@ -146,6 +153,13 @@ class ScreenOff(
             )
         }
         return run
+    }
+
+    private suspend fun turnOff(chosen: List<Switch>, run: ScreenOffRun, on: () -> Boolean): ScreenOffRun {
+        // With the charger connected, Android refuses the battery saver.
+        val leaveAlone = if (phone.isCharging()) setOf(Switch.BATTERY_SAVER) else emptySet()
+        val result = switches.turnOff(chosen, leaveAlone, stop = on)
+        return run.copy(turnedOff = result.turnedOff.map { it.id }.toSet(), notTurnedOff = result.refused.map { it.id }.toSet())
     }
 
     private suspend fun enterDoze(run: ScreenOffRun, on: () -> Boolean): ScreenOffRun {

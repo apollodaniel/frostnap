@@ -1,0 +1,70 @@
+package io.github.apollodaniel.frostnap.ui.settings
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import io.github.apollodaniel.frostnap.R
+import io.github.apollodaniel.frostnap.core.screen.ScreenOffRun
+import io.github.apollodaniel.frostnap.core.screen.Switch
+import io.github.apollodaniel.frostnap.core.settings.Settings
+import io.github.apollodaniel.frostnap.screen.Switches
+import io.github.apollodaniel.frostnap.ui.common.Heading
+import io.github.apollodaniel.frostnap.ui.common.SwitchItem
+
+/** Only what this phone has. */
+@Composable
+internal fun SwitchSettings(settings: Settings, onChange: ((Settings) -> Settings) -> Unit) {
+    val context = LocalContext.current
+    val available = remember { Switches.available(context) }
+    Column {
+        Heading(stringResource(R.string.turn_off))
+        for (switch in available) {
+            val title = if (switch == Switch.BATTERY_SAVER) R.string.turn_on_battery_saver else nameOf(switch)
+            SwitchItem(
+                stringResource(title),
+                stringResource(effectOf(switch)),
+                switch.id in settings.turnOff,
+                "turnOff_${switch.id}"
+            ) { on ->
+                onChange { it.copy(turnOff = if (on) it.turnOff + switch.id else it.turnOff - switch.id) }
+            }
+        }
+    }
+}
+
+/** What the history says about them. */
+@Composable
+internal fun SwitchLines(run: ScreenOffRun, line: @Composable (text: String, tag: String) -> Unit) {
+    val done = Switch.of(run.turnedOff)
+    val off = done.filter { it != Switch.BATTERY_SAVER }
+    if (off.isNotEmpty()) line(stringResource(R.string.history_turned_off, namesOf(off)), "runTurnedOff")
+    if (Switch.BATTERY_SAVER in done) line(stringResource(R.string.history_battery_saver), "runBatterySaver")
+    val refused = Switch.of(run.notTurnedOff)
+    if (refused.isNotEmpty()) line(stringResource(R.string.history_not_turned_off, namesOf(refused)), "runNotTurnedOff")
+}
+
+@Composable
+private fun namesOf(switches: List<Switch>): String = switches.map { stringResource(nameOf(it)) }.joinToString()
+
+@StringRes
+private fun nameOf(switch: Switch): Int = when (switch) {
+    Switch.WIFI -> R.string.turn_off_wifi
+    Switch.MOBILE_DATA -> R.string.turn_off_mobile_data
+    Switch.BLUETOOTH -> R.string.turn_off_bluetooth
+    Switch.LOCATION -> R.string.turn_off_location
+    Switch.SENSORS -> R.string.turn_off_sensors
+    Switch.BATTERY_SAVER -> R.string.battery_saver
+}
+
+@StringRes
+private fun effectOf(switch: Switch): Int = when (switch) {
+    Switch.WIFI -> R.string.turn_off_wifi_text
+    Switch.MOBILE_DATA -> R.string.turn_off_mobile_data_text
+    Switch.BLUETOOTH -> R.string.turn_off_bluetooth_text
+    Switch.LOCATION -> R.string.turn_off_location_text
+    Switch.SENSORS -> R.string.turn_off_sensors_text
+    Switch.BATTERY_SAVER -> R.string.turn_on_battery_saver_text
+}

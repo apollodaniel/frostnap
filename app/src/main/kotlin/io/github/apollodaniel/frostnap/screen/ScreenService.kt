@@ -30,10 +30,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -120,7 +119,8 @@ class ScreenService : Service() {
             app.access.state.collect { getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(it)) }
         }
         scope.launch {
-            app.settings.settings.map { it.watchesScreen }.distinctUntilChanged().first { !it }
+            // Also until everything that was turned off is back.
+            combine(app.settings.settings, app.switches.pending) { settings, pending -> settings.watchesScreen || pending }.first { !it }
             stopSelf()
         }
     }
