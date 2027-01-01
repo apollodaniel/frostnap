@@ -32,7 +32,9 @@ data class Settings(
     /** A notification each day, to update the apps. */
     val updateReminder: Boolean = false,
     /** When it comes, in minutes after midnight. */
-    val updateTime: Int = 20 * 60
+    val updateTime: Int = 20 * 60,
+    /** The apps whose notifications wait for the end of Doze. */
+    val silentInDoze: Set<String> = emptySet()
 ) {
     /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
     val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }

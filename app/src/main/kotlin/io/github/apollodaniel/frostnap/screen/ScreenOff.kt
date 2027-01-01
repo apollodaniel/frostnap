@@ -38,6 +38,7 @@ class ScreenOff(
     private val history: HistoryStore,
     private val service: StateFlow<IPrivilegedService?>,
     private val phone: Phone,
+    private val inDoze: List<DozeWork> = emptyList(),
     private val now: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) {
@@ -97,6 +98,7 @@ class ScreenOff(
             val profiles = settings.settings.first().profiles.filter { it.untilScreenOn }.map { it.id }
             open.flatMap { it.activated }.distinct().filter { it in profiles }.forEach { freezer.unfreezeProfile(it) }
         }
+        inDoze.forEach { it.end() }
         open.forEach { history.save(if (it.at == seen) it.end(now()) else it.endUnseen(now())) }
     }
 
@@ -108,6 +110,7 @@ class ScreenOff(
         val state = ask("read Doze") { it.dozeState() }?.let { DozeState.of(it) } ?: return false
         if (state.isDeep) return false
         history.save(run.awake(now()))
+        inDoze.forEach { it.end() }
         return !phone.isCharging()
     }
 
@@ -115,7 +118,7 @@ class ScreenOff(
     suspend fun again(): Boolean {
         val run = current()?.takeIf { it.dozeSince == null } ?: return false
         if (phone.isScreenOn() || phone.isCharging()) return false
-        val deep = ask("enter Doze again") { it.enterDoze() }?.let { DozeState.of(it) }?.isDeep == true
+        val deep = sleep("enter Doze again")
         if (deep) history.save(run.copy(doze = DozeOutcome.ENTERED, dozeSince = now()))
         return !deep
     }
@@ -154,7 +157,7 @@ class ScreenOff(
         // On the disk first: if the app is closed here, the next time it runs it knows that there is something to undo.
         val asked = run.copy(doze = DozeOutcome.ASKED)
         history.save(asked)
-        val deep = ask("enter Doze") { it.enterDoze() }?.let { DozeState.of(it) }?.isDeep == true
+        val deep = sleep("enter Doze")
         return when {
             // The screen turned on during the call. turnedOn comes next, and undoes it.
             on() -> asked
@@ -163,6 +166,14 @@ class ScreenOff(
 
             else -> run.copy(doze = DozeOutcome.FAILED)
         }
+    }
+
+    /** True when the phone is in deep Doze after it. */
+    private suspend fun sleep(what: String): Boolean {
+        inDoze.forEach { it.start() }
+        val deep = ask(what) { it.enterDoze() }?.let { DozeState.of(it) }?.isDeep == true
+        if (!deep) inDoze.forEach { it.end() }
+        return deep
     }
 
     private fun reasonOf(name: String) = SkipReason.entries.firstOrNull { it.name == name } ?: SkipReason.IN_USE

@@ -19,6 +19,7 @@ import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.core.doze.Exemption
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.AppState
+import io.github.apollodaniel.frostnap.core.settings.Settings
 import io.github.apollodaniel.frostnap.doze.Exemptions
 import io.github.apollodaniel.frostnap.doze.StatsStore
 import kotlinx.coroutines.launch
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 /** What the settings open about Doze. */
 enum class DozePage(val tag: String, @param:StringRes val title: Int, @param:StringRes val text: Int) {
     EXEMPT("openExempt", R.string.doze_exempt, R.string.doze_exempt_text),
+    SILENT("openSilent", R.string.silent, R.string.silent_text),
     STATS("openStats", R.string.stats, R.string.stats_text)
 }
 
@@ -45,13 +47,16 @@ internal fun DozeLinks(onOpen: (DozePage) -> Unit) = Column {
 @Composable
 internal fun DozePageScreen(
     page: DozePage,
+    settings: Settings,
     apps: List<AppItem>?,
     exemptions: Exemptions,
     stats: StatsStore,
+    onChange: ((Settings) -> Settings) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) = when (page) {
     DozePage.EXEMPT -> ExemptApps(apps, exemptions, onBack, modifier)
+    DozePage.SILENT -> SilentApps(apps, settings.silentInDoze, onChange, onBack, modifier)
     DozePage.STATS -> StatsScreen(stats.stats.collectAsStateWithLifecycle(null).value, onBack, modifier)
 }
 
@@ -85,3 +90,21 @@ private fun ExemptApps(apps: List<AppItem>?, exemptions: Exemptions, onBack: () 
         modifier = modifier
     )
 }
+
+/** The ones the phone cannot do without are not offered: Android does not hide what most of them show. */
+@Composable
+private fun SilentApps(
+    apps: List<AppItem>?,
+    chosen: Set<String>,
+    onChange: ((Settings) -> Settings) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier
+) = AppChoice(
+    title = stringResource(R.string.silent),
+    text = stringResource(R.string.silent_more),
+    apps = remember(apps, chosen) { apps?.filter { it.state !is AppState.Protected || it.name in chosen } },
+    chosen = chosen,
+    onChoose = { name, on -> onChange { it.copy(silentInDoze = if (on) it.silentInDoze + name else it.silentInDoze - name) } },
+    onBack = onBack,
+    modifier = modifier
+)

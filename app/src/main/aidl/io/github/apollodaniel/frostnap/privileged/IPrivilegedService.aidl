@@ -40,4 +40,13 @@ interface IPrivilegedService {
 
     /** Puts one app in that list or takes it out. Returns the list after it. */
     Map<String, String> setDozeExemption(String packageName, boolean exempt) = 32;
+
+    /** What Android restricts in each app because it distracts, as the numbers of Distractions. */
+    int[] distractions(in String[] packageNames) = 33;
+
+    /** Hides the notifications of the apps, and keeps their other restrictions. Returns the numbers after it. */
+    int[] hideNotifications(in String[] packageNames) = 34;
+
+    /** Undoes it, with the numbers of before. It changes only the apps that are still hidden. Returns the numbers after it. */
+    int[] showNotifications(in String[] packageNames, in int[] before) = 35;
 }

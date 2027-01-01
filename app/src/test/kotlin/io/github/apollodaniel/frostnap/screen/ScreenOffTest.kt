@@ -47,7 +47,19 @@ class ScreenOffTest {
     private val freezer by lazy {
         Freezer(RecordStore(File(folder, "frozen.json")), settings, service, phone::read, now = { 7 }, io = Dispatchers.Unconfined)
     }
-    private val screenOff by lazy { ScreenOff(settings, freezer, history, service, screen, now = { time++ }, io = Dispatchers.Unconfined) }
+    private val work = object : DozeWork {
+        override suspend fun start() {
+            phone.events += "work"
+        }
+
+        override suspend fun end() {
+            phone.events += "workEnded"
+        }
+    }
+    private var inDoze = emptyList<DozeWork>()
+    private val screenOff by lazy {
+        ScreenOff(settings, freezer, history, service, screen, inDoze, now = { time++ }, io = Dispatchers.Unconfined)
+    }
 
     private val games = Profile("1", "Games", apps = setOf(GAME, CHAT), onScreenOff = true)
 
@@ -324,5 +336,34 @@ class ScreenOffTest {
         assertEquals(emptyList<String>(), phone.events)
         assertEquals(emptySet<String>(), freezer.active())
         assertEquals(DozeOutcome.INTERRUPTED, runs().single().doze)
+    }
+
+    @Test
+    fun `what lasts as long as doze starts before it, and ends with it`() = runBlocking {
+        inDoze = listOf(work)
+        choose()
+        screenOff.turnedOff()
+        assertEquals(listOf("work", "doze"), phone.events)
+        phone.doze = "IDLE_MAINTENANCE"
+        screenOff.woke()
+        assertEquals(listOf("work", "doze"), phone.events)
+        phone.doze = "INACTIVE"
+        screenOff.woke()
+        assertEquals("workEnded", phone.events.last())
+        phone.events.clear()
+        screenOff.again()
+        assertEquals(listOf("work", "doze"), phone.events)
+        turnOn()
+        screenOff.turnedOn()
+        assertEquals(listOf("work", "doze", "awake", "workEnded"), phone.events)
+    }
+
+    @Test
+    fun `what lasts as long as doze ends when android refuses doze`() = runBlocking {
+        inDoze = listOf(work)
+        phone.afterDoze = "ACTIVE"
+        choose()
+        screenOff.turnedOff()
+        assertEquals(listOf("work", "doze", "workEnded"), phone.events)
     }
 }

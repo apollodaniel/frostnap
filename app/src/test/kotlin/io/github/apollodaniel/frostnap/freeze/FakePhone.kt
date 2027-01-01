@@ -113,12 +113,32 @@ class FakePhone : IPrivilegedService {
     }
 
     val exempt = mutableMapOf(MAIL to "SYSTEM")
+    val distractions = mutableMapOf(GAME to 0, CHAT to 1, MAIL to 0)
+    var onHide = {}
 
     override fun dozeExemptions(): Map<String, String> = exempt.toMap()
 
     override fun setDozeExemption(packageName: String, exempt: Boolean): Map<String, String> {
         if (exempt) this.exempt[packageName] = "USER" else this.exempt -= packageName
         return dozeExemptions()
+    }
+
+    override fun distractions(packageNames: Array<String>) = packageNames.map { distractions[it] ?: -1 }.toIntArray()
+
+    override fun hideNotifications(packageNames: Array<String>): IntArray {
+        onHide()
+        events += "hide"
+        for (name in packageNames) if (refusals[name] == null) distractions.computeIfPresent(name) { _, flags -> flags or 2 }
+        return distractions(packageNames)
+    }
+
+    override fun showNotifications(packageNames: Array<String>, before: IntArray): IntArray {
+        check(answers) { "Shizuku stopped" }
+        events += "show"
+        packageNames.forEachIndexed { index, name ->
+            if (name !in stuck) distractions.computeIfPresent(name) { _, flags -> if (flags and 2 != 0) before[index] else flags }
+        }
+        return distractions(packageNames)
     }
 
     override fun clearExemption(packageName: String): Int {

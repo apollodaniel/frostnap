@@ -38,13 +38,14 @@ class FrostnapApp : Application() {
         }
     }
     val history by lazy { HistoryStore(dataStoreFile("history.json")) }
-    val doze by lazy { DozeParts(this, access) }
-    val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this)) }
+    val doze by lazy { DozeParts(this, settings, access) }
+    val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this), listOf(doze.silence)) }
     val reminder by lazy { UpdateReminder(this) }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
 
     override fun onCreate() {
         super.onCreate()
+        scope.launch { doze.silence.watch() }
         scope.launch {
             try {
                 settings.settings.distinctUntilChangedBy { it.updateReminder to it.updateTime }.collect { reminder.update(it, freezer) }

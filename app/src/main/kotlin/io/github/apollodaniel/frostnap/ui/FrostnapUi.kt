@@ -152,9 +152,11 @@ fun FrostnapUi(
                 Leave(place, page != DozePage.STATS && state !is AccessState.Ready, back)
                 DozePageScreen(
                     page = page,
+                    settings = settings,
                     apps = apps,
                     exemptions = doze.exemptions,
                     stats = doze.stats,
+                    onChange = { change -> scope.launch { store.update(change) } },
                     onBack = back,
                     modifier = root
                 )
