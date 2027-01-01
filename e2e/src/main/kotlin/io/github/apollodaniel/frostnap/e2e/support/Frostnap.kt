@@ -166,6 +166,13 @@ object Frostnap {
         tap("back")
     }
 
+    fun turnOnReminder() {
+        tap("openSettings")
+        tap("updateReminder")
+        waitUntilChosen("updateReminder")
+        tap("back")
+    }
+
     /** So that no window of Android covers the app when the service starts. */
     fun allowNotifications() {
         if (Build.VERSION.SDK_INT >=

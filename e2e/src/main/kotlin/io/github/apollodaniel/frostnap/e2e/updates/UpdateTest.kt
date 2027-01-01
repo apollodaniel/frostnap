@@ -9,7 +9,9 @@ import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
-import java.time.LocalTime
+import java.time.Duration
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -53,7 +55,7 @@ class UpdateTest : E2eTest() {
         Device.waitUntil("the store to open") { store.isRunning() }
         assertFalse("The store opened before the app was free", app.isSuspended())
 
-        openNotification("Freeze again")
+        pressInNotification("The apps are free to update", "Freeze again")
         Device.waitUntil("the app to be frozen again") { app.isSuspended() }
         Device.waitUntil("the service to stop") { !serviceRuns() }
     }
@@ -111,11 +113,9 @@ class UpdateTest : E2eTest() {
         Frostnap.waitUntilChosen("updateReminder")
         Frostnap.tap("updateTime")
         // At least one whole minute from now, to have time to enter Doze.
-        val time = LocalTime.now().plusMinutes(2).withSecond(0).withNano(0)
-        Device.waitUntil("the fields of the time") { Device.ui.findObjects(By.clazz(EditText::class.java)).size == 2 }
-        for ((field, value) in listOf(time.hour, time.minute).withIndex()) {
-            Device.ui.findObjects(By.clazz(EditText::class.java)).sortedBy { it.visibleBounds.left }[field].text = "%02d".format(value)
-        }
+        val time = LocalDateTime.now().plusMinutes(2).truncatedTo(ChronoUnit.MINUTES)
+        typeTime("hour", time.hour)
+        typeTime("minutes", time.minute)
         Frostnap.tap("saveTime")
         Device.waitUntil("the new time") { Device.ui.hasObject(By.text("%02d:%02d".format(time.hour, time.minute))) }
 
@@ -124,7 +124,7 @@ class UpdateTest : E2eTest() {
         Doze.force()
         assertEquals(Doze.IDLE, Doze.deep())
         Device.waitUntil("the reminder", 150_000) { "channel=reminder" in Device.run("dumpsys notification --noredact") }
-        val late = java.time.Duration.between(time, LocalTime.now()).seconds
+        val late = Duration.between(time, LocalDateTime.now()).seconds
         assertTrue("It came $late s after its time", late in 0..20)
 
         Doze.reset()
@@ -132,9 +132,53 @@ class UpdateTest : E2eTest() {
         Device.waitUntil("the app to be free") { !app.isSuspended() }
     }
 
-    private fun openNotification(text: String) {
+    /** Only the field that is in use can be typed in. The other one is a button that changes to it. */
+    private fun typeTime(field: String, value: Int) {
+        val text = "%02d".format(value)
+        Device.waitUntil("the time to have $text in $field") {
+            val place = Device.ui.findObject(By.desc("for $field")) ?: Device.ui.findObject(By.desc("Select $field"))
+            val input = Device.ui.findObject(By.clazz(EditText::class.java))
+            when {
+                place == null || input == null -> false
+
+                input.visibleCenter != place.visibleCenter -> {
+                    place.click()
+                    false
+                }
+
+                input.text == text -> true
+
+                else -> {
+                    input.text = text
+                    false
+                }
+            }
+        }
+    }
+
+    private fun openNotification(title: String) {
+        Device.waitFor("the notification $title") { Device.ui.findObject(By.text(title)) ?: expand() }.click()
+    }
+
+    /** Right after the screen turns on, Android can ignore it, so it is asked again. */
+    private fun expand(): Nothing? {
         Device.run("cmd statusbar expand-notifications")
-        Device.waitFor("the notification with $text") { Device.ui.findObject(By.text(text)) }.click()
+        SystemClock.sleep(1_000)
+        return null
+    }
+
+    /** The quiet ones only show their buttons after they are expanded. */
+    private fun pressInNotification(title: String, button: String) {
+        Device.waitUntil("the button $button") {
+            Device.ui.findObject(By.text(button))?.click() ?: run {
+                expand()
+                val line = Device.ui.findObject(By.text(title))?.visibleCenter?.y
+                Device.ui.findObjects(By.res("android:id/expand_button").desc("Expand"))
+                    .firstOrNull { line != null && line in it.visibleBounds.top..it.visibleBounds.bottom }?.click()
+                return@waitUntil false
+            }
+            true
+        }
     }
 
     private fun serviceRuns() = "UpdateService" in Device.run("dumpsys activity services ${Device.target}")

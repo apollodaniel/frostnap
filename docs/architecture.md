@@ -71,6 +71,18 @@ screen on  ─►       └────────► ScreenOff: end Doze ─�
 - The app on the screen and the ones that play audio are not frozen. If the system does not say which ones they are, nothing is frozen.
 - `HistoryStore` keeps the last 100 times in `history.json`. Each one is written before Doze is asked for, so if the app is closed in that instant, it knows that there may be a Doze to end. The time in Doze counts only what Frostnap saw.
 
+
+## Updating the apps
+
+A store cannot update an app that is frozen, and deep Doze stops its downloads. So the apps are free for a while, and that while is the update window.
+
+- `UpdateReminder` sets one exact alarm for the next day, which also arrives in Doze. `UpdateReceiver` shows the notification, and sets the alarm again after a restart or when the clock changes.
+- `UpdateActivity` is what a tap opens. It waits for Shizuku, opens the window, and only then opens the store. Without access, nothing changes and it says why.
+- The window is in the record of `Freezer`, with every app that was frozen and how. It is on the disk before the first app is unfrozen, so a restart at any moment still ends with the apps frozen. The profiles stay active.
+- `UpdateService` runs while the window is open. It hears about every installation, also of other stores, and closes the window 5 minutes after the last one, with the screen off. An installation that stops in the middle keeps it open for 30 minutes at most. An app that plays audio gets 5 more minutes.
+- While the window is open, `ScreenOff` does nothing. When it closes with the screen off, `ScreenOff` has its turn.
+- `Store` knows the page of each store that lists the updates. Neither is documented, so without it the main page opens, and a store that is not installed is not offered.
+
 ## Behavior of Android and Shizuku to know about
 
 - **Only some exceptions cross from the privileged process to the app.** With any other, the app gets an empty answer, as if the call had worked. `PrivilegedService` turns them into one that crosses.
