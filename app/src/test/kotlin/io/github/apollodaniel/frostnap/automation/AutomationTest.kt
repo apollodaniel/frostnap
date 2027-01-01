@@ -80,6 +80,15 @@ class AutomationTest {
     }
 
     @Test
+    fun `nothing freezes while the apps are being updated`() = test {
+        freezer.openWindow()
+        assertEquals(answer(AutomationResult.OK, frozen = true), ask("freeze"))
+        assertEquals(emptySet<String>(), phone.frozen())
+        freezer.closeWindow()
+        assertEquals(setOf(GAME, CHAT), phone.frozen())
+    }
+
+    @Test
     fun `whoever is not allowed hears the same to everything`() = test {
         for (who in listOf(null, tasker.copy(signers = setOf("bb")), tasker.copy(packages = setOf("com.example.other")))) {
             for (action in listOf("freeze", "unfreeze", "state", "other")) {

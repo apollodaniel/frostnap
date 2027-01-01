@@ -75,7 +75,7 @@ class OtherAppsTest {
         for (version in enforceDoze) {
             val backup = read(file("enforcedoze-$version.json"))
             assertEquals(BackupSource.ENFORCEDOZE, backup.source)
-            assertEquals(Settings(doze = true, screenOffDelay = 90), backup.options(Settings()), version)
+            assertEquals(Settings(doze = true, screenOffDelay = 90, waitForCharger = true), backup.options(Settings()), version)
             val profile = backup.profiles.single()
             assertEquals(listOf("EnforceDoze" to setOf(GAME, CHAT, OLD)), backup.names())
             assertTrue(profile.onScreenOff && profile.untilScreenOn && profile.mode == FreezeMode.SUSPEND)
@@ -83,6 +83,16 @@ class OtherAppsTest {
             assertEquals(if (version == "1.10.10") missing + Missing.QUICK_DOZE else missing, backup.missing, version)
             assertEquals(emptySet<String>(), backup.unknown)
         }
+    }
+
+    @Test
+    fun `a long delay becomes the longest here, and doze on the charger is missing`() {
+        val backup = read(
+            """{"app":"com.akylas.enforcedoze","version":1,"prefs":{"dozeEnterDelay":{"type":"int","value":1800},
+            "disableWhenCharging":{"type":"boolean","value":false},"whitelistCurrentApp":{"type":"boolean","value":false}}}"""
+        )
+        assertEquals(Settings(doze = true, screenOffDelay = 300, keepOpenApp = false), backup.options(Settings()))
+        assertEquals(setOf(Missing.WHILE_CHARGING), backup.missing)
     }
 
     @Test

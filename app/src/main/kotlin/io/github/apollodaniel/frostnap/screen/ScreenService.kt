@@ -161,8 +161,15 @@ class ScreenService : Service() {
         goingOn?.cancel()
         if (!app.screenOff.isHeld) return
         goingOn = scope.launch {
-            if (!app.screenOff.canGoOn()) return@launch
             awake.acquire(STEPS_MS)
+            if (!app.screenOff.canGoOn()) {
+                // Android says that the charger is gone a moment before the battery does.
+                delay(SETTLE_MS)
+                if (!app.screenOff.canGoOn()) {
+                    if (pending == 0 && awake.isHeld) awake.release()
+                    return@launch
+                }
+            }
             delay(PAUSE_MS)
             if (app.screenOff.isHeld) send(Event.OFF)
         }

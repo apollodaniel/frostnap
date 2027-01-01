@@ -26,7 +26,12 @@ class ImportPlanTest {
         doze = true,
         screenOffDelay = 300,
         updateReminder = true,
-        updateTime = 75
+        updateTime = 75,
+        tileProfile = "1",
+        waitForMusic = true,
+        waitForSharing = true,
+        waitForCharger = true,
+        keepOpenApp = false
     )
 
     private fun Backup.plan(now: Settings, active: Set<String> = emptySet()) = plan(now, active, installed = emptySet())

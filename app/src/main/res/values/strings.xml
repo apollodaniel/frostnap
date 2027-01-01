@@ -297,6 +297,7 @@
     <string name="import_options">Settings that change</string>
     <string name="import_on">On</string>
     <string name="import_off">Off</string>
+    <string name="import_tile">Profile of the quick settings tile</string>
     <string name="import_other_options">Other settings</string>
     <string name="import_missing">Not in Frostnap, or not in the file</string>
     <string name="import_unknown_options">Options that Frostnap does not know: %1$s</string>

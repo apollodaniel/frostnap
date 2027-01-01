@@ -14,6 +14,11 @@ enum class ChangedOption(internal val field: String?) {
     REMINDER_TIME("updateTime"),
     THEME("theme"),
     COLORS("dynamicColor"),
+    MUSIC("waitForMusic"),
+    SHARING("waitForSharing"),
+    CHARGER("waitForCharger"),
+    OPEN_APP("keepOpenApp"),
+    TILE("tileProfile"),
 
     /** Any that has no line above, so that no change goes without notice. */
     OTHER(null)

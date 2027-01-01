@@ -21,7 +21,7 @@ internal object OwnFile {
     private const val FORMAT = 1
 
     /** In seconds. The longest is the one of EnforceDoze. */
-    val DELAYS = 0..1_800
+    val DELAYS = 0..300
     private val TIMES = 0 until 24 * 60
 
     @OptIn(ExperimentalSerializationApi::class)
@@ -58,9 +58,12 @@ internal object OwnFile {
     private fun isValid(settings: Settings): Boolean = settings.screenOffDelay in DELAYS &&
         settings.updateTime in TIMES &&
         settings.profiles.map { it.id }.let { it.size == it.toSet().size } &&
-        settings.profiles.all { it.id.isNotBlank() && it.name.isNotBlank() && it.apps.all(PackageNames::isValid) } &&
+        settings.profiles.all { it.id.isShort() && it.name.isShort() && it.apps.all(PackageNames::isValid) } &&
         settings.profiles.all { it.belowBattery == null || it.belowBattery in 1..99 }
 }
+
+/** Not empty, and not so long that Android cannot hand it from one app to another. */
+internal fun String.isShort(): Boolean = isNotBlank() && length <= 200
 
 /** The text of a file with all the [settings]. */
 fun backupOf(settings: Settings): String = OwnFile.write(settings)
