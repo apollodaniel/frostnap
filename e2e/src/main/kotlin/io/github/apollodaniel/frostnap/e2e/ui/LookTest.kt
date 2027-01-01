@@ -30,6 +30,9 @@ import org.junit.runners.Parameterized
 @RunWith(Parameterized::class)
 class LookTest(private val language: String, private val night: Boolean, private val fontScale: String, private val mirrored: Boolean) :
     E2eTest() {
+    /** All the screens in one test, and with large text each of them is long. */
+    override val limitMinutes get() = 6L
+
     private val free = Sleeper(1)
     private val frozen = Sleeper(2)
 
