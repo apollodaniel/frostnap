@@ -2,7 +2,7 @@
 
 ## What does it mean to freeze an app?
 
-Android stops the app from running and from showing notifications until you unfreeze it. Its data stays. There are two modes: **suspend**, the default, keeps the icon in gray; **disable** takes the app out of the launcher.
+Android stops the app from running and from showing notifications until you unfreeze it. Its data stays. There are three modes: **suspend**, the default, keeps the icon in gray; **disable** takes the app out of the launcher; **hide**, with root or as the device owner, does the same and the app looks as if it were not installed. The device owner cannot disable.
 
 ## Why can some apps not be frozen?
 
@@ -20,7 +20,7 @@ Since Android 14 an app can have a mark that exempts it from suspension. The det
 
 It is Android's own deep sleep: with the phone still and the screen off, apps lose network access and wait for short maintenance moments. Android takes a long time to get there. Frostnap asks for it as soon as the screen turns off.
 
-Frostnap does not do it while the phone is charging. Picking up the phone can also end it, and it comes back after the phone is still again.
+Frostnap does not do it while the phone is charging. Picking up the phone can also end it. Frostnap then asks for it again a few times, with more time between them, until the screen turns on.
 
 ## Will I miss messages?
 
@@ -44,7 +44,7 @@ No. Without root, Android stops it. See [the install guide](install.md#1-install
 
 ## Can Frostnap update my apps for me?
 
-Not entirely. Google Play has no public way for another app to say "update everything". What is planned is a daily notification: one tap unfreezes your apps and opens the store, and when the installations end everything freezes again.
+Not entirely. Google Play has no public way for another app to say "update everything". What Frostnap has is a daily notification, if you want it: one tap unfreezes your apps and opens the store, and 5 minutes after the last installation everything freezes again.
 
 ## I restarted the phone and the Wi-Fi is off
 

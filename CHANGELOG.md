@@ -16,7 +16,7 @@ Nothing has been released yet.
 - Frostnap as the device owner, or through Dhizuku: freezes apps with nothing to start after a restart. A guide has the steps and the limits. This access cannot force Doze.
 - When the screen turns off: also turns off the ones you choose among Wi-Fi, mobile data, Bluetooth, location and the sensors, and turns on the battery saver. With the screen on, each one goes back to how it was, also if Frostnap was closed or the phone restarted in between.
 - The apps that escape Doze, in the same list as in Android. The ones that came with the phone are marked and protected.
-- Apps that stay silent in Doze: their notifications are hidden, and appear when the screen turns on.
+- Apps that stay silent in Doze: their notifications are hidden, and appear when the screen turns on or Doze ends.
 - Statistics of the last 30 days: time in Doze, maintenance windows, and battery used with the screen off. They stay on the phone.
 - The history can be saved as text, to go with a bug report. It has only package names, times and results.
 - A daily reminder to update your apps. One tap unfreezes them and opens the Play Store or Droid-ify, and they freeze again by themselves 5 minutes after the last update.

@@ -1,6 +1,5 @@
 package io.github.apollodaniel.frostnap.e2e.owner
 
-import android.app.admin.DevicePolicyManager
 import android.os.SystemClock
 import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.Doze
@@ -165,12 +164,7 @@ class OwnerTest : E2eTest() {
     @Test
     fun withTheScopeOfAnotherOwner_itFreezes() {
         Shizuku.stop()
-        TestOwner.during(listOf(app)) {
-            TestOwner.policies.setDelegatedScopes(
-                TestOwner.admin,
-                Device.target,
-                listOf(DevicePolicyManager.DELEGATION_PACKAGE_ACCESS)
-            )
+        TestOwner.sharing(listOf(app)) {
             Frostnap.open()
             Frostnap.chooseAccess("dhizuku")
             Frostnap.waitForStatus(Status.READY)

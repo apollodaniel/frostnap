@@ -3,7 +3,6 @@ package io.github.apollodaniel.frostnap.e2e.automation
 import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
-import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -13,7 +12,7 @@ import org.junit.Before
 import org.junit.Test
 
 /** Another app asks for a profile, through each door, with and without the permission of the person. */
-class AutomationTest : E2eTest() {
+open class AutomationTest : E2eTest() {
     private val apps = listOf(Sleeper(1), Sleeper(2))
     private val caller = Sleeper(3)
     private lateinit var id: String
@@ -45,7 +44,7 @@ class AutomationTest : E2eTest() {
         Frostnap.waitUntilChosen("automationOn")
         // The first request also has to start the app.
         Device.ui.pressHome()
-        Frostnap.forceStop()
+        closeApp()
         assertEquals(answer("ok", "frozen"), ask("call", "freeze"))
         assertTrue(apps.all { it.isSuspended() })
         assertEquals(answer("ok", "frozen"), ask("query", "state"))
@@ -64,7 +63,7 @@ class AutomationTest : E2eTest() {
         assertTrue(apps.all { it.isSuspended() })
         assertEquals(answer("ok", "free"), ask("call", "unfreeze"))
 
-        Shizuku.stop()
+        loseAccess()
         assertEquals(answer("not_ready", "free"), ask("call", "freeze"))
     }
 

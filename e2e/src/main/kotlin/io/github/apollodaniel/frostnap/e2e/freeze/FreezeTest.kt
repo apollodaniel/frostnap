@@ -6,8 +6,10 @@ import androidx.test.uiautomator.By
 import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
+import io.github.apollodaniel.frostnap.e2e.support.Owner
 import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
+import io.github.apollodaniel.frostnap.e2e.support.TestOwner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -40,9 +42,12 @@ open class FreezeTest : E2eTest() {
         Frostnap.open()
         freeze()
         assertTrue("Not suspended", app.isSuspended())
-        assertEquals("ignore", app.background())
-        SystemClock.sleep(3_000)
-        assertFalse("The app runs while it is frozen", app.isRunning())
+        // An owner may not restrict an app, nor close it.
+        if (asOwner == null) {
+            assertEquals("ignore", app.background())
+            SystemClock.sleep(3_000)
+            assertFalse("The app runs while it is frozen", app.isRunning())
+        }
 
         unfreeze()
         assertFalse("Still suspended", app.isSuspended())
@@ -52,6 +57,7 @@ open class FreezeTest : E2eTest() {
 
     @Test
     fun disabling_isInTheDetailsAndGivesTheStateBack() {
+        assumeTrue("An owner cannot disable", asOwner == null)
         val before = app.enabledState()
         Frostnap.tap("app_${app.name}")
         Frostnap.tap("disable")
@@ -89,9 +95,10 @@ open class FreezeTest : E2eTest() {
     /** The record is compared with the system when the app opens, and what was restricted is given back. */
     @Test
     fun unfrozenByAnotherTool_isNoticed() {
+        assumeTrue("Nobody else can undo what Frostnap did as the owner", asOwner != Owner.Kind.FROSTNAP)
         freeze()
         Frostnap.forceStop()
-        app.unsuspendOutside()
+        if (asOwner == null) app.unsuspendOutside() else TestOwner.setSuspended(listOf(app), false)
         Frostnap.openConnected()
         Frostnap.search(app.label)
         Frostnap.waitForFree(app)
@@ -137,7 +144,7 @@ open class FreezeTest : E2eTest() {
             Device.run("logcat -c")
             Frostnap.tap("freeze_${admin.name}")
             Device.waitUntil("the service to refuse") {
-                "freeze ${admin.name}: PROTECTED" in Device.run("logcat -d -s FrostnapPrivileged")
+                Regex("freeze ${admin.name}( as the owner)?: PROTECTED") in Device.run("logcat -d -s FrostnapPrivileged FrostnapOwner")
             }
             assertFalse("A protected app was suspended", admin.isSuspended())
             assertEquals("default", admin.background())
@@ -149,6 +156,7 @@ open class FreezeTest : E2eTest() {
     @Test
     fun exemptApp_isExplainedAndCanBeSuspendedAnyway() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+        assumeTrue("An owner may not take the mark away", asOwner == null)
         app.setExempt(true)
         Frostnap.tap("freeze_${app.name}")
         Device.waitFor("the details button") { Device.ui.findObject(By.pkg(Device.target).text("Details")) }.click()

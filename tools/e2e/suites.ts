@@ -31,6 +31,8 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['automation.AutomationTest'] },
     // They skip themselves where the image has no su.
     { do: 'test', tests: ['root.RootTest', 'root.RootFreezeTest', 'root.RootProfileTest'] },
+    // Last, because nothing else works while the device has an owner.
+    { do: 'test', tests: ['owner.OwnerFreezeTest', 'owner.OwnerProfileTest', 'owner.SharedOwnerFreezeTest', 'owner.SharedOwnerProfileTest'] },
   ],
   lifecycle: [
     { do: 'test', tests: ['lifecycle.LaunchTest', 'lifecycle.SettingsTest'] },
@@ -75,10 +77,30 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['updates.InstallationTest', 'updates.UpdateRestartTest#before_opensTheWindow'] },
     { do: 'reboot' },
     { do: 'test', tests: ['updates.UpdateRestartTest#after_theAppsFreezeAgain', 'screen.ScreenServiceTest'] },
+  ],
+  // What the suite "access" does not repeat with root in a pull request.
+  root: [
+    { do: 'test', tests: ['root.RootScreenOffTest', 'root.RootExceptionTest'] },
+    { do: 'test', tests: ['root.RootSwitchTest', 'root.RootDozeAppsTest'] },
+    { do: 'test', tests: ['root.RootPowerTest', 'root.RootUpdateTest'] },
+    { do: 'test', tests: ['root.RootTileTest', 'root.RootShortcutTest', 'root.RootAutomationTest'] },
+  ],
+  'root-restart': [
     { do: 'test', tests: ['root.RootScreenRestartTest#before_choosesWhatToDo', 'root.RootFrozenRestartTest#before_freezes'] },
     { do: 'reboot' },
     { do: 'test', tests: ['root.RootScreenRestartTest#after_worksWithoutOpeningTheApp', 'root.RootFrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
-    { do: 'test', tests: ['root.RootScreenOffTest'] },
+    { do: 'test', tests: ['root.RootSilenceRestartTest#before_hides'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['root.RootSilenceRestartTest#after_comesBack'] },
+    { do: 'test', tests: ['root.RootSwitchRestartTest#before_turnsEverythingOff'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['root.RootSwitchRestartTest#after_everythingReturnsWithoutOpeningTheApp'] },
+    { do: 'test', tests: ['root.RootPowerRestartTest#before_freezesWithTheCharger'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['root.RootPowerRestartTest#after_theSameChargerDoesNotFreezeAgain'] },
+    { do: 'test', tests: ['root.RootUpdateRestartTest#before_opensTheWindow'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['root.RootUpdateRestartTest#after_theAppsFreezeAgain'] },
   ],
   switches: [
     { do: 'test', tests: ['doze.SwitchProbeTest', 'stress.SwitchCyclesTest'] },

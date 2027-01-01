@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { parseInstrumentation } from './instrument';
+import { parseInstrumentation, restOf } from './instrument';
 
 const start = (cls: string, name: string) => `INSTRUMENTATION_STATUS: class=a.b.${cls}\nINSTRUMENTATION_STATUS: test=${name}\nINSTRUMENTATION_STATUS_CODE: 1\n`;
 const end = (cls: string, name: string, code: number, stack = '') =>
@@ -27,6 +27,18 @@ describe('parseInstrumentation', () => {
     const r = parseInstrumentation(start('A', 'x') + 'INSTRUMENTATION_RESULT: shortMsg=Process crashed.\nINSTRUMENTATION_CODE: 0\n');
     expect(r.crash).toBe('Process crashed.');
     expect(r.tests[0]).toMatchObject({ name: 'A#x', status: 'failed' });
+  });
+  test('counts the tests that never started', () => {
+    const counted = (text: string) => text.replaceAll('INSTRUMENTATION_STATUS: test=', 'INSTRUMENTATION_STATUS: numtests=3\nINSTRUMENTATION_STATUS: test=');
+    expect(parseInstrumentation(counted(start('A', 'x') + end('A', 'x', 0) + start('A', 'y'))).missing).toBe(1);
+    expect(parseInstrumentation(counted(start('A', 'x') + end('A', 'x', 0))).missing).toBe(2);
+    expect(parseInstrumentation(start('A', 'x') + end('A', 'x', 0) + OK).missing).toBe(0);
+  });
+  test('the rest starts at the class that was cut', () => {
+    const tests = ['a.A', 'b.B#x', 'b.B#y', 'c.C'];
+    expect(restOf(tests, 'B#y')).toEqual(['b.B#x', 'b.B#y', 'c.C']);
+    expect(restOf(tests, 'C#z[en font=2.0]')).toEqual(['c.C']);
+    expect(restOf(tests, undefined)).toEqual(tests);
   });
   test('output that stops halfway is a crash', () => {
     expect(parseInstrumentation('').crash).toContain('did not get to its end');

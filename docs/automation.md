@@ -75,7 +75,7 @@ Android limits which apps can open an activity from the background. MacroDroid n
 | `bad_request` | The action does not exist, or something is missing in the address |
 | `unknown_profile` | No profile has this identifier |
 | `busy` | Another change is on its way. Ask again in a few seconds. For `update`, the window is already open |
-| `not_ready` | Shizuku is not ready, or Android did not say which apps are in use. For `update`, there is no store, or Frostnap may not show notifications. Nothing changed |
+| `not_ready` | The access is not ready, or Android did not say which apps are in use. For `update`, there is no store, or Frostnap may not show notifications. Nothing changed |
 
 `state` is `frozen` while the profile is active, and `free` when it is not. It is empty when there is no profile to speak of.
 

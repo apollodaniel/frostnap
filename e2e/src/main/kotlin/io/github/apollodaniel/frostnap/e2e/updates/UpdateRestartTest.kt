@@ -5,13 +5,12 @@ import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
-import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** In two parts, with a restart of the device between them. */
-class UpdateRestartTest : E2eTest() {
+open class UpdateRestartTest : E2eTest() {
     override val limitMinutes get() = 10L
 
     private val app = Sleeper(1)
@@ -41,7 +40,7 @@ class UpdateRestartTest : E2eTest() {
             "UpdateService" in Device.run("dumpsys activity services ${Device.target}")
         }
         assertFalse("The app is already frozen", app.isSuspended())
-        Shizuku.start()
+        startAccess()
         try {
             Doze.screenOff()
             Device.waitUntil("the app to be frozen again", 6 * 60_000) { app.isSuspended() }

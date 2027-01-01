@@ -11,6 +11,8 @@ export interface Instrumentation {
   tests: TestCase[];
   /** Set when the run did not get to its end, for example because the process died. */
   crash: string | null;
+  /** How many tests never started, because the run stopped before them. */
+  missing: number;
 }
 
 const PASSED = 0;
@@ -24,6 +26,7 @@ export function parseInstrumentation(output: string): Instrumentation {
   let running: string | null = null;
   let finished = false;
   let message = '';
+  let expected = 0;
 
   const nameOf = (v: Record<string, string>) => (v.class && v.test ? `${v.class.split('.').pop()}#${v.test}` : null);
 
@@ -36,6 +39,7 @@ export function parseInstrumentation(output: string): Instrumentation {
     } else if (code) {
       const n = Number(code[1]);
       const name = nameOf(values);
+      expected = Math.max(expected, Number(values.numtests ?? 0));
       if (name && n === STARTED) running = name;
       else if (name) {
         running = null;
@@ -53,5 +57,11 @@ export function parseInstrumentation(output: string): Instrumentation {
 
   if (running) tests.push({ name: running, status: 'failed', stack: `The test process ended in the middle of this test. ${message}`.trim() });
   const crash = finished && !message && !running ? null : message || 'The test run did not get to its end.';
-  return { tests, crash };
+  return { tests, crash, missing: Math.max(0, expected - tests.length) };
+}
+
+/** What to run after a run that stopped at the test [last]: its class, which may have more tests, and the ones after it. */
+export function restOf(tests: string[], last: string | undefined): string[] {
+  const from = tests.findIndex((t) => t.split('#')[0]!.split('.').pop() === last?.split('#')[0]);
+  return tests.slice(Math.max(0, from));
 }

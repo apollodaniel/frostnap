@@ -4,9 +4,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -137,10 +139,10 @@ private fun NoProfile(onNew: () -> Unit) {
     }
 }
 
+/** The version of this button with a text and an icon as parameters hides the text from a screen reader. */
 @Composable
-fun NewProfileButton(onClick: () -> Unit) = ExtendedFloatingActionButton(
-    text = { Text(stringResource(R.string.new_profile)) },
-    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-    onClick = onClick,
-    modifier = Modifier.testTag("newProfile")
-)
+fun NewProfileButton(onClick: () -> Unit) = ExtendedFloatingActionButton(onClick = onClick, modifier = Modifier.testTag("newProfile")) {
+    Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+    Spacer(Modifier.width(12.dp))
+    Text(stringResource(R.string.new_profile))
+}

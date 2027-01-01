@@ -31,10 +31,17 @@ function job(suite: Suite, device: string, api: string, extra: Partial<DeviceJob
 }
 
 const everyVersion = VERSIONS.flatMap((v) => (['access', 'lifecycle'] as const).map((suite) => job(suite, `api-${v}`, sdkName(v))));
+/** The screens in two halves, as LookTest knows them. Each one is a job, because all of them take almost an hour. */
+export const PARTS = ['en', 'pt'] as const;
+
+/** The half that a device looks at, by the end of its name. Without one, it looks at everything. */
+export const partOf = (suite: Suite, device: string) => (suite === 'ui' ? PARTS.find((part) => device.endsWith(`-${part}`)) : undefined);
+
 const screens = [
-  job('ui', 'phone', '36', { profile: 'pixel_7' }),
+  ...PARTS.map((part) => job('ui', `phone-${part}`, '36', { profile: 'pixel_7' })),
+  ...PARTS.map((part) => job('ui', `foldable-${part}`, '36', { profile: 'pixel_fold' })),
+  // In one piece, so that a pull request fits in the machines that run at the same time.
   job('ui', 'tablet', '36', { profile: 'pixel_tablet' }),
-  job('ui', 'foldable', '36', { profile: 'pixel_fold' }),
 ];
 const full = [...everyVersion, ...screens, job('upgrade', 'api-36', '36')];
 
@@ -44,6 +51,8 @@ const nightly: DeviceJob[] = [
   ...['31', '34', '36', '37'].flatMap((v) => (['stress', 'touches'] as const).map((suite) => job(suite, `api-${v}`, sdkName(v)))),
   ...VERSIONS.map((v) => job('freeze', `api-${v}`, sdkName(v))),
   ...VERSIONS.map((v) => job('switches', `api-${v}`, sdkName(v))),
+  ...VERSIONS.map((v) => job('root', `api-${v}`, sdkName(v))),
+  ...VERSIONS.map((v) => job('root-restart', `api-${v}`, sdkName(v))),
   // The images with the Play Store are locked down like a real phone.
   ...['35', '36'].flatMap((v) => (['access', 'lifecycle'] as const).map((suite) => job(suite, `api-${v}-play`, v, { target: 'google_apis_playstore' }))),
   // New phones use memory pages of 16 KB.

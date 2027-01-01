@@ -6,12 +6,11 @@ import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Radio
-import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** In two parts, with a restart of the device between them, while everything is off. */
-class SwitchRestartTest : E2eTest() {
+open class SwitchRestartTest : E2eTest() {
     @Test
     fun before_turnsEverythingOff() {
         Doze.reset()
@@ -35,7 +34,7 @@ class SwitchRestartTest : E2eTest() {
                 "ScreenService" in
                     Device.run("dumpsys activity services ${Device.target}")
             }
-            Shizuku.start()
+            startAccess()
             // Android 17 does not tell Frostnap that Shizuku started. It finds out when the screen turns off or on.
             Doze.screenOff()
             Doze.screenOn()

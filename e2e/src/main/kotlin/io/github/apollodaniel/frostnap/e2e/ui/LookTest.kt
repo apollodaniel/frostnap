@@ -1,6 +1,7 @@
 package io.github.apollodaniel.frostnap.e2e.ui
 
 import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import io.github.apollodaniel.frostnap.e2e.support.Accessibility
 import io.github.apollodaniel.frostnap.e2e.support.Device
@@ -65,6 +66,8 @@ class LookTest(private val language: String, private val night: Boolean, private
             Frostnap.turnOff(listOf(Radio.LOCATION))
             Frostnap.createProfile(PROFILE, listOf(free, frozen), listOf("onScreenOff", "untilScreenOn", "belowBattery"))
             turnScreenOffAndOn()
+            // The services of Google can cover the app with a warning that the location was off.
+            Frostnap.openConnected()
         }
         Frostnap.search(frozen.label)
         Frostnap.tap("freeze_${frozen.name}")
@@ -97,6 +100,9 @@ class LookTest(private val language: String, private val night: Boolean, private
         checkScreen("profiles", "newProfile")
         Frostnap.tap("profile_$PROFILE")
         checkScreen("profile", "app_${frozen.name}")
+        Frostnap.tap("deleteProfile")
+        checkScreen("delete", "confirm")
+        Frostnap.tap("cancel")
         Frostnap.tap("editProfile")
         checkScreen("editor", "systemApps")
         Frostnap.tap("back")
@@ -104,6 +110,9 @@ class LookTest(private val language: String, private val night: Boolean, private
 
         Frostnap.tap("openSettings")
         checkScreen("settings", "dynamicColor")
+        Frostnap.tap("updateTime")
+        checkScreen("time", "saveTime")
+        Device.ui.pressBack()
         // In the middle, where the check of the whole screen does not stop.
         Frostnap.tap("back")
         Frostnap.tap("openSettings")
@@ -121,6 +130,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.type("search", free.label)
         checkScreen("allow", "allow_${free.name}")
         Frostnap.tap("allow_${free.name}")
+        checkScreen("question", "confirm")
         Frostnap.tap("confirm")
         checkScreen("automation", "copy_$PROFILE")
         Frostnap.tap("back")
@@ -150,6 +160,11 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.tap("openAbout")
         checkScreen("about", "author")
         Frostnap.tap("back")
+
+        Shizuku.stop()
+        Frostnap.waitForStatus(Status.NOT_RUNNING)
+        checkScreen("stopped", "primaryAction")
+        Frostnap.openConnected()
 
         // Once is enough, where the texts take the most room.
         if (language != "en" && fontScale != "1.0" && !night) {
@@ -194,7 +209,14 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.find(
             when (name) {
                 in HOME -> "status_ready"
+
                 "first_access" -> "skipFirstUse"
+
+                "stopped" -> Status.NOT_RUNNING.tag
+
+                // A window over the screen, without its back button.
+                in QUESTIONS -> last
+
                 else -> "back"
             }
         )
@@ -228,20 +250,27 @@ class LookTest(private val language: String, private val night: Boolean, private
     companion object {
         private const val PROFILE = "Games"
         private val HOME = listOf("home", "profiles", "empty")
+        private val QUESTIONS = listOf("delete", "time", "question")
 
         @BeforeClass
         @JvmStatic
         fun withoutProfiles() = Frostnap.clearData()
 
-        @JvmStatic
+        /** With a part, only its half: the two run at the same time on two devices. */
         @Parameterized.Parameters(name = "{0} night={1} font={2} mirrored={3}")
-        fun cases(): List<Array<Any>> = buildList {
-            for (language in listOf("en", "pt-BR")) {
-                for (night in listOf(false, true)) {
-                    for (font in listOf("1.0", "2.0")) add(arrayOf(language, night, font, false))
+        @JvmStatic
+        fun cases(): List<Array<Any>> {
+            val all: List<Array<Any>> = buildList {
+                for (language in listOf("en", "pt-BR")) {
+                    for (night in listOf(false, true)) {
+                        for (font in listOf("1.0", "2.0")) add(arrayOf(language, night, font, false))
+                    }
                 }
+                add(arrayOf("en", false, "1.0", true))
             }
-            add(arrayOf("en", false, "1.0", true))
+            val part = InstrumentationRegistry.getArguments().getString("part") ?: return all
+            val (english, rest) = all.partition { (language, _, _, mirrored) -> language == "en" && mirrored == false }
+            return mapOf("en" to english, "pt" to rest).getValue(part)
         }
     }
 }

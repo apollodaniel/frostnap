@@ -5,13 +5,11 @@ import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.QuickTile
 import io.github.apollodaniel.frostnap.e2e.support.QuickTile.Look
-import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import io.github.apollodaniel.frostnap.e2e.support.Status
 import org.junit.After
 import org.junit.AfterClass
 import org.junit.Before
-import org.junit.BeforeClass
 import org.junit.Test
 
 /**
@@ -20,14 +18,15 @@ import org.junit.Test
  * Android binds the tile again each time the app is killed, and after a few times it gives up until the panel rests. So the
  * data is cleared once, before the tile is there, and only the tests that need it close the app.
  */
-class TileTest : E2eTest() {
+open class TileTest : E2eTest() {
     @Before
     fun connect() {
+        if (ready != javaClass) prepare().also { ready = javaClass }
         QuickTile.close()
         apps.forEach { it.reset() }
-        Shizuku.start()
+        startAccess()
         Frostnap.open()
-        Frostnap.allowAccess()
+        if (asRoot) Frostnap.waitForStatus(Status.READY) else Frostnap.allowAccess()
     }
 
     @After
@@ -55,7 +54,7 @@ class TileTest : E2eTest() {
     fun tile_worksWithTheAppClosed() {
         choose("tile_Night")
         Device.ui.pressHome()
-        Frostnap.forceStop()
+        closeApp()
         QuickTile.open()
         click(frozen = true)
         click(frozen = false)
@@ -72,15 +71,15 @@ class TileTest : E2eTest() {
     }
 
     @Test
-    fun withoutShizuku_saysWhatIsMissingAndOpensTheApp() {
+    fun withoutAccess_saysWhatIsMissingAndOpensTheApp() {
         choose("tile_Night")
         Device.ui.pressHome()
-        Shizuku.stop()
+        loseAccess()
         Frostnap.forceStop()
         QuickTile.open()
-        QuickTile.waitFor(Look("Night", "Start Shizuku", on = false))
+        QuickTile.waitFor(Look("Night", missing, on = false))
         QuickTile.click()
-        Frostnap.waitForStatus(Status.NOT_RUNNING)
+        Frostnap.waitForStatus(withoutAccess)
     }
 
     private fun click(frozen: Boolean) {
@@ -99,9 +98,10 @@ class TileTest : E2eTest() {
     companion object {
         private val apps = listOf(Sleeper(1), Sleeper(2))
 
-        @BeforeClass
-        @JvmStatic
-        fun prepare() {
+        /** The class that has its profile and its tile. Root is only there during a test, so this cannot come before the first one. */
+        private var ready: Class<*>? = null
+
+        private fun prepare() {
             apps.forEach { it.reset() }
             Frostnap.clearData()
             Frostnap.openConnected()

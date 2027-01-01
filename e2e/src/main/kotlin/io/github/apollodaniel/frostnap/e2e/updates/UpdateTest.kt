@@ -1,13 +1,11 @@
 package io.github.apollodaniel.frostnap.e2e.updates
 
 import android.os.SystemClock
-import android.widget.EditText
 import androidx.test.uiautomator.By
 import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
-import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import java.time.Duration
 import java.time.LocalDateTime
@@ -94,8 +92,8 @@ open class UpdateTest : E2eTest() {
     }
 
     @Test
-    fun withoutShizuku_itSaysWhatIsMissing_andChangesNothing() {
-        Shizuku.stop()
+    fun withoutAccess_itSaysWhatIsMissing_andChangesNothing() {
+        loseAccess()
         Frostnap.tap("openSettings")
         Frostnap.tap("update_droidify")
         SystemClock.sleep(10_000)
@@ -114,8 +112,10 @@ open class UpdateTest : E2eTest() {
         Frostnap.tap("updateTime")
         // At least one whole minute from now, to have time to enter Doze.
         val time = LocalDateTime.now().plusMinutes(2).truncatedTo(ChronoUnit.MINUTES)
-        typeTime("hour", time.hour)
-        typeTime("minutes", time.minute)
+        Frostnap.type("hour", "")
+        Device.waitUntil("a time without the hour to be refused") { !Frostnap.find("saveTime").isEnabled }
+        Frostnap.type("hour", "${time.hour}")
+        Frostnap.type("minute", "${time.minute}")
         Frostnap.tap("saveTime")
         Device.waitUntil("the new time") { Device.ui.hasObject(By.text("%02d:%02d".format(time.hour, time.minute))) }
 
@@ -130,30 +130,6 @@ open class UpdateTest : E2eTest() {
         Doze.reset()
         openNotification("Time to update your apps")
         Device.waitUntil("the app to be free") { !app.isSuspended() }
-    }
-
-    /** Only the field that is in use can be typed in. The other one is a button that changes to it. */
-    private fun typeTime(field: String, value: Int) {
-        val text = "%02d".format(value)
-        Device.waitUntil("the time to have $text in $field") {
-            val place = Device.ui.findObject(By.desc("for $field")) ?: Device.ui.findObject(By.desc("Select $field"))
-            val input = Device.ui.findObject(By.clazz(EditText::class.java))
-            when {
-                place == null || input == null -> false
-
-                input.visibleCenter != place.visibleCenter -> {
-                    place.click()
-                    false
-                }
-
-                input.text == text -> true
-
-                else -> {
-                    input.text = text
-                    false
-                }
-            }
-        }
     }
 
     private fun openNotification(title: String) {

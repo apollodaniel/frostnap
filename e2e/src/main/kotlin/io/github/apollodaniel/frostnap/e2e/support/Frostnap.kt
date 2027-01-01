@@ -49,6 +49,7 @@ object Frostnap {
     }
 
     fun forceStop() {
+        if (Owner.kind == Owner.Kind.FROSTNAP && Owner.exists()) return Owner.close()
         val before = pid()
         Device.run("am force-stop ${Device.target}")
         // Shizuku can start the app again at once, to hand its connection over. That is another process.
@@ -62,6 +63,7 @@ object Frostnap {
 
     /** Back to how it is right after the installation. */
     fun clearData() {
+        Owner.beforeClearingData()
         val allowed = Shizuku.isAllowed()
         val result = Device.run("pm clear ${Device.target}").trim()
         check(result == "Success") { "pm clear: $result" }
@@ -84,8 +86,9 @@ object Frostnap {
         }
     }
 
-    /** Opens the app with Shizuku running and the permission given, or with root in the tests that ask for it. */
+    /** Opens the app with Shizuku running and the permission given, or with another access in the tests that ask for it. */
     fun openConnected() {
+        Owner.kind?.let { return Owner.openConnected(it) }
         if (Root.allowing) return openWithRoot()
         Shizuku.start()
         reopen()

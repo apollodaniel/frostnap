@@ -13,11 +13,12 @@ import io.github.apollodaniel.frostnap.e2e.support.Status
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 
 /** The radios, the sensors and the battery saver, which change with the screen and return with it. */
-class SwitchTest : E2eTest() {
+open class SwitchTest : E2eTest() {
     private val radios = listOf(Radio.WIFI, Radio.MOBILE_DATA, Radio.BLUETOOTH).filter { it in Radio.there }
 
     @Before
@@ -122,6 +123,29 @@ class SwitchTest : E2eTest() {
         }
     }
 
+    /** Android 12 forgets a request to turn it on that comes right after the one to turn it off. Frostnap has to ask again. */
+    @Test
+    fun screenTurnedOnWhileBluetoothTurnsOff_bringsItBack() {
+        assumeTrue("There is no Bluetooth", Radio.BLUETOOTH in Radio.there)
+        Frostnap.turnOff(listOf(Radio.BLUETOOTH))
+        for (wait in 0L..450L step 50) {
+            Device.ui.sleep()
+            // Without a pause between two looks, to be as close as possible to that moment.
+            val end = SystemClock.uptimeMillis() + 10_000
+            while (Radio.BLUETOOTH.isOn()) assertTrue("The Bluetooth stayed on", SystemClock.uptimeMillis() < end)
+            SystemClock.sleep(wait)
+            val start = SystemClock.uptimeMillis()
+            Doze.screenOn()
+            // For a moment it still looks on, while it turns off. So it has to stay on for some time.
+            var since: Long? = null
+            Device.waitUntil("the Bluetooth to work again and stay on after $wait ms") {
+                since = if (Radio.isBluetoothWorking() && Radio.BLUETOOTH.isOn()) since ?: SystemClock.uptimeMillis() else null
+                since.let { it != null && SystemClock.uptimeMillis() - it >= STAYS_MS }
+            }
+            Output.note("switches.txt", "Screen on $wait ms after the Bluetooth: it worked ${since!! - start} ms later")
+        }
+    }
+
     @Test
     fun appClosedInTheMiddle_givesEverythingBackWhenItOpens() {
         Frostnap.turnOff(Radio.there)
@@ -141,5 +165,6 @@ class SwitchTest : E2eTest() {
 
     private companion object {
         const val RETURN_MS = 3_000L
+        const val STAYS_MS = 2_000L
     }
 }

@@ -6,7 +6,9 @@ import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlin.concurrent.thread
 import org.junit.Assume.assumeTrue
-import org.junit.rules.ExternalResource
+import org.junit.rules.TestRule
+import org.junit.runner.Description
+import org.junit.runners.model.Statement
 
 /**
  * Takes the place of a root manager that allows Frostnap.
@@ -38,6 +40,7 @@ object Root {
 
     /** With [answerLast] false, it waits for the next time that Frostnap asks. */
     fun allow(answerLast: Boolean = true) {
+        if (allowing) return
         allowing = true
         // After a restart of the device, Frostnap asked before the tests began.
         if (answerLast && service == null &&
@@ -67,6 +70,13 @@ object Root {
         }
     }
 
+    /** Frostnap asks again when the service ends, and is refused. */
+    fun takeAway() {
+        refuse()
+        service?.let { Device.run("su 0 kill -9 ${it.pid}") }
+        Device.waitUntil("the service to end") { service == null }
+    }
+
     fun killService() {
         val before = checkNotNull(service) { "There is no service to end" }
         Device.run("su 0 kill -9 ${before.pid}")
@@ -80,13 +90,18 @@ object Root {
         ParcelFileDescriptor.AutoCloseOutputStream(input).bufferedWriter().use { it.write("$command\n") }
     }
 
-    /** For a test that needs root from the start to the end. */
-    class Allowed : ExternalResource() {
-        override fun before() {
-            assumeTrue("This device has no su", isAvailable())
-            allow()
+    /** For a test that needs root from the start to the end. The ones that begin with [except] allow it themselves. */
+    class Allowed(private val except: String) : TestRule {
+        override fun apply(base: Statement, description: Description): Statement = object : Statement() {
+            override fun evaluate() {
+                assumeTrue("This device has no su", isAvailable())
+                if (!description.methodName.startsWith(except)) allow()
+                try {
+                    base.evaluate()
+                } finally {
+                    refuse()
+                }
+            }
         }
-
-        override fun after() = refuse()
     }
 }

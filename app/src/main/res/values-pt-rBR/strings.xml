@@ -176,6 +176,8 @@
     <string name="reminder">Lembrar todo dia</string>
     <string name="reminder_setting_text">Um toque descongela os apps e abre a loja. Eles voltam a congelar depois das atualizações.</string>
     <string name="reminder_time">Horário</string>
+    <string name="hour">Hora</string>
+    <string name="minute">Minuto</string>
     <string name="update_now">Atualizar agora: %1$s</string>
     <string name="channel_reminder">Lembrete para atualizar os apps</string>
     <string name="reminder_title">Hora de atualizar seus apps</string>
@@ -293,7 +295,9 @@
     <string name="import_nothing">Esta cópia não traz nada de novo</string>
     <string name="import_profiles">Perfis</string>
     <string name="import_profile_new">Novo</string>
-    <string name="import_profile_screen">Novo. Congela quando a tela apaga.</string>
+    <string name="import_on_screen_off">Congelar quando a tela apaga</string>
+    <string name="import_until_screen_on">Descongelar quando a tela acende</string>
+    <string name="import_below_battery">Congelar quando a bateria fica abaixo de %1$d%%</string>
     <string name="import_profile_replaces">Fica no lugar do que você tem</string>
     <string name="import_profile_same">Você já tem</string>
     <string name="import_profile_kept">Está ativo, então fica o que você tem. Para mudar, descongele e importe de novo.</string>
@@ -419,8 +423,8 @@
     <string name="doze_exempt_more">Estes apps continuam funcionando com o celular em Doze e gastam bateria nele. A lista é a do próprio Android, então uma mudança aqui também aparece nas configurações dele.</string>
     <string name="doze_exempt_system">Veio com o celular e não pode ser mudado</string>
     <string name="silent">Apps em silêncio durante o Doze</string>
-    <string name="silent_text">As notificações deles esperam a tela acender</string>
-    <string name="silent_more">Enquanto o Frostnap mantém o celular em Doze, o Android esconde as notificações destes apps, sem som. Quando a tela acende, elas aparecem. Um despertador ou um app de ligações também precisa da notificação dele, então deixe-o de fora.</string>
+    <string name="silent_text">As notificações deles esperam a tela acender ou o Doze acabar</string>
+    <string name="silent_more">Enquanto o Frostnap mantém o celular em Doze, o Android esconde as notificações destes apps, sem som. Elas aparecem quando a tela acende ou o Doze termina. Um despertador ou um app de ligações também precisa da notificação dele, então deixe-o de fora.</string>
     <string name="stats">Estatísticas</string>
     <string name="stats_text">Tempo em Doze e bateria gasta com a tela apagada</string>
     <string name="stats_empty">Nada ainda. O Frostnap mede enquanto o Doze está ligado, ou enquanto um perfil espera a tela apagar.</string>

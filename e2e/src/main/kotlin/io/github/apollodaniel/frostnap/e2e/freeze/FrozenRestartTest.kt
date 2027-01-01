@@ -29,6 +29,7 @@ open class FrozenRestartTest : E2eTest() {
     fun after_isStillFrozenAndCanBeUnfrozen() {
         assertTrue("The restart unfroze the app", app.isSuspended())
         assertEquals("ignore", app.background())
+        startAccess()
         Frostnap.openConnected()
         Frostnap.search(app.label)
         Frostnap.waitForFrozen(app)

@@ -5,7 +5,6 @@ import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
-import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,7 +30,7 @@ open class ScreenRestartTest : E2eTest() {
             "ScreenService" in
                 Device.run("dumpsys activity services ${Device.target}")
         }
-        if (!asRoot) Shizuku.start()
+        startAccess()
         // Android 17 does not tell Frostnap that Shizuku started. It finds out when the screen turns off or on.
         Doze.screenOff()
         Doze.screenOn()

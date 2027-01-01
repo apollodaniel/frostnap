@@ -96,6 +96,7 @@ class BackupTest : E2eTest() {
         openBackup()
         Frostnap.tap("chooseBackup")
         Files.choose(OWN)
+        assertEquals("Suspend\nFreeze when the screen turns off", Frostnap.textOf("does_Games"))
         import()
         Device.waitUntil("both apps in the profile") { Frostnap.textOf("profileState_Games") == "2 apps" }
         Frostnap.tap("openSettings")

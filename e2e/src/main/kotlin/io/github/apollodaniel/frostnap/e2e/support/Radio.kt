@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.e2e.support
 
+import android.bluetooth.BluetoothManager
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
@@ -69,6 +70,10 @@ enum class Radio(val tag: String, private val feature: String? = null) {
 
     companion object {
         val there: List<Radio> by lazy { entries.filter { it.isThere() } }
+
+        /** What the Bluetooth does, and not only what the setting asks of it. */
+        fun isBluetoothWorking() =
+            InstrumentationRegistry.getInstrumentation().context.getSystemService(BluetoothManager::class.java).adapter.isEnabled
 
         /** As a person has them during the day. */
         fun reset() = there.forEach { radio ->

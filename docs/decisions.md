@@ -28,7 +28,7 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **Android's exemption from suspension is respected until the person says otherwise.** Some apps have a mark that makes Android refuse to suspend them. Frostnap did not put it there, so it explains what is going on and offers a button that clears the mark.
 
-**Hiding needs root.** The shell user cannot hide apps, so the choice only shows up where the access allows it.
+**Hiding needs root or a device owner.** The shell user cannot hide apps, so the choice only shows up where the access allows it.
 
 ## Screen off and Doze
 
