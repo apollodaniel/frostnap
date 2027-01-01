@@ -39,6 +39,7 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: [`${RESTART}#after_keepsChoicesAndConnectsAgain`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
     { do: 'test', tests: ['screen.ScreenOffTest', 'updates.UpdateTest'] },
+    { do: 'test', tests: ['screen.SwitchTest'] },
   ],
   ui: [{ do: 'test', tests: ['ui.LookTest'] }],
   coexist: [
@@ -57,6 +58,12 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['updates.InstallationTest', 'updates.UpdateRestartTest#before_opensTheWindow'] },
     { do: 'reboot' },
     { do: 'test', tests: ['updates.UpdateRestartTest#after_theAppsFreezeAgain', 'screen.ScreenServiceTest'] },
+  ],
+  switches: [
+    { do: 'test', tests: ['doze.SwitchProbeTest', 'stress.SwitchCyclesTest'] },
+    { do: 'test', tests: ['screen.SwitchRestartTest#before_turnsEverythingOff'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['screen.SwitchRestartTest#after_everythingReturnsWithoutOpeningTheApp'] },
   ],
   upgrade: [
     { do: 'installBaseline' },

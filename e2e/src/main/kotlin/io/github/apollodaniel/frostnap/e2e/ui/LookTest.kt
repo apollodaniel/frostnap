@@ -8,6 +8,7 @@ import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Output
+import io.github.apollodaniel.frostnap.e2e.support.Radio
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import java.io.File
 import org.junit.After
@@ -55,6 +56,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         if (Frostnap.hasTag("noProfile")) {
             Frostnap.turnOnDoze()
             Frostnap.turnOnReminder()
+            Frostnap.turnOff(listOf(Radio.LOCATION))
             Frostnap.createProfile(PROFILE, listOf(free, frozen), listOf("onScreenOff", "untilScreenOn"))
             turnScreenOffAndOn()
         }
@@ -100,6 +102,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.tap("back")
         Frostnap.tap("openSettings")
         Frostnap.tap("openHistory")
+        assertTrue("The history does not say what was turned off", Frostnap.hasTag("runTurnedOff"))
         checkScreen("history", "runDoze")
         Frostnap.tap("back")
         Frostnap.tap("back")

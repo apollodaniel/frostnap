@@ -166,6 +166,16 @@ object Frostnap {
         tap("back")
     }
 
+    /** What changes with the screen. */
+    fun turnOff(radios: List<Radio>) {
+        tap("openSettings")
+        for (radio in radios) {
+            tap("turnOff_${radio.tag}")
+            waitUntilChosen("turnOff_${radio.tag}")
+        }
+        tap("back")
+    }
+
     fun turnOnReminder() {
         tap("openSettings")
         tap("updateReminder")
