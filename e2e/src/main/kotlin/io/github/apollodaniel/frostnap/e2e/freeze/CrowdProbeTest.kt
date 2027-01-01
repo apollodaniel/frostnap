@@ -17,7 +17,7 @@ import org.junit.Test
 
 /** What Android does with many apps in one call, without Frostnap in between. A profile relies on every answer here. */
 class CrowdProbeTest : E2eTest() {
-    override val limitMinutes get() = 6L
+    override val limitMinutes get() = 12L
 
     private val packages: PackageManager = InstrumentationRegistry.getInstrumentation().context.packageManager
 

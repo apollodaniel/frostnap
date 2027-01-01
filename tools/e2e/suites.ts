@@ -19,6 +19,9 @@ export const PACKAGE = 'io.github.apollodaniel.frostnap.e2e';
 /** Freezes many times, restarts the device, and goes on from there. */
 const FREEZE_ROUND: Step[] = [{ do: 'test', tests: ['stress.FreezeCyclesTest'] }, { do: 'reboot' }];
 
+/** What Android does by itself, without Frostnap in between. */
+const PROBES = ['freeze.FreezeProbeTest', 'freeze.CrowdProbeTest', 'doze.DozeProbeTest', 'doze.InUseProbeTest', 'triggers.BatteryProbeTest', 'updates.UpdateProbeTest'];
+
 const RESTART = 'lifecycle.RestartTest';
 
 export const STEPS: Record<Suite, Step[]> = {
@@ -45,7 +48,10 @@ export const STEPS: Record<Suite, Step[]> = {
   stress: [{ do: 'test', tests: ['stress.EnduranceTest'] }],
   touches: [{ do: 'test', tests: ['stress.RandomTouchesTest'] }],
   freeze: [
-    { do: 'test', tests: ['freeze.FreezeProbeTest', 'freeze.CrowdProbeTest'] },
+    { do: 'test', tests: PROBES },
+    { do: 'test', tests: ['doze.DozeRestartProbeTest#before_forces'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['doze.DozeRestartProbeTest#after_isNotForced'] },
     ...Array.from({ length: 5 }, () => FREEZE_ROUND).flat(),
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
   ],
