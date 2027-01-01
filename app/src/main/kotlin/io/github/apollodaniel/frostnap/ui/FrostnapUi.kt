@@ -319,6 +319,7 @@ fun FrostnapUi(
                 },
                 onBack = back,
                 modifier = root,
+                changesSystem = settings.changesSystem,
                 start = { id ->
                     val source = settings.profiles.firstOrNull { it.id == place.about }
                     source?.duplicate(id, settings.profiles.map { it.name }.toSet()) ?: Profile(id, name = "")

@@ -400,6 +400,13 @@
     <string name="owner_stop_failed">Not all the apps could be unfrozen, so Frostnap is still the device owner. Try again.</string>
     <string name="doze_unavailable">Forcing Doze needs Shizuku or root. The access in use can only freeze apps.</string>
     <!-- What turns off with the screen. -->
+    <string name="saver">Save battery with the screen off</string>
+    <string name="saver_text">Only while the screen is off. Everything goes back to how it was when it turns on.</string>
+    <string name="aggressive_doze">Aggressive Doze</string>
+    <string name="aggressive_doze_text">Doze, with the sensors, the camera and the microphone off, so that moving the phone does not end it. Affects rotation, the step counter, face unlock, recordings and turning the screen on by lifting the phone.</string>
+    <!-- The names of one or more profiles. -->
+    <string name="also_by_profile">Also on in the profile: %1$s</string>
+    <string name="profile_turns_off">Turn off with the screen: %1$s</string>
     <string name="turn_off">Turn off with the screen</string>
     <string name="turn_off_wifi">Wi-Fi</string>
     <string name="turn_off_wifi_text">Apps and downloads lose this connection until the screen turns on.</string>

@@ -43,6 +43,10 @@ data class Profile(
     val onScreenOff: Boolean = false,
     /** With [onScreenOff], unfreezes when the screen turns on. Without it, the apps stay frozen. */
     val untilScreenOn: Boolean = false,
+    /** With [onScreenOff], also puts the phone into Doze, as if it was chosen for all. */
+    val doze: Boolean = false,
+    /** With [onScreenOff], also turns these off. They are the ids of a switch, and always return with the screen. */
+    val turnOff: Set<String> = emptySet(),
     /** Freezes when the charger is connected. */
     val onChargerConnected: Boolean = false,
     /** Freezes when the charger is disconnected. */

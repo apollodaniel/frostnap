@@ -404,6 +404,12 @@
     <string name="owner_stop_failed">Nem todos os apps puderam ser descongelados, então o Frostnap ainda é o dono do dispositivo. Tente de novo.</string>
     <string name="doze_unavailable">Forçar o Doze precisa do Shizuku ou de root. O acesso em uso só congela apps.</string>
     <!-- What turns off with the screen. -->
+    <string name="saver">Economizar bateria com a tela apagada</string>
+    <string name="saver_text">Só enquanto a tela está apagada. Tudo volta a ser como era quando ela acende.</string>
+    <string name="aggressive_doze">Doze agressivo</string>
+    <string name="aggressive_doze_text">Doze com os sensores, a câmera e o microfone desligados, para que mexer no celular não o encerre. Afeta a rotação, o contador de passos, o desbloqueio facial, as gravações e ligar a tela ao levantar o celular.</string>
+    <string name="also_by_profile">Também ligado no perfil: %1$s</string>
+    <string name="profile_turns_off">Desligar com a tela: %1$s</string>
     <string name="turn_off">Desligar com a tela</string>
     <string name="turn_off_wifi">Wi-Fi</string>
     <string name="turn_off_wifi_text">Apps e downloads ficam sem essa conexão até a tela ligar.</string>

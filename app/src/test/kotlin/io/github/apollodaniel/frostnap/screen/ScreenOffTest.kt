@@ -107,6 +107,21 @@ class ScreenOffTest {
     }
 
     @Test
+    fun `a profile that saves battery does all of it, and the screen undoes it`() = runBlocking {
+        choose(games.copy(untilScreenOn = true, doze = true, turnOff = setOf("wifi", "sensors")), doze = false)
+        screenOff.turnedOff()
+        assertEquals(setOf(GAME, CHAT), phone.frozen())
+        val run = runs().single()
+        assertEquals(DozeOutcome.ENTERED, run.doze)
+        assertEquals(setOf("wifi", "sensors"), run.turnedOff)
+        turnOn()
+        screenOff.turnedOn()
+        assertEquals(emptySet<String>(), phone.frozen())
+        assertTrue("awake" in phone.events)
+        assertFalse(switches.pending.first())
+    }
+
+    @Test
     fun `apps in use are left alone, and the history says why`() = runBlocking {
         phone.inUse = mapOf(GAME to "PLAYING", MAIL to "IN_USE")
         phone.refusals[CHAT] = FreezeResult.PROTECTED

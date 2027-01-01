@@ -94,7 +94,8 @@ private fun ScreenOffSettings(settings: Settings, onChange: ((Settings) -> Setti
     Column {
         Heading(stringResource(R.string.screen_off))
         if (Ability.DOZE in settings.access.abilities) {
-            SwitchItem(stringResource(R.string.enter_doze), stringResource(R.string.enter_doze_text), settings.doze, "doze") { on ->
+            val text = withProfiles(stringResource(R.string.enter_doze_text), settings.profilesThat { it.doze })
+            SwitchItem(stringResource(R.string.enter_doze), text, settings.doze, "doze") { on ->
                 onChange { it.copy(doze = on) }
             }
         } else {
