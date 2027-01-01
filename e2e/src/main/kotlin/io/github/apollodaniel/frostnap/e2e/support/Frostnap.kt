@@ -146,6 +146,8 @@ object Frostnap {
 
     /** While the list still moves, a tap only stops it. */
     private fun findStill(tag: String): UiObject2 {
+        // To scroll there may take longer than the wait below.
+        find(tag)
         var before: Rect? = null
         return Device.waitFor("$tag to stay in its place") {
             val element = find(tag)
