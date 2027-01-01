@@ -2,7 +2,6 @@ package io.github.apollodaniel.frostnap.e2e.support
 
 import android.util.Log
 import java.io.File
-import java.io.IOException
 import java.util.concurrent.TimeUnit
 import org.junit.Rule
 import org.junit.rules.RuleChain
@@ -22,21 +21,16 @@ abstract class E2eTest {
     private class Evidence : TestWatcher() {
         override fun starting(description: Description) {
             Log.i(TAG, "== ${description.className}#${description.methodName}")
+            Output.test = "${description.testClass.simpleName}.${description.methodName}".replace(Regex("[^\\w.-]+"), "_")
             Device.ui.wakeUp()
             Device.run("wm dismiss-keyguard")
             Device.ui.pressHome()
         }
 
-        /** The runner copies this folder from the device when something fails. */
+        /** By now the test has cleaned up, so what a wait saw at its end is better, when there is one. */
         override fun failed(e: Throwable, description: Description) {
             Log.e(TAG, "FAILED ${description.className}#${description.methodName}", e)
-            val name = "${description.testClass.simpleName}.${description.methodName}".replace(Regex("[^\\w.-]+"), "_")
-            try {
-                Device.ui.takeScreenshot(File(Output.failures, "$name.png"))
-                Device.ui.dumpWindowHierarchy(File(Output.failures, "$name.xml"))
-            } catch (problem: IOException) {
-                Log.w(TAG, "No evidence for $name", problem)
-            }
+            if (!File(Output.failures, "${Output.test}.png").exists()) Output.keepScreen()
         }
     }
 

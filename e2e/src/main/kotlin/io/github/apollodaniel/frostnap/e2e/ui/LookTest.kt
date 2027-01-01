@@ -92,6 +92,9 @@ class LookTest(private val language: String, private val night: Boolean, private
 
         Frostnap.tap("openSettings")
         checkScreen("settings", "dynamicColor")
+        // The check leaves the list at the end, where the line of the history may be under the title.
+        Frostnap.tap("back")
+        Frostnap.tap("openSettings")
         Frostnap.tap("openHistory")
         checkScreen("history", "runDoze")
         Frostnap.tap("back")

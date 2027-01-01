@@ -159,17 +159,25 @@ object Frostnap {
 
     fun has(selector: BySelector): Boolean = Device.ui.hasObject(selector.pkg(Device.target))
 
-    /** False at the end of the list. */
+    /**
+     * False at the end of the list. What the gesture itself answers is not enough: with large text, it also says that the
+     * list ended in the middle of it.
+     */
     private fun scroll(direction: Direction): Boolean = try {
         Device.ui.findObject(By.pkg(Device.target).scrollable(true))?.run {
+            val before = places(this)
             // The list goes under the title, and a gesture that starts on the title moves nothing.
             setGestureMarginPercentage(0.2f)
             scroll(direction, 0.5f)
+            Device.ui.waitForIdle()
+            places(this) != before
         } ?: false
     } catch (_: StaleObjectException) {
         // The screen changed. The next try sees the new one.
         true
     }
+
+    private fun places(list: UiObject2) = list.findObjects(By.res(Regex(".+").toPattern())).map { it.resourceName to it.visibleBounds }
 
     /** The tree can change between finding an element and using it. */
     private fun <T> retryWhenStale(action: () -> T): T {
