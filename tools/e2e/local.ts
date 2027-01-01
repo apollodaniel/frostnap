@@ -6,7 +6,7 @@
 //
 // The emulators stay on for the next run, and close by themselves after an hour. Their disks are in the temporary
 // folder of the system, apart from every other emulator, and are deleted when they close with --stop.
-import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -23,7 +23,12 @@ const SHIZUKU = 'shizuku-13.6.0';
 const sdk = process.env.ANDROID_HOME;
 if (!sdk) throw new Error('ANDROID_HOME is missing.');
 const env = { ...process.env, ANDROID_AVD_HOME: HOME };
-mkdirSync(HOME, { recursive: true });
+// Anyone on this computer can write to the temporary folder, so this one has to be ours and closed to the others.
+const PRIVATE = 0o600;
+mkdirSync(HOME, { recursive: true, mode: 0o700 });
+const home = lstatSync(HOME);
+if (!home.isDirectory() || home.uid !== process.getuid!()) throw new Error(`${HOME} belongs to someone else.`);
+chmodSync(HOME, 0o700);
 
 interface Running {
   pid: number;
@@ -76,9 +81,9 @@ async function start(device: DeviceJob): Promise<string> {
   const made = Bun.spawnSync([manager, 'create', 'avd', '--force', '-n', avd, '--package', image, '--device', device.profile], { env, stdin: Buffer.from('no\n'), timeout: 60_000 });
   if (made.exitCode !== 0) throw new Error(`${avd} was not created: ${made.stderr}`);
   const config = join(HOME, `${avd}.avd`, 'config.ini');
-  writeFileSync(config, withConfig(readFileSync(config, 'utf8'), AVD_CONFIG));
+  writeFileSync(config, withConfig(readFileSync(config, 'utf8'), AVD_CONFIG), { mode: PRIVATE });
 
-  const log = openSync(join(HOME, `${avd}.log`), 'w');
+  const log = openSync(join(HOME, `${avd}.log`), 'w', PRIVATE);
   // The same options as in the workflows. "timeout" closes the emulator even if this command is gone.
   const options = '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none'.split(' ');
   const process = Bun.spawn(['timeout', '-k', '30', LIFE, join(sdk!, 'emulator', 'emulator'), '-avd', avd, '-port', String(port), ...options], {
@@ -87,7 +92,7 @@ async function start(device: DeviceJob): Promise<string> {
     stdio: ['ignore', log, log],
   });
   process.unref();
-  writeFileSync(stateFile(avd), JSON.stringify({ pid: process.pid, port, since: Date.now() } satisfies Running));
+  writeFileSync(stateFile(avd), JSON.stringify({ pid: process.pid, port, since: Date.now() } satisfies Running), { mode: PRIVATE });
   console.log(`${avd}: starting. It closes by itself in ${LIFE}.`);
   return `emulator-${port}`;
 }
@@ -97,7 +102,7 @@ async function locked<T>(avd: string, action: () => Promise<T>): Promise<T> {
   const lock = join(HOME, `${avd}.lock`);
   for (let told = false; ; told = true) {
     try {
-      writeFileSync(lock, String(process.pid), { flag: 'wx' });
+      writeFileSync(lock, String(process.pid), { flag: 'wx', mode: PRIVATE });
       break;
     } catch {
       const owner = existsSync(lock) ? Number(readFileSync(lock, 'utf8')) : 0;
@@ -163,7 +168,7 @@ const codes = await Promise.all(
       const code = await test.exited;
       groups.delete(test.pid);
       // Only what failed, and the last line. The rest is in the file.
-      const lines = readFileSync(log, 'utf8').trimEnd().split('\n');
+      const lines = (await Bun.file(log).text()).trimEnd().split('\n');
       const shown = lines.filter((line, n) => n === lines.length - 1 || !/^\[ *\d+ s\] (ok|skip) /.test(line));
       console.log(`\n== ${device.device}, ${log}\n${shown.join('\n')}`);
       return code;
