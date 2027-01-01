@@ -17,11 +17,14 @@ internal object EnforceDozeFile {
     private const val NAME = "EnforceDoze"
     private const val FORMAT = 1
 
+    /** In seconds. */
+    private val DELAYS = 0..1_800
+
     /** What an option becomes here. */
     private sealed interface Meaning
 
     /** The value is checked when the file is read, while nothing has changed. */
-    private class Becomes(val changeTo: (Any) -> (Settings) -> Settings) : Meaning
+    private class Becomes(val missing: (Any) -> Missing?, val changeTo: (Any) -> (Settings) -> Settings) : Meaning
 
     private class Frozen(val profile: (Set<String>) -> Profile) : Meaning
 
@@ -36,7 +39,10 @@ internal object EnforceDozeFile {
      * `"turnOffWiFiInDoze" to becomes<Boolean> { settings, on -> settings.copy(wifiOff = on) }`.
      */
     private fun meanings(newId: () -> String): Map<String, Meaning> = mapOf(
-        "dozeEnterDelay" to becomes<Int>({ it in OwnFile.DELAYS }) { settings, seconds -> settings.copy(screenOffDelay = seconds) },
+        // Frostnap keeps the phone awake while it waits, so it waits less than EnforceDoze can.
+        "dozeEnterDelay" to becomes<Int>({ it in DELAYS }) { settings, seconds ->
+            settings.copy(screenOffDelay = seconds.coerceAtMost(OwnFile.DELAYS.last))
+        },
         "dozeAppBlockList" to Frozen { apps -> Profile(newId(), NAME, apps = apps, onScreenOff = true, untilScreenOn = true) },
 
         "turnOffWiFiInDoze" to Lost(Missing.WIFI),
@@ -53,13 +59,14 @@ internal object EnforceDozeFile {
         "whitelistMusicAppNetwork" to Lost(Missing.MUSIC_NETWORK),
         "notificationBlockList" to Lost(Missing.NOTIFICATIONS, harmless = emptySet<String>()),
         "customDozePeriods" to Lost(Missing.PERIODS, harmless = emptySet<String>()),
-        "disableWhenCharging" to Lost(Missing.WHILE_CHARGING, harmless = true),
+        "disableWhenCharging" to becomes<Boolean>(missing = { on -> Missing.WHILE_CHARGING.takeIf { !on } }) { settings, on ->
+            settings.copy(waitForCharger = on)
+        },
         "ignoreLockscreenTimeout" to Lost(Missing.LOCK_TIMEOUT, harmless = true),
         "waitForUnlock" to Lost(Missing.WAIT_FOR_UNLOCK),
         "useQuickDoze" to Lost(Missing.QUICK_DOZE),
 
-        // Frostnap always leaves the app on the screen alone.
-        "whitelistCurrentApp" to Own,
+        "whitelistCurrentApp" to becomes<Boolean> { settings, on -> settings.copy(keepOpenApp = on) },
         "executionMode" to Own,
         "showPersistentNotif" to Own,
         "showDisabledNotification" to Own,
@@ -102,8 +109,10 @@ internal object EnforceDozeFile {
 
     private inline fun <reified T : Any> becomes(
         crossinline valid: (T) -> Boolean = { true },
+        /** What Frostnap does not do with this value. */
+        crossinline missing: (T) -> Missing? = { null },
         crossinline change: (Settings, T) -> Settings
-    ) = Becomes { value ->
+    ) = Becomes({ value -> (value as? T)?.let { missing(it) } }) { value ->
         val checked = (value as? T)?.takeIf { valid(it) } ?: damaged()
         val apply: (Settings) -> Settings = { change(it, checked) }
         apply
@@ -125,6 +134,7 @@ internal object EnforceDozeFile {
                     val before = changes
                     val change = meaning.changeTo(value)
                     changes = { change(before(it)) }
+                    meaning.missing(value)?.let(missing::add)
                 }
 
                 is Frozen -> {

@@ -69,7 +69,7 @@ Android limits which apps can open an activity from the background. MacroDroid n
 
 | `result` | Meaning |
 |---|---|
-| `ok` | Done |
+| `ok` | Done. While the update window is open, a profile that was asked to freeze becomes active, and its apps freeze when the window closes |
 | `partial` | The profile changed, but some of its apps did not. `failed` says how many |
 | `refused` | The app is not allowed, or requests are turned off |
 | `bad_request` | The action does not exist, or something is missing in the address |

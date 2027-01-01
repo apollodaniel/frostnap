@@ -32,7 +32,8 @@ class UpdateReminder(private val context: Context) {
         if (!settings.updateReminder) {
             alarms.cancel(alarm(EXACT))
             alarms.cancel(alarm(BACKUP))
-            notifications.cancel(NOTIFICATION)
+            // Without a next one, it was already off, and what is there was asked for by an automation app.
+            if (memory.contains(NEXT)) notifications.cancel(NOTIFICATION)
             memory.edit { remove(NEXT) }
             return
         }

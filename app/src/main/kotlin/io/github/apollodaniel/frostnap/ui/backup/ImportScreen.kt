@@ -118,6 +118,11 @@ private fun nameOf(option: ChangedOption): Int = when (option) {
     ChangedOption.REMINDER_TIME -> R.string.reminder_time
     ChangedOption.THEME -> R.string.theme
     ChangedOption.COLORS -> R.string.dynamic_color
+    ChangedOption.MUSIC -> R.string.wait_music
+    ChangedOption.SHARING -> R.string.wait_sharing
+    ChangedOption.CHARGER -> R.string.wait_charger
+    ChangedOption.OPEN_APP -> R.string.keep_open_app
+    ChangedOption.TILE -> R.string.import_tile
     ChangedOption.OTHER -> R.string.import_other_options
 }
 
@@ -140,6 +145,16 @@ private fun valueOf(option: ChangedOption, settings: Settings): String? = when (
     )
 
     ChangedOption.COLORS -> onOrOff(settings.dynamicColor)
+
+    ChangedOption.MUSIC -> onOrOff(settings.waitForMusic)
+
+    ChangedOption.SHARING -> onOrOff(settings.waitForSharing)
+
+    ChangedOption.CHARGER -> onOrOff(settings.waitForCharger)
+
+    ChangedOption.OPEN_APP -> onOrOff(settings.keepOpenApp)
+
+    ChangedOption.TILE -> settings.profiles.firstOrNull { it.id == settings.tileProfile }?.name
 
     ChangedOption.OTHER -> null
 }

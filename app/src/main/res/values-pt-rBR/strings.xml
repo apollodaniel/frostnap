@@ -305,6 +305,7 @@
     <string name="import_options">Ajustes que mudam</string>
     <string name="import_on">Ligado</string>
     <string name="import_off">Desligado</string>
+    <string name="import_tile">Perfil do bloco das configurações rápidas</string>
     <string name="import_other_options">Outros ajustes</string>
     <string name="import_missing">Não existe no Frostnap, ou não está no arquivo</string>
     <string name="import_unknown_options">Opções que o Frostnap não conhece: %1$s</string>
