@@ -10,8 +10,9 @@ import org.junit.jupiter.api.Test
 class SettingsCodecTest {
     @Test
     fun `what is written is read back`() {
-        val profile = Profile("1", "Work", ProfileColor.GREEN, FreezeMode.DISABLE, setOf("a.b"))
-        val settings = Settings(theme = ThemeMode.DARK, dynamicColor = false, profiles = listOf(profile))
+        val profile =
+            Profile("1", "Work", ProfileColor.GREEN, FreezeMode.DISABLE, setOf("a.b"), onChargerConnected = true, belowBattery = 20)
+        val settings = Settings(theme = ThemeMode.DARK, dynamicColor = false, profiles = listOf(profile), tileProfile = "1")
         assertEquals(settings, SettingsCodec.decode(SettingsCodec.encode(settings)))
     }
 
@@ -35,6 +36,20 @@ class SettingsCodecTest {
     @Test
     fun `fields and values from a newer version are ignored`() {
         assertEquals(Settings(dynamicColor = false), SettingsCodec.decode("""{"theme":"sepia","dynamicColor":false,"new":[1]}"""))
+    }
+
+    @Test
+    fun `the service runs for the screen and for the power`() {
+        fun needs(settings: Settings) = listOf(settings.watchesScreen, settings.watchesPower, settings.needsService)
+
+        fun needs(profile: Profile) = needs(Settings(profiles = listOf(profile)))
+        val profile = Profile("1", "Work")
+        assertEquals(listOf(false, false, false), needs(profile))
+        assertEquals(listOf(true, false, true), needs(Settings(doze = true)))
+        assertEquals(listOf(true, false, true), needs(profile.copy(onScreenOff = true)))
+        assertEquals(listOf(false, true, true), needs(profile.copy(onChargerConnected = true)))
+        assertEquals(listOf(false, true, true), needs(profile.copy(onChargerDisconnected = true)))
+        assertEquals(listOf(false, true, true), needs(profile.copy(belowBattery = 20)))
     }
 
     @Test

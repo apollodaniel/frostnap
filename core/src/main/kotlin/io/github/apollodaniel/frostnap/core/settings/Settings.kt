@@ -28,10 +28,18 @@ data class Settings(
     /** Puts the phone into deep Doze when the screen turns off. */
     val doze: Boolean = false,
     /** How long the screen has to be off before anything happens, in seconds. */
-    val screenOffDelay: Int = 0
+    val screenOffDelay: Int = 0,
+    /** The identifier of the profile that the quick settings tile switches. It may be of a profile that is gone. */
+    val tileProfile: String? = null
 ) {
-    /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
+    /** Something has to happen when the screen turns off. */
     val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }
+
+    /** A profile waits for the charger or the battery. */
+    val watchesPower: Boolean get() = profiles.any { it.watchesPower }
+
+    /** Android only tells about the screen and the battery to an app that is running, so Frostnap has to be there. */
+    val needsService: Boolean get() = watchesScreen || watchesPower
 
     companion object {
         const val CURRENT_VERSION = 1
