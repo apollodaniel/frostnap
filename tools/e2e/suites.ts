@@ -45,7 +45,7 @@ export const STEPS: Record<Suite, Step[]> = {
   stress: [{ do: 'test', tests: ['stress.EnduranceTest'] }],
   touches: [{ do: 'test', tests: ['stress.RandomTouchesTest'] }],
   freeze: [
-    { do: 'test', tests: ['freeze.FreezeProbeTest'] },
+    { do: 'test', tests: ['freeze.FreezeProbeTest', 'freeze.CrowdProbeTest'] },
     ...Array.from({ length: 5 }, () => FREEZE_ROUND).flat(),
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
   ],

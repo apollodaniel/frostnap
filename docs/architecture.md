@@ -55,6 +55,7 @@ The record is `frozen.json`, separate from the settings. If it is damaged, a cop
 - **Opening an app in the instant Shizuku starts** can leave `am start -W` waiting forever. The tests wait 3 seconds after starting Shizuku.
 
 - **An app can carry a mark that exempts it from suspension**, since Android 14 (`SYSTEM_EXEMPT_FROM_SUSPENSION`). Android then refuses to suspend it, without an error.
+- **Android suspends a whole list of apps in one call.** It continues when it refuses one of them, and answers with the names it refused, including those that are not installed. Closing the apps takes much longer than suspending them.
 - **Android takes a while to write the state of the packages to the storage.** The tests wait before they restart the device.
 
 ## Settings
