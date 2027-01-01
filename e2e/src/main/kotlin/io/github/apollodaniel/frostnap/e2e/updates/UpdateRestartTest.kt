@@ -20,6 +20,8 @@ class UpdateRestartTest : E2eTest() {
     fun before_opensTheWindow() {
         app.reset()
         Sleeper.store.install()
+        // A window that a failure left open would change what the list shows.
+        Frostnap.clearData()
         Frostnap.allowNotifications()
         Frostnap.openConnected()
         Frostnap.search(app.label)
