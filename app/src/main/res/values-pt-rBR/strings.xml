@@ -28,7 +28,7 @@
     <string name="suspend">Suspender</string>
     <string name="suspend_text">Fecha o app e não deixa que ele abra nem trabalhe em segundo plano. O ícone continua no lugar, em cinza.</string>
     <string name="disable">Desativar</string>
-    <string name="disable_text">Fecha o app e o tira de vista, como se não estivesse instalado. Os dados dele ficam.</string>
+    <string name="disable_text">Fecha o app e o tira de vista, como se não estivesse instalado. Os dados ficam, mas o ícone da tela inicial não volta sozinho.</string>
     <string name="unfreeze_text">O app volta a abrir e a funcionar, como era antes.</string>
     <string name="elsewhere_text">O Frostnap só descongela o que ele congelou. Use o app que congelou este, ou os ajustes do Android.</string>
     <string name="protected_text">Sem este app, o celular poderia ficar sem um jeito de desfazer a mudança. Por isso ele não pode ser congelado.</string>
@@ -70,6 +70,7 @@
     <string name="save">Salvar</string>
     <string name="cancel">Cancelar</string>
     <string name="delete">Excluir</string>
+    <string name="duplicate_profile">Duplicar perfil</string>
     <string name="delete_profile">Excluir perfil</string>
     <string name="delete_profile_title">Excluir %1$s?</string>
     <string name="delete_profile_text">Os apps que ele congelou são descongelados antes. Os que você congelou à mão, ou que outro perfil ativo congela, ficam como estão.</string>
@@ -96,6 +97,11 @@
     <string name="notice_exempt">O Android não deixa suspender %1$s</string>
     <string name="notice_not_installed">%1$s não está mais instalado</string>
     <string name="notice_unfrozen">%1$s foi descongelado</string>
+    <plurals name="notice_unfrozen_kept">
+        <item quantity="one">%2$s foi descongelado, mas %1$d app continua congelado por outro motivo</item>
+        <item quantity="many">%2$s foi descongelado, mas %1$d de apps continuam congelados por outro motivo</item>
+        <item quantity="other">%2$s foi descongelado, mas %1$d apps continuam congelados por outro motivo</item>
+    </plurals>
     <string name="notice_not_frozen">Não foi possível congelar %1$s</string>
     <string name="notice_not_unfrozen">Não foi possível descongelar %1$s</string>
 
@@ -357,7 +363,7 @@
     <string name="root_failed_text">O root foi permitido, mas o serviço do Frostnap não iniciou. Tente de novo. Se continuar, reinicie o celular.</string>
     <string name="root_ready_text">Conectado com acesso de root.</string>
     <string name="hide">Ocultar</string>
-    <string name="hide_text">Fecha o app e o esconde do celular inteiro, como se não estivesse instalado. Os dados dele ficam.</string>
+    <string name="hide_text">Fecha o app e o esconde do celular inteiro, como se não estivesse instalado. Os dados ficam, mas o ícone da tela inicial não volta sozinho.</string>
     <string name="state_hidden">Oculto</string>
 
     <string name="access_dhizuku">Dhizuku</string>

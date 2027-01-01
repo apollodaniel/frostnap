@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.core.profiles
 
+import io.github.apollodaniel.frostnap.core.backup.MAX_TEXT
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.AppState
 import io.github.apollodaniel.frostnap.core.freeze.Before
@@ -22,6 +23,26 @@ class ProfileTest {
     fun `a profile takes the place of the one with the same identifier`() {
         val renamed = work.copy(name = "Office")
         assertEquals(listOf(renamed, games), emptyList<Profile>().with(work).with(games).with(renamed))
+    }
+
+    @Test
+    fun `a copy keeps every choice under a free name`() {
+        val night = work.copy(onScreenOff = true, untilScreenOn = true, belowBattery = 20)
+        assertEquals(night.copy(id = "3", name = "Work 2"), night.duplicate("3", setOf("Work", "Games")))
+        assertEquals("Work 4", night.duplicate("3", setOf("Work", "Work 2", "Work 3")).name)
+    }
+
+    @Test
+    fun `a copy of a copy counts on`() {
+        assertEquals("Work 3", work.copy(name = "Work 2").duplicate("3", setOf("Work", "Work 2")).name)
+        assertEquals("Trip 2030 2", work.copy(name = "Trip 2030").duplicate("3", setOf("Trip 2030")).name)
+        assertEquals("2 2", work.copy(name = "2").duplicate("3", setOf("2")).name)
+    }
+
+    @Test
+    fun `the name of a copy is never too long for a backup`() {
+        val long = "a".repeat(MAX_TEXT)
+        assertEquals("a".repeat(MAX_TEXT - 2) + " 2", work.copy(name = long).duplicate("3", setOf(long)).name)
     }
 
     @Test

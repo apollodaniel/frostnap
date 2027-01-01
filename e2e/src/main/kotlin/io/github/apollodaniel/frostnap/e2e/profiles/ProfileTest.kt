@@ -60,6 +60,38 @@ open class ProfileTest : E2eTest() {
     }
 
     @Test
+    fun copy_hasTheSameChoicesAndFreezesNothing() {
+        // A profile that waits for the screen asks for it.
+        Frostnap.allowNotifications()
+        // Not the one that is chosen at first. An owner cannot disable.
+        val mode = if (asOwner == null) "mode_disable" else "mode_hide"
+        Frostnap.createProfile("Games", listOf(game, chat), listOf(mode, "onScreenOff"))
+        Frostnap.tap("profile_Games")
+        Frostnap.tap("duplicateProfile")
+        // Nothing is saved until the person says so.
+        Frostnap.tap("back")
+        Frostnap.find("duplicateProfile")
+        Frostnap.tap("back")
+        Frostnap.find("profile_Games")
+        assertFalse("It was saved without being asked", Frostnap.hasTag("profile_Games 2"))
+
+        Frostnap.tap("profile_Games")
+        Frostnap.tap("duplicateProfile")
+        assertEquals("Games 2", Frostnap.textOf("profileName"))
+        Frostnap.waitUntilChosen(mode)
+        Frostnap.waitUntilChosen("onScreenOff")
+        Frostnap.tap("saveProfile")
+        Frostnap.find("profile_Games 2")
+        Frostnap.find("profile_Games")
+        Frostnap.tap("profile_Games 2")
+        for (app in listOf(game, chat)) {
+            Frostnap.find("state_${app.name}")
+            assertEquals("${app.name} was frozen", 0, app.enabledState())
+            assertFalse("${app.name} was frozen", app.isSuspended())
+        }
+    }
+
+    @Test
     fun removedApp_isUnfrozen() {
         Frostnap.createProfile("Games", listOf(game, chat))
         freeze("Games", listOf(game, chat))

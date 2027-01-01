@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.core.profiles
 
+import io.github.apollodaniel.frostnap.core.backup.MAX_TEXT
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.AppState
 import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
@@ -52,6 +53,18 @@ data class Profile(
     /** It waits for something that only the charger or the battery can tell. */
     val watchesPower: Boolean get() = onChargerConnected || onChargerDisconnected || belowBattery != null
 }
+
+/** The same choices under another name, in a profile that is not saved yet. [taken] are the names in use. */
+fun Profile.duplicate(id: String, taken: Set<String>): Profile {
+    val numbered = NUMBERED.matchEntire(name)?.destructured
+    val base = numbered?.component1() ?: name
+    val first = numbered?.component2()?.toInt()?.plus(1) ?: 2
+    val names = generateSequence(first) { it + 1 }.map { " $it" }.map { base.take(MAX_TEXT - it.length) + it }
+    return copy(id = id, name = names.first { it !in taken })
+}
+
+/** "Games 2", but not a longer number, which is a name and not a count. */
+private val NUMBERED = Regex("(.*\\S) (\\d{1,3})")
 
 /** In the place of the one with the same identifier, or at the end. */
 fun List<Profile>.with(profile: Profile): List<Profile> =

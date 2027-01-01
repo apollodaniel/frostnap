@@ -36,6 +36,8 @@ import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.access.AccessState
 import io.github.apollodaniel.frostnap.core.access.suggestedAccess
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
+import io.github.apollodaniel.frostnap.core.profiles.Profile
+import io.github.apollodaniel.frostnap.core.profiles.duplicate
 import io.github.apollodaniel.frostnap.doze.DozeParts
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
@@ -69,7 +71,7 @@ import io.github.apollodaniel.frostnap.updates.UpdateService
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, HISTORY, AUTOMATION, ALLOW, BACKUP, ACCESS, OWNER, DOZE }
+private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, COPY, HISTORY, AUTOMATION, ALLOW, BACKUP, ACCESS, OWNER, DOZE }
 
 /** A screen, and the app or the profile it is about. */
 private data class Place(val screen: Screen, val about: String? = null)
@@ -294,6 +296,7 @@ fun FrostnapUi(
                             onOpenApp = { open(Screen.APP, it.name) },
                             onUnfreezeAndOpen = actions::unfreezeAndOpen,
                             onEdit = { open(Screen.EDITOR, item.profile.id) },
+                            onDuplicate = { open(Screen.COPY, item.profile.id) },
                             onPin = { shortcuts.pin(item.profile) }.takeIf { canPin },
                             onDelete = { actions.deleteProfile(item.profile) },
                             onBack = back,
@@ -303,17 +306,23 @@ fun FrostnapUi(
                 }
             }
 
-            Screen.EDITOR -> ProfileEditor(
-                profile = settings.profiles.firstOrNull { it.id == place.about },
+            Screen.EDITOR, Screen.COPY -> ProfileEditor(
+                profile = settings.profiles.firstOrNull { it.id == place.about && place.screen == Screen.EDITOR },
                 apps = apps,
                 canHide = canHide,
                 canDisable = canDisable,
                 onSave = { profile ->
                     actions.saveProfile(profile)
                     back()
+                    // To the list, where the copy is next to the first one.
+                    if (place.screen == Screen.COPY) back()
                 },
                 onBack = back,
-                modifier = root
+                modifier = root,
+                start = { id ->
+                    val source = settings.profiles.firstOrNull { it.id == place.about }
+                    source?.duplicate(id, settings.profiles.map { it.name }.toSet()) ?: Profile(id, name = "")
+                }
             )
         }
     }

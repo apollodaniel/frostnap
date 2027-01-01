@@ -88,10 +88,12 @@ fun ProfileEditor(
     canDisable: Boolean,
     onSave: (Profile) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** What a new profile begins with. It gets the identifier that is given. */
+    start: (String) -> Profile = { Profile(it, name = "") }
 ) {
     val id = rememberSaveable { profile?.id ?: UUID.randomUUID().toString() }
-    val original = remember(profile) { profile ?: Profile(id, name = "") }
+    val original = remember(profile) { profile ?: start(id) }
     var name by rememberSaveable { mutableStateOf(original.name) }
     var color by rememberSaveable { mutableStateOf(original.color) }
     var mode by rememberSaveable { mutableStateOf(original.mode) }

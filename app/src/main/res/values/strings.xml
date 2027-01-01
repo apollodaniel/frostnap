@@ -29,7 +29,7 @@
     <string name="suspend">Suspend</string>
     <string name="suspend_text">Closes the app and does not let it open or work in the background. The icon stays in its place, in gray.</string>
     <string name="disable">Disable</string>
-    <string name="disable_text">Closes the app and takes it out of sight, as if it were not installed. Its data stays.</string>
+    <string name="disable_text">Closes the app and takes it out of sight, as if it were not installed. Its data stays, but its icon on the home screen does not come back by itself.</string>
     <string name="unfreeze_text">The app opens and works again, as it was before.</string>
     <string name="elsewhere_text">Frostnap only unfreezes what it froze. Use the app that froze this one, or the settings of Android.</string>
     <string name="protected_text">Without this app, the phone could be left with no way to undo the change. That is why it cannot be frozen.</string>
@@ -69,6 +69,7 @@
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
+    <string name="duplicate_profile">Duplicate profile</string>
     <string name="delete_profile">Delete profile</string>
     <string name="delete_profile_title">Delete %1$s?</string>
     <string name="delete_profile_text">The apps it froze are unfrozen first. The ones that you froze by hand, or that another active profile freezes, stay as they are.</string>
@@ -93,6 +94,11 @@
     <string name="notice_exempt">Android does not let %1$s be suspended</string>
     <string name="notice_not_installed">%1$s is not installed anymore</string>
     <string name="notice_unfrozen">%1$s is unfrozen</string>
+    <!-- Another active profile, the person, or another app froze them. -->
+    <plurals name="notice_unfrozen_kept">
+        <item quantity="one">%2$s is unfrozen, but %1$d app stays frozen by something else</item>
+        <item quantity="other">%2$s is unfrozen, but %1$d apps stay frozen by something else</item>
+    </plurals>
     <string name="notice_not_frozen">Could not freeze %1$s</string>
     <string name="notice_not_unfrozen">Could not unfreeze %1$s</string>
 
@@ -353,7 +359,7 @@
     <string name="root_failed_text">Root was allowed, but the service of Frostnap did not start. Try again. If it goes on, restart the phone.</string>
     <string name="root_ready_text">Connected with root access.</string>
     <string name="hide">Hide</string>
-    <string name="hide_text">Closes the app and hides it from the whole phone, as if it were not installed. Its data stays.</string>
+    <string name="hide_text">Closes the app and hides it from the whole phone, as if it were not installed. Its data stays, but its icon on the home screen does not come back by itself.</string>
     <string name="state_hidden">Hidden</string>
 
     <string name="access_dhizuku">Dhizuku</string>

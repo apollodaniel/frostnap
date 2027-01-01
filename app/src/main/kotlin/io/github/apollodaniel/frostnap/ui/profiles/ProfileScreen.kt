@@ -59,6 +59,7 @@ fun ProfileScreen(
     onOpenApp: (AppItem) -> Unit,
     onUnfreezeAndOpen: (AppItem) -> Unit,
     onEdit: () -> Unit,
+    onDuplicate: () -> Unit,
     onPin: (() -> Unit)?,
     onDelete: () -> Unit,
     onBack: () -> Unit,
@@ -75,6 +76,9 @@ fun ProfileScreen(
         actions = {
             IconButton(onClick = onEdit, enabled = !waiting, modifier = Modifier.testTag("editProfile")) {
                 Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.edit_profile))
+            }
+            IconButton(onClick = onDuplicate, enabled = !waiting, modifier = Modifier.testTag("duplicateProfile")) {
+                Icon(painterResource(R.drawable.ic_content_copy), stringResource(R.string.duplicate_profile))
             }
             IconButton(onClick = { deleting = true }, enabled = !waiting, modifier = Modifier.testTag("deleteProfile")) {
                 Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.delete_profile))
@@ -192,5 +196,6 @@ private fun ProfilePreview() = FrostnapTheme {
         AppItem("com.example.chat", "Chat", system = false, state = AppState.Free)
     )
     val item = ProfileItem(Profile("1", "Games", apps = apps.map { it.name }.toSet()), active = true, apps)
-    ProfileScreen(item, mapOf("com.example.chat" to FreezeResult.EXEMPT), emptySet(), SnackbarHostState(), {}, {}, {}, {}, {}, {}, {}, {})
+    ProfileScreen(item, mapOf("com.example.chat" to FreezeResult.EXEMPT), emptySet(), SnackbarHostState(), {
+    }, {}, {}, {}, {}, {}, {}, {}, {})
 }
