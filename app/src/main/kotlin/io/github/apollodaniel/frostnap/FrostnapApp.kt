@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import androidx.datastore.dataStoreFile
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
+import io.github.apollodaniel.frostnap.backup.Backups
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.InstalledApps
@@ -40,6 +41,8 @@ class FrostnapApp : Application() {
     val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this)) }
     val reminder by lazy { UpdateReminder(this) }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
+
+    val backups by lazy { Backups(contentResolver, settings, freezer, { installed.read().map { it.name }.toSet() }, scope) }
 
     override fun onCreate() {
         super.onCreate()

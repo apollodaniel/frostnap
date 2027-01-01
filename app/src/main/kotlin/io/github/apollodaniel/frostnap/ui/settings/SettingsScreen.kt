@@ -17,6 +17,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.core.settings.Settings
 import io.github.apollodaniel.frostnap.core.settings.ThemeMode
+import io.github.apollodaniel.frostnap.ui.backup.BackupItem
+import io.github.apollodaniel.frostnap.ui.backup.delayText
 import io.github.apollodaniel.frostnap.ui.common.Heading
 import io.github.apollodaniel.frostnap.ui.common.Page
 import io.github.apollodaniel.frostnap.ui.common.SwitchItem
@@ -37,6 +39,7 @@ fun SettingsScreen(
     onChange: ((Settings) -> Settings) -> Unit,
     onUpdate: (Store) -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenBackup: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -65,6 +68,7 @@ fun SettingsScreen(
         ) { on ->
             onChange { it.copy(dynamicColor = on) }
         }
+        BackupItem(onOpenBackup)
     }
 }
 
@@ -98,6 +102,15 @@ private fun Delays(chosen: Int, onChoose: (Int) -> Unit) {
                 Text(stringResource(text))
             }
         }
+        // One that came from EnforceDoze.
+        if (DELAYS.none { (seconds) -> seconds == chosen }) {
+            ListItem(
+                leadingContent = { RadioButton(selected = true, onClick = null) },
+                modifier = Modifier.selectable(true, role = Role.RadioButton) {}.testTag("delay_$chosen")
+            ) {
+                Text(delayText(chosen))
+            }
+        }
     }
 }
 
@@ -107,5 +120,5 @@ private val DELAYS = listOf(0 to R.string.delay_none, 30 to R.string.delay_30s, 
 @Preview
 @Composable
 private fun SettingsPreview() = FrostnapTheme {
-    SettingsScreen(Settings(doze = true, updateReminder = true), Store.entries, {}, {}, {}, {})
+    SettingsScreen(Settings(doze = true, updateReminder = true), Store.entries, {}, {}, {}, {}, {})
 }
