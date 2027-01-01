@@ -35,11 +35,29 @@ object Owner {
 
     fun exists(): Boolean = TestOwner.owner() != null
 
-    /** Only the preview has what answers this. It frees what the owner froze, too. */
+    /** Both ways free what the owner froze, too. */
     private fun resign() {
         if (!exists()) return
-        val answer = Device.run("am broadcast --receiver-foreground -n ${Device.target}/$CODE.ResignReceiver")
+        val answer = if (Device.target.endsWith(".preview")) askPreview() else leaveByHand()
         Device.waitUntil("the device to have no owner, after: $answer") { !exists() }
+        // Android tells the app before it finishes, and accepts no other owner until then. Clearing the data now would delay it.
+        Device.waitUntil("Android to finish with the old owner", 60_000) { "FrostnapAdmin" !in Device.run("dumpsys device_policy") }
+    }
+
+    /** Works on any screen, but only the preview has what answers this. */
+    private fun askPreview() = Device.run("am broadcast --receiver-foreground -n ${Device.target}/$CODE.ResignReceiver")
+
+    /** What a person does, for the APK of a release. */
+    private fun leaveByHand(): String {
+        Device.run("input keyevent KEYCODE_WAKEUP")
+        Device.run("wm dismiss-keyguard")
+        // From its first screen, wherever the test stopped.
+        Device.run("am start -W --activity-clear-task -n ${Device.target}/io.github.apollodaniel.frostnap.MainActivity")
+        Frostnap.open()
+        openGuide()
+        Frostnap.tap("stopOwner")
+        Frostnap.tap("confirmStopOwner")
+        return "leaving in the app"
     }
 
     /** Opens the guide from the home screen. */
