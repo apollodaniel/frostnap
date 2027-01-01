@@ -22,6 +22,7 @@ class LaunchTest : E2eTest() {
     fun opensFromTheLauncherIntent() {
         Frostnap.forceStop()
         Device.run("monkey -p ${Device.target} -c android.intent.category.LAUNCHER 1")
+        Frostnap.passFirstUse()
         Frostnap.find("openSettings")
     }
 

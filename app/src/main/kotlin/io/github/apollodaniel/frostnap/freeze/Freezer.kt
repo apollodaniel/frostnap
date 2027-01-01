@@ -21,6 +21,7 @@ import io.github.apollodaniel.frostnap.core.profiles.ProfileItem
 import io.github.apollodaniel.frostnap.core.profiles.heldOnlyBy
 import io.github.apollodaniel.frostnap.core.profiles.items
 import io.github.apollodaniel.frostnap.core.profiles.with
+import io.github.apollodaniel.frostnap.core.settings.Settings
 import io.github.apollodaniel.frostnap.privileged.IPrivilegedService
 import io.github.apollodaniel.frostnap.settings.SettingsStore
 import kotlinx.coroutines.CoroutineDispatcher
@@ -215,6 +216,12 @@ class Freezer(
                 store.update { it.copy(active = it.active - id) }
             }
         }
+    }
+
+    /** Changes the settings with no change to the apps in the middle, and says which profiles are active. Freezes nothing. */
+    suspend fun changeSettings(change: (Settings, Set<String>) -> Settings) = inTurn {
+        val active = store.record.first().active
+        settings.update { change(it, active) }
     }
 
     private suspend fun <T> inTurn(action: suspend () -> T): T = turn.withLock {

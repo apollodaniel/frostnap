@@ -3,6 +3,8 @@ package io.github.apollodaniel.frostnap.screen
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import io.github.apollodaniel.frostnap.core.screen.DozeOutcome
+import io.github.apollodaniel.frostnap.core.screen.HoldReason
+import io.github.apollodaniel.frostnap.core.screen.PhoneUse
 import io.github.apollodaniel.frostnap.core.screen.ScreenOffRun
 import io.github.apollodaniel.frostnap.core.screen.SkipReason
 import io.github.apollodaniel.frostnap.core.settings.Settings
@@ -35,10 +37,13 @@ class ScreenOffTest {
     private val screen = object : Phone {
         var on = false
         var charging = false
+        var use = PhoneUse()
 
         override fun isScreenOn() = on
 
         override fun isCharging() = charging
+
+        override fun use() = use.copy(charging = charging)
     }
     private var time = 100L
     private val service = MutableStateFlow<IPrivilegedService?>(phone)
@@ -324,5 +329,129 @@ class ScreenOffTest {
         assertEquals(emptyList<String>(), phone.events)
         assertEquals(emptySet<String>(), freezer.active())
         assertEquals(DozeOutcome.INTERRUPTED, runs().single().doze)
+    }
+
+    @Test
+    fun `a call holds everything, which goes on after it without the delay`() = runBlocking {
+        choose(games)
+        screen.use = PhoneUse(inCall = true)
+        assertFalse(screenOff.turnedOff())
+        assertEquals(emptyList<String>(), phone.events)
+        assertTrue(screenOff.isHeld)
+        assertFalse(screenOff.canGoOn())
+        // Shizuku may come back in the middle of the call.
+        screenOff.turnedOff()
+        assertEquals(emptyList<String>(), phone.events)
+
+        settings.update { it.copy(screenOffDelay = 600) }
+        screen.use = PhoneUse()
+        assertTrue(screenOff.canGoOn())
+        screenOff.turnedOff()
+        assertEquals(listOf("freeze", "doze"), phone.events)
+        assertFalse(screenOff.isHeld)
+        val run = runs().single()
+        assertEquals(setOf(HoldReason.CALL), run.held)
+        assertEquals(DozeOutcome.ENTERED, run.doze)
+    }
+
+    @Test
+    fun `a call that ends with the screen on brings nothing back`() = runBlocking {
+        choose(games)
+        screen.use = PhoneUse(inCall = true)
+        screenOff.turnedOff()
+        turnOn()
+        screenOff.turnedOn()
+        screen.use = PhoneUse()
+        assertFalse(screenOff.isHeld)
+        assertFalse(screenOff.canGoOn())
+        assertEquals(listOf(ScreenOffRun(100, held = setOf(HoldReason.CALL), ended = 101)), runs())
+        assertEquals(emptyList<String>(), phone.events)
+    }
+
+    @Test
+    fun `a call that begins while apps are frozen holds doze`() = runBlocking {
+        choose(games.copy(untilScreenOn = true))
+        phone.onFreeze = { screen.use = PhoneUse(inCall = true) }
+        assertFalse(screenOff.turnedOff())
+        assertEquals(listOf("freeze"), phone.events)
+        assertTrue(screenOff.isHeld)
+        screen.use = PhoneUse()
+        screenOff.turnedOff()
+        assertEquals("doze", phone.events.last())
+        val run = runs().single()
+        assertEquals(setOf(GAME, CHAT), run.frozen)
+        assertEquals(DozeOutcome.ENTERED, run.doze)
+        turnOn()
+        screenOff.turnedOn()
+        assertEquals(emptySet<String>(), phone.frozen())
+    }
+
+    @Test
+    fun `doze that ends because of a call comes back after it`() = runBlocking {
+        choose(games)
+        screenOff.turnedOff()
+        phone.events.clear()
+        phone.doze = "INACTIVE"
+        screen.use = PhoneUse(inCall = true)
+        assertFalse(screenOff.woke())
+        assertFalse(screenOff.again())
+        assertEquals(emptyList<String>(), phone.events)
+        screen.use = PhoneUse()
+        assertFalse(screenOff.turnedOff())
+        assertEquals(listOf("doze"), phone.events)
+        assertEquals(setOf(HoldReason.CALL), runs().single().held)
+        assertTrue(runs().single().dozeSince != null)
+    }
+
+    @Test
+    fun `music, a shared connection and the charger hold only when chosen`() = runBlocking {
+        choose(games)
+        settings.update { it.copy(waitForMusic = true, waitForSharing = true, waitForCharger = true) }
+        screen.use = PhoneUse(playing = true, sharing = true)
+        screen.charging = true
+        screenOff.turnedOff()
+        screen.use = PhoneUse(sharing = true)
+        screenOff.turnedOff()
+        screen.use = PhoneUse()
+        screenOff.turnedOff()
+        assertEquals(emptyList<String>(), phone.events)
+        screen.charging = false
+        screenOff.turnedOff()
+        assertEquals(listOf("freeze", "doze"), phone.events)
+        assertEquals(setOf(HoldReason.PLAYING, HoldReason.SHARING, HoldReason.CHARGING), runs().single().held)
+    }
+
+    @Test
+    fun `by default, music and a shared connection do not hold`() = runBlocking {
+        choose(games)
+        screen.use = PhoneUse(playing = true, sharing = true)
+        screenOff.turnedOff()
+        assertEquals(listOf("freeze", "doze"), phone.events)
+        assertEquals(emptySet<HoldReason>(), runs().single().held)
+    }
+
+    @Test
+    fun `the open app can be frozen too, but not the one that plays`() = runBlocking {
+        phone.inUse = mapOf(GAME to "IN_USE", CHAT to "PLAYING")
+        choose(games)
+        settings.update { it.copy(keepOpenApp = false) }
+        screenOff.turnedOff()
+        assertEquals(setOf(GAME), phone.frozen())
+        assertEquals(mapOf(CHAT to SkipReason.PLAYING), runs().single().skipped)
+    }
+
+    @Test
+    fun `a call that ends without shizuku goes on when it is back`() = runBlocking {
+        choose(games)
+        screen.use = PhoneUse(inCall = true)
+        screenOff.turnedOff()
+        screen.use = PhoneUse()
+        service.value = null
+        screenOff.turnedOff()
+        assertFalse(screenOff.isHeld)
+        assertTrue(runs().single().noAccess)
+        service.value = phone
+        screenOff.turnedOff()
+        assertEquals(listOf("freeze", "doze"), phone.events)
     }
 }

@@ -20,13 +20,31 @@ enum class Status(val tag: String) {
 /** Drives the app the way a person does: by what is on the screen. */
 object Frostnap {
     private const val HOME = "status_"
+    private const val SKIP = "skipFirstUse"
 
-    fun open() {
+    /** The parts of the screen that the title and the buttons of Android may cover, from the top. */
+    private const val TITLE = 0.15f
+    private const val BUTTONS = 0.9f
+
+    /** The names that Android gives to its own elements have a colon. */
+    private val OWN_TAG = Regex("[^:]+").toPattern()
+
+    /** The tests begin on the home screen, so the first use is skipped when it comes up. */
+    fun open(skipFirstUse: Boolean = true) {
         val activity = "${Device.target}/io.github.apollodaniel.frostnap.MainActivity"
         // The same intent as the launcher, so an app that was open comes back where it was.
         val result = Device.run("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $activity")
         check("Error" !in result) { "The app did not open: $result" }
         Device.waitUntil("Frostnap on the screen") { Device.ui.hasObject(By.pkg(Device.target).depth(0)) }
+        if (skipFirstUse) passFirstUse()
+    }
+
+    /** Costs one look at the screen when there is nothing to skip. Nothing is drawn until the app has read its settings. */
+    fun passFirstUse() {
+        Device.waitUntil("Frostnap to draw its screen") { Device.ui.hasObject(By.pkg(Device.target).res(OWN_TAG)) }
+        if (!hasTag(SKIP)) return
+        tap(SKIP)
+        Device.waitUntil("the first use to end") { !hasTag(SKIP) }
     }
 
     fun forceStop() {
@@ -85,7 +103,8 @@ object Frostnap {
     /** Finds an element by its tag and scrolls to it when needed: down, and then up, because a screen that opens slowly was already scrolled. */
     fun find(tag: String): UiObject2 {
         var direction = Direction.DOWN
-        return Device.waitFor("the element $tag") {
+        // Each scroll takes about 2 seconds, and the settings are long with large text on a low screen.
+        return Device.waitFor("the element $tag", 45_000) {
             Device.ui.findObject(By.res(tag)) ?: run {
                 if (!scroll(direction)) direction = Direction.reverse(direction)
                 null
@@ -98,7 +117,8 @@ object Frostnap {
         repeat(3) {
             val element = findStill(tag)
             val list = Device.ui.findObject(By.pkg(Device.target).scrollable(true)) ?: return element
-            if (element.visibleBounds.bottom < list.visibleBounds.bottom) return element
+            // The list also goes under the buttons of Android, and a tap there would press one of them.
+            if (element.visibleBounds.bottom < minOf(list.visibleBounds.bottom, Device.ui.displayHeight * 9 / 10)) return element
             if (!scroll(Direction.DOWN, 0.2f)) return element
         }
         return findStill(tag)
@@ -106,6 +126,8 @@ object Frostnap {
 
     /** While the list still moves, a tap only stops it. */
     private fun findStill(tag: String): UiObject2 {
+        // To scroll there may take longer than the wait below.
+        find(tag)
         var before: Rect? = null
         return Device.waitFor("$tag to stay in its place") {
             val element = find(tag)
@@ -117,7 +139,25 @@ object Frostnap {
     /** A button is off while the change of the tap before is on its way. */
     fun tap(tag: String) {
         retryWhenStale { Device.waitUntil("$tag to be on") { find(tag).isEnabled } }
-        retryWhenStale { findStill(tag).click() }
+        retryWhenStale { findClear(tag).click() }
+    }
+
+    /** A list also goes under the title of the screen and under the buttons of Android, and a tap there misses what is below. */
+    private fun findClear(tag: String): UiObject2 {
+        repeat(3) {
+            val element = findStill(tag)
+            if (generateSequence(element.parent) { it.parent }.none { it.isScrollable }) return element
+            val place = element.visibleCenter.y.toFloat() / Device.ui.displayHeight
+            val direction = if (place < TITLE) {
+                Direction.UP
+            } else if (place > BUTTONS) {
+                Direction.DOWN
+            } else {
+                return element
+            }
+            if (!scroll(direction, 0.2f)) return element
+        }
+        return findStill(tag)
     }
 
     /** Leaves only this app in the list. The field is at the top, so a list that was scrolled goes back first. */

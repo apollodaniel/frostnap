@@ -76,7 +76,7 @@ private fun nameOf(color: ProfileColor): Int = when (color) {
 }
 
 /** Android can keep a list when it closes the app, but not a set. */
-private val namesSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
+val namesSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
 
 /** Creates a profile, or changes [profile]. Nothing happens to the apps until it is saved. */
 @Composable
@@ -163,7 +163,7 @@ fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> 
 
 /** It stays under the keyboard, which leaves more room for the list. */
 @Composable
-private fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
+fun SaveBar(enabled: Boolean, onSave: () -> Unit) {
     Surface(tonalElevation = 3.dp) {
         Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), Alignment.Center) {
             Button(onClick = onSave, enabled = enabled, modifier = Modifier.widthIn(max = 568.dp).fillMaxWidth().testTag("saveProfile")) {
@@ -298,8 +298,9 @@ private val LIMITS = listOf(10, 15, 20, 30, 50)
 private const val DEFAULT_LIMIT = 20
 
 @Composable
-private fun Choice(app: AppItem, chosen: Boolean, onChange: (Boolean) -> Unit) {
+fun Choice(app: AppItem, chosen: Boolean, text: String? = null, onChange: (Boolean) -> Unit) {
     ListItem(
+        supportingContent = text?.let { { Text(it, Modifier.testTag("use_${app.name}")) } },
         leadingContent = { AppIcon(app.name, frozen = false, size = 40.dp) },
         trailingContent = { Checkbox(checked = chosen, onCheckedChange = null) },
         modifier = Modifier.toggleable(chosen, role = Role.Checkbox, onValueChange = onChange).testTag("choose_${app.name}")

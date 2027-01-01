@@ -6,9 +6,12 @@ import io.github.apollodaniel.frostnap.e2e.support.Accessibility
 import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
+import io.github.apollodaniel.frostnap.e2e.support.Files
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Output
+import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
+import io.github.apollodaniel.frostnap.e2e.support.Status
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -26,6 +29,9 @@ import org.junit.runners.Parameterized
 @RunWith(Parameterized::class)
 class LookTest(private val language: String, private val night: Boolean, private val fontScale: String, private val mirrored: Boolean) :
     E2eTest() {
+    /** All the screens in one test, and with large text each of them is long. */
+    override val limitMinutes get() = 6L
+
     private val free = Sleeper(1)
     private val frozen = Sleeper(2)
 
@@ -96,11 +102,31 @@ class LookTest(private val language: String, private val night: Boolean, private
 
         Frostnap.tap("openSettings")
         checkScreen("settings", "dynamicColor")
+        // In the middle, where the check of the whole screen does not stop.
+        Frostnap.tap("back")
+        Frostnap.tap("openSettings")
+        Frostnap.find("waitForMusic")
+        checkScreen("exceptions", "keepOpenApp")
         // The check leaves the list at the end, where the line of the history may be under the title.
         Frostnap.tap("back")
         Frostnap.tap("openSettings")
         Frostnap.tap("openHistory")
         checkScreen("history", "runDoze")
+        Frostnap.tap("back")
+        Frostnap.tap("openAutomation")
+        Frostnap.tap("allowApp")
+        Frostnap.type("search", free.label)
+        checkScreen("allow", "allow_${free.name}")
+        Frostnap.tap("allow_${free.name}")
+        Frostnap.tap("confirm")
+        checkScreen("automation", "copy_$PROFILE")
+        Frostnap.tap("back")
+        Frostnap.tap("openBackup")
+        checkScreen("backup", "pasteBackup")
+        Files.copy("""["${free.name}","com.example.gone"]""")
+        Frostnap.tap("pasteBackup")
+        checkScreen("import", "notInstalled")
+        Frostnap.tap("back")
         Frostnap.tap("back")
         Frostnap.tap("back")
 
@@ -115,6 +141,24 @@ class LookTest(private val language: String, private val night: Boolean, private
             Frostnap.tap("confirm")
             checkScreen("empty", "newProfile")
         }
+        // Without the profile, the next case has to make it again. Here that is rare, and it covers the longest texts.
+        if (mirrored || (fontScale != "1.0" && !night)) checkFirstUse()
+    }
+
+    private fun checkFirstUse() {
+        Frostnap.clearData()
+        // Shizuku remembers the permission while it runs, and Android forgets the language.
+        Shizuku.revoke()
+        setLanguage(language)
+        Frostnap.open(skipFirstUse = false)
+        checkScreen("first_access", "access_shizuku")
+        Frostnap.tap("access_shizuku")
+        Shizuku.allow()
+        Frostnap.waitForStatus(Status.READY)
+        checkScreen("first_check", "continue")
+        Frostnap.tap("continue")
+        Frostnap.find("profileName")
+        checkScreen("first_profile", "choose_${free.name}")
     }
 
     /** So that the history has something to show. */
@@ -128,7 +172,13 @@ class LookTest(private val language: String, private val night: Boolean, private
 
     /** Takes a picture, runs the accessibility checks, and makes sure the last element can be reached. */
     private fun checkScreen(name: String, last: String) {
-        Frostnap.find(if (name in HOME) "status_ready" else "back")
+        Frostnap.find(
+            when (name) {
+                in HOME -> "status_ready"
+                "first_access" -> "skipFirstUse"
+                else -> "back"
+            }
+        )
         Device.ui.waitForIdle()
         // The elements are known before they are drawn, and the picture would still have the screen of before.
         SystemClock.sleep(300)

@@ -36,6 +36,10 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **When in doubt, do not freeze.** If the system does not say which app is in use or playing audio, the screen turning off freezes nothing, and the history says so.
 
+**A call always holds the sequence.** It is the one exception that is not a choice. The others are off at first, and then only the app that plays is left alone.
+
+**Exceptions wait for a notice of Android.** Asking every few seconds would keep the phone awake, which is what Frostnap is there to avoid.
+
 **The Doze state is read by whole words.** `IDLE_MAINTENANCE` contains `IDLE`, but the phone is awake in it.
 
 **Write first, change after.** Before Frostnap changes something in the system, the old value goes to disk. If the app is closed in the middle, it still knows what to give back.
@@ -46,6 +50,10 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **Only a tap may close the app in use.** The charger and the battery leave it alone, as the screen does. The tile and the shortcut freeze everything, because the person has just asked for it.
 
+**Other apps come in through a provider or an activity, and not through a broadcast.** A receiver cannot tell who sent a broadcast: only since Android 14, and only if the sender agrees. For a provider, Android gives the user identifier of the caller, and for an activity it checks the package that started it, on every version from 12 on. Tasker and Automate can use the first, and MacroDroid the second.
+
+**An allowed app is its packages and its signature.** Apps that share a user identifier look the same to Android, so they are allowed together or not at all. A secret word in the request was left out, because whoever reads it once can use it.
+
 ## Updates
 
 **The update window needs one tap.** The notification unfreezes the apps and opens the store. When the installations end, the window closes by itself.
@@ -54,7 +62,13 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **One JSON file and no database.** The app has few settings, and a file with a version number is easy to migrate, export and read.
 
+**An import shows everything first, and takes nothing away.** What another app has and Frostnap does not is on the list, by name. Profiles are added, or changed when the copy is of Frostnap itself. One that is active stays as it is, so that importing never freezes or unfreezes an app.
+
+**A file with one wrong value is refused.** To bring only a part of it would leave the person without knowing which one.
+
 **No internet permission.** The app cannot send data anywhere, and anyone can check it in the manifest. For the same reason there are no trackers, and proprietary libraries are not accepted.
+
+**The use of the apps is read once and not kept.** It only serves to put the apps that are rarely used first in the first profile. None of them is chosen for the person: an app can be opened little and still matter, like one that receives codes.
 
 **Android 12 is the oldest version.** It is the first with dynamic colors, and every supported version is tested on each change to the app.
 

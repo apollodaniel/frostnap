@@ -32,7 +32,8 @@ class UpdateReminder(private val context: Context) {
         if (!settings.updateReminder) {
             alarms.cancel(alarm(EXACT))
             alarms.cancel(alarm(BACKUP))
-            notifications.cancel(NOTIFICATION)
+            // Without a next one, it was already off, and what is there was asked for by an automation app.
+            if (memory.contains(NEXT)) notifications.cancel(NOTIFICATION)
             memory.edit { remove(NEXT) }
             return
         }
@@ -65,9 +66,14 @@ class UpdateReminder(private val context: Context) {
 
     fun stopWatching() = alarms.cancel(alarm(WINDOW))
 
-    private fun show(own: Set<String>) {
+    /**
+     * False without a store, or when the person does not let Frostnap show it. [own] are the apps that Frostnap itself froze.
+     *
+     * Also for the automation apps: Android does not let an app in the background open a store, so a tap is needed.
+     */
+    fun show(own: Set<String>): Boolean {
         val stores = Store.installed(context, own)
-        val first = stores.firstOrNull() ?: return
+        val first = stores.firstOrNull() ?: return false
         notifications.createNotificationChannel(
             NotificationChannel(CHANNEL, context.getString(R.string.channel_reminder), NotificationManager.IMPORTANCE_DEFAULT)
         )
@@ -82,6 +88,8 @@ class UpdateReminder(private val context: Context) {
             notification.addAction(action.build())
         }
         notifications.notify(NOTIFICATION, notification.build())
+        return notifications.areNotificationsEnabled() &&
+            notifications.getNotificationChannel(CHANNEL).importance != NotificationManager.IMPORTANCE_NONE
     }
 
     /** A tap on a button leaves the notification where it is. */

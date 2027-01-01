@@ -71,6 +71,12 @@ screen on  ─►       └────────► ScreenOff: end Doze ─�
 - The app on the screen and the ones that play audio are not frozen. If the system does not say which ones they are, nothing is frozen.
 - `HistoryStore` keeps the last 100 times in `history.json`. Each one is written before Doze is asked for, so if the app is closed in that instant, it knows that there may be a Doze to end. The time in Doze counts only what Frostnap saw.
 
+### Exceptions
+
+- `holdFor`, in `:core`, says what the sequence waits for: a call, always, and the music, the shared connection and the charger when they are chosen. The sequence looks before it freezes, before it enters Doze, and each time it would enter it again.
+- `UseReader` reads all of it without a permission and without Shizuku: the audio mode tells about calls, also the ones made through the internet, and a notice that Android keeps tells about the shared connection.
+- While it waits, nothing runs. Android tells `ScreenService` when something changes, and the sequence goes on after 10 seconds without a reason to wait, so that the silence between two songs is not taken for the end. It goes on from where it stopped, in the same line of the history.
+- `switchesToKeep`, in `:core`, names the radios that have to stay on while the connection is shared or an app plays.
 
 ## Updating the apps
 
@@ -98,6 +104,40 @@ shortcut ─► SwitchActivity ─┴► ProfileSwitch: wait for the access ─�
 - Without access, the tile says it under the name of the profile, and a tap opens the app. The shortcut says it in a short message and opens the app too. For the charger and the battery, the notification of the service does.
 - `SwitchActivity` shows nothing and is not exported: Android opens a shortcut as the app that made it. It is in a task of its own, so that it does not close the screens of the app.
 - `ProfileShortcuts` follows the profiles. A new name or color changes the shortcut, and the one of a deleted profile stays in gray, because Android does not let an app remove it.
+
+## The first use
+
+Three steps, in `ui/start`: choose the access, see that it works, and make the first profile. They can be skipped.
+
+- `firstUse`, in the settings, is on only in a phone without a settings file and without a record of frozen apps. An older file does not have the field, so an update never brings the steps up. Having a profile ends them for good.
+- `accessChoices` is the list of the first step. Another way of access is another entry. The second step shows the same card as the home screen.
+- `UsageCalls`, in the privileged process, asks Android when each app was last used. The ADB user may read it, so the person has no permission to give. An app that works in the background with a notification, like one that plays music, counts as used.
+- `rarelyUsed`, in `:core`, suggests what was not used for 30 days, the longest first, and at most 10 apps. Android forgets the use when it is reset, so it only counts the days it remembers, and a new phone gets no suggestions. What is protected or part of the system never comes up. Nothing of it is kept.
+## Requests from automation apps
+
+```text
+provider call or query ─► AutomationProvider ─► user identifier of the caller ─┐
+intent ─► AutomationActivity ─► package that started it ───────────────────────┴► Automation ─► FreezeActions ─► Freezer
+```
+
+- Both are exported, and both only carry a request to `Automation`, which answers `refused` before it looks at anything else. What an app that is not allowed gets does not depend on what it asked. [automation.md](automation.md) has the names and the answers.
+- `Callers` asks Android for the packages behind a user identifier and for the SHA-256 of their certificates. `AutomationSettings`, in `:core`, compares them with what the person allowed. The shell, the system and other people on the phone are always refused.
+- `AutomationActivity` never reads the extras of the intent. The referrer that Android hands over is the package that it checked, but the caller can write another one in the extras, so the intent is replaced before the referrer is read.
+- Only one change runs at a time, and the others get `busy`. The permission is checked again after the wait for Shizuku.
+- The apps in use are left alone, as with the charger.
+
+## Backup and import
+
+```text
+file or copied list ─► BackupReader: whose is it, is every value right ─► Backup ─► plan: what would change ─► screen ─► apply
+```
+
+- `BackupReader`, in `:core`, accepts three kinds of file and refuses anything else with a reason. The files come from outside: they have a limit of 1 MiB and of 32 levels, and one wrong value refuses all of it.
+- `OwnFile` writes the settings as they are, inside a file with the name of the app and the number of the format. A new option goes along by itself, but one with a range needs its line in `isValid`, and a name in `ChangedOption` to be shown.
+- `EnforceDozeFile` has one table with every option of EnforceDoze: what it becomes, or what is lost without it. When Frostnap gets that option, only its line changes.
+- `HailFiles` reads the list that Hail copies, which has no tags, and its own `apps.json` and `tags.json`, which only root can reach. Hail saves no backup file.
+- `Backup.plan` compares it with the phone. Nothing that the person has is deleted, and an active profile does not change, so importing never freezes or unfreezes. `Backups` works it out again when the person confirms, in the turn of `Freezer`, because a profile may have become active since.
+- The test files follow what the code of the last three versions of each app writes.
 
 ## Behavior of Android and Shizuku to know about
 

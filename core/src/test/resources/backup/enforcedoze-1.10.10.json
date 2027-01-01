@@ -1,0 +1,130 @@
+{
+  "app": "com.akylas.enforcedoze",
+  "version": 1,
+  "prefs": {
+    "turnOffWiFiInDoze": {
+      "type": "boolean",
+      "value": true
+    },
+    "executionMode": {
+      "type": "string",
+      "value": "shizuku"
+    },
+    "dozeEnterDelay": {
+      "type": "int",
+      "value": 90
+    },
+    "disableWhenCharging": {
+      "type": "boolean",
+      "value": true
+    },
+    "ignoreLockscreenTimeout": {
+      "type": "boolean",
+      "value": true
+    },
+    "waitForUnlock": {
+      "type": "boolean",
+      "value": false
+    },
+    "showPersistentNotif": {
+      "type": "boolean",
+      "value": true
+    },
+    "showDisabledNotification": {
+      "type": "boolean",
+      "value": false
+    },
+    "autoRotateAndBrightnessFix": {
+      "type": "boolean",
+      "value": false
+    },
+    "ignoreIfHotspot": {
+      "type": "boolean",
+      "value": true
+    },
+    "whitelistMusicAppNetwork": {
+      "type": "boolean",
+      "value": false
+    },
+    "whitelistCurrentApp": {
+      "type": "boolean",
+      "value": true
+    },
+    "disableMotionSensors": {
+      "type": "boolean",
+      "value": true
+    },
+    "turnOffDataInDoze": {
+      "type": "boolean",
+      "value": false
+    },
+    "turnOnAirplaneInDoze": {
+      "type": "boolean",
+      "value": false
+    },
+    "turnOffBluetoothInDoze": {
+      "type": "boolean",
+      "value": false
+    },
+    "turnOffGPSInDoze": {
+      "type": "boolean",
+      "value": false
+    },
+    "turnOffAllSensorsInDoze": {
+      "type": "boolean",
+      "value": false
+    },
+    "turnOffBiometricsInDoze": {
+      "type": "boolean",
+      "value": false
+    },
+    "turnOnBatterySaverInDoze": {
+      "type": "boolean",
+      "value": false
+    },
+    "disableStats": {
+      "type": "boolean",
+      "value": false
+    },
+    "disableLogcat": {
+      "type": "boolean",
+      "value": false
+    },
+    "showDozeWhitelistWarning": {
+      "type": "boolean",
+      "value": false
+    },
+    "dozeAppBlockList": {
+      "type": "stringSet",
+      "value": [
+        "com.example.Old.app",
+        "com.example.game",
+        "org.example.chat"
+      ]
+    },
+    "notificationBlockList": {
+      "type": "stringSet",
+      "value": [
+        "net.example.news_reader"
+      ]
+    },
+    "customDozePeriods": {
+      "type": "stringSet",
+      "value": [
+        "22:30-07:00"
+      ]
+    },
+    "idle_to": {
+      "type": "string",
+      "value": "3600000"
+    },
+    "light_idle_to": {
+      "type": "string",
+      "value": "120000"
+    },
+    "useQuickDoze": {
+      "type": "boolean",
+      "value": true
+    }
+  }
+}

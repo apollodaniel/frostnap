@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.core.settings
 
+import io.github.apollodaniel.frostnap.core.automation.AutomationSettings
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -34,7 +35,19 @@ data class Settings(
     /** When it comes, in minutes after midnight. */
     val updateTime: Int = 20 * 60,
     /** The identifier of the profile that the quick settings tile switches. It may be of a profile that is gone. */
-    val tileProfile: String? = null
+    val tileProfile: String? = null,
+    /** The first use has not ended. Only a phone without settings starts with it, so a file of before never brings it up. */
+    val firstUse: Boolean = false,
+    /** The other apps that may start profiles. */
+    val automation: AutomationSettings = AutomationSettings(),
+    /** With the screen off, nothing happens until the music ends. Without it, only the app that plays is left alone. */
+    val waitForMusic: Boolean = false,
+    /** The same, while other devices use the connection of the phone. */
+    val waitForSharing: Boolean = false,
+    /** The same, until the charger is disconnected. Without it, the apps freeze, and there is no Doze. */
+    val waitForCharger: Boolean = false,
+    /** The app on the screen is not frozen when it turns off. */
+    val keepOpenApp: Boolean = true
 ) {
     /** Something has to happen when the screen turns off. */
     val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }
@@ -44,6 +57,9 @@ data class Settings(
 
     /** Android only tells about the screen and the battery to an app that is running, so Frostnap has to be there. */
     val needsService: Boolean get() = watchesScreen || watchesPower
+
+    /** Whoever has a profile does not need help to make the first one. */
+    val showsFirstUse: Boolean get() = firstUse && profiles.isEmpty()
 
     companion object {
         const val CURRENT_VERSION = 1
