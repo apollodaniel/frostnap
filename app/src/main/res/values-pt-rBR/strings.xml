@@ -168,6 +168,7 @@
     <string name="freeze_again_no_access">O Shizuku não está rodando. Os apps voltam a congelar quando ele voltar.</string>
     <plurals name="update_stuck">
         <item quantity="one">%1$d app não pôde ser descongelado</item>
+        <item quantity="many">%1$d apps não puderam ser descongelados</item>
         <item quantity="other">%1$d apps não puderam ser descongelados</item>
     </plurals>
     <string name="store_did_not_open">Não abriu: %1$s</string>
