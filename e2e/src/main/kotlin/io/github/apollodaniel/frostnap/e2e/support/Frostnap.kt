@@ -185,13 +185,15 @@ object Frostnap {
 
     /** Leaves only this app in the list. The field is at the top, so a list that was scrolled goes back first. */
     fun search(text: String) {
-        // The home screen opens on the profiles.
-        if (hasTag("tab_apps") && !find("tab_apps").isSelected) tap("tab_apps")
         // In the editor of a profile, the field comes after the other choices.
         var direction = if (hasTag("saveProfile")) Direction.DOWN else Direction.UP
         Device.waitUntil("the search to have $text") {
-            val field = Device.ui.findObject(By.res("search"))
-            if (field == null) {
+            // The home screen opens on the profiles. Each time, because a message of Android over the screen can take the tap.
+            val otherTab = Device.ui.findObject(By.res("tab_apps"))?.takeIf { !it.isSelected }
+            val field = if (otherTab == null) Device.ui.findObject(By.res("search")) else null
+            if (otherTab != null) {
+                otherTab.click()
+            } else if (field == null) {
                 if (!scroll(direction)) direction = Direction.reverse(direction)
             } else if (field.text != text) {
                 field.text = text
