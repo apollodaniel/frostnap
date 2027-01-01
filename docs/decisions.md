@@ -4,7 +4,7 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 ## Access
 
-**Shizuku comes first.** It gives the access of ADB on a phone without root, which is what most people have. Root and Dhizuku come later, behind the same interface.
+**Shizuku comes first.** It gives the access of ADB on a phone without root, which is what most people have. Root is the other choice, behind the same interface, and Dhizuku comes later. The person chooses: Frostnap suggests one, but never changes it by itself, because a phone that quietly lost an access is a phone with apps that nobody can unfreeze.
 
 **Privileged work runs in a user service.** Shizuku can also start loose commands with `newProcess`, but plans to remove it. A service has typed calls, and each call returns an answer that the app checks.
 
@@ -24,7 +24,7 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **Android's exemption from suspension is respected until the person says otherwise.** Some apps have a mark that makes Android refuse to suspend them. Frostnap did not put it there, so it explains what is going on and offers a button that clears the mark.
 
-**Hiding waits for root.** The shell user cannot hide apps.
+**Hiding needs root.** The shell user cannot hide apps, so the choice only shows up where the access allows it.
 
 ## Screen off and Doze
 

@@ -1,6 +1,6 @@
 # Security policy
 
-Frostnap runs commands with elevated access through Shizuku, so security reports are taken seriously.
+Frostnap runs commands with elevated access through Shizuku or root, so security reports are taken seriously.
 
 ## Report a problem
 

@@ -1,6 +1,6 @@
 # Install Frostnap
 
-Frostnap needs Android 12 or newer and [Shizuku](https://shizuku.rikka.app/). Root is not needed.
+Frostnap needs Android 12 or newer and [Shizuku](https://shizuku.rikka.app/). Root is not needed. If your phone has it, see [With root](#with-root).
 
 > [!NOTE]
 > There is no release yet. Until then, the only APKs are the test ones attached to [pull requests](https://github.com/apollodaniel/frostnap/pulls).
@@ -19,6 +19,10 @@ Without root, Android stops Shizuku when the phone restarts. Since Shizuku 13.6.
 2. Open it and allow the installation if Android asks.
 3. Open Frostnap. The first screen says what is missing, one step at a time.
 4. Tap **Allow access** and confirm in the Shizuku window.
+
+### With root
+
+Shizuku is not needed. Open **Settings → Access** in Frostnap, choose **Root**, and allow Frostnap when the app that manages root asks. If it does not ask, open it, allow Frostnap there, and tap **Try again**. From then on, Frostnap starts by itself after a restart.
 
 ## 3. Turn off Hail and EnforceDoze
 
@@ -42,7 +46,13 @@ adb shell pm unsuspend com.example.app
 adb shell pm enable com.example.app
 ```
 
-The last one lets it work in the background again:
+An app that was hidden needs root:
+
+```bash
+adb shell su -c "pm unhide com.example.app"
+```
+
+This one lets a suspended app work in the background again:
 
 ```bash
 adb shell cmd appops set com.example.app RUN_ANY_IN_BACKGROUND default

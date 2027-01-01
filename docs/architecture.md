@@ -29,6 +29,22 @@ Frostnap (normal app)                     Privileged process (ADB or root)
 - `ConnectionRequest` asks Shizuku for its connection when the app comes back to the screen, and, while `ScreenService` runs, each time the screen turns on or off. On Android 17, Shizuku 13.6.0 does not tell the apps that are already open that it started ([RikkaApps/Shizuku#1988](https://github.com/RikkaApps/Shizuku/issues/1988)).
 - `AccessSnapshot.toState()`, in `:core`, turns what is known about Shizuku into the one state the home screen shows.
 
+## Access through root
+
+`ChosenAccess` holds the access that the settings name, and the rest of the app talks only to it. `AccessKind`, in `:core`, says what each one can do, and the screens ask for the ability and not for the name. When the access fails, the home screen says so, and nothing else takes its place.
+
+```text
+RootAccess ─► su ─► app_process ─► RootMain ─► PrivilegedService
+     ▲                                │
+     └───────── RootProvider ◄────────┘  the connection, taken only from root
+```
+
+- `RootAccess` starts `su` and writes one command into it. `RootCommand`, in `:core`, builds it from the path of the APK and the name of the app, and refuses anything that a shell could understand. The command first says who the shell runs as, which tells a refusal from a service that did not start.
+- `RootMain` does what Shizuku does for its services: it makes the same `PrivilegedService`, with the same calls, and hands it over. It ends when the app does.
+- `RootProvider` can be reached from outside, so it checks the user that Android gives for the caller. It takes a service only from the user 0, and only while root is the chosen access.
+- After a refusal, `RootAccess` waits for the button to try again, because each `su` may open a window. It asks once more when the app starts, which is how it comes back after a restart.
+- Android changes the apps in the name of the shell for both Shizuku and root, so each one can unfreeze what the other froze. Only root can hide an app and bring it back. `Freezer.changeAccess` unfreezes what the new access could not, in the same turn in which it writes the choice. If some app stays frozen, the access does not change, and the person decides.
+
 ## Freezing an app
 
 ```text
@@ -39,7 +55,7 @@ tap ─► FreezeActions ─► Freezer ─► RecordStore: what the app was lik
 - `Freezer` makes one change at a time, and a whole profile is one change. It writes the record **before** it asks the service to freeze, and removes the entry of each app that the service refuses.
 - All the apps of a change go in one call, and each one has its own answer. If Android refuses the call because of one app, the service tries them one by one.
 - `PrivilegedService` trusts nothing it receives. It checks the package name, reads again who is protected, and confirms the result with the system. If a step fails, it gives back what it had changed.
-- To suspend, it restricts the apps in the background, suspends all of them in one call, and then closes them, which is the slow part. To disable, it closes the app and changes its enabled state.
+- To suspend, it restricts the apps in the background, suspends all of them in one call, and then closes them, which is the slow part. To disable, it closes the app and changes its enabled state. To hide, which only root can, it closes the app and marks it as hidden.
 - `RoleReader` finds the launcher, the keyboards, the phone app and the others that are never frozen, and `ProtectedApps`, in `:core`, says why. When it cannot tell which keyboards are in use, it protects all of them.
 - When the app opens, or when any package changes, `Freezer.refresh` compares the record with the system. An app unfrozen by something else gets back its background setting, and leaves the record.
 - `SystemCalls` has every call that is not public. They are found by name, and the arguments of the suspend call are filled by type, because their number changed in Android 15.
@@ -85,6 +101,7 @@ A store cannot update an app that is frozen, and deep Doze stops its downloads. 
 
 ## Behavior of Android and Shizuku to know about
 
+- **A hidden app is missing from every normal list**, also for the privileged process. It is only in the list that includes removed packages, where it still counts as installed.
 - **Only some exceptions cross from the privileged process to the app.** With any other, the app gets an empty answer, as if the call had worked. `PrivilegedService` turns them into one that crosses.
 - **The Shizuku library forgets its listeners** right after it reports that the service died. A new connection asked for inside that notice is lost, so `ShizukuAccess` waits for the next turn of the main thread.
 - **A service that dies while it is starting** stays registered in Shizuku for 30 seconds. Connecting again can take that long.
