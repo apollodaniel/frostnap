@@ -104,6 +104,7 @@ shortcut ─► SwitchActivity ─┴► ProfileSwitch: wait for the access ─�
 - **On the lock screen, Android can wait for the phone to be unlocked** before it ends a Doze that is not forced. Ending a forced one does not wait.
 - **Android 12 and 12L do not tell the ADB user which app plays audio** in the call for it. The report of `dumpsys audio` does.
 - **A tile that is unavailable takes no taps.** That is why the tile of Frostnap is only off when something is missing.
+- **Android gives up on a tile whose app dies several times in a row**, until the panel rests for a while. The tests of the tile close the app as few times as they can.
 - **Android repeats the last `ACTION_BATTERY_CHANGED`** to whoever registers for it, and only what was saved tells if it is a change.
 - **Android takes a while to write the state of the packages to the storage.** The tests wait before they restart the device.
 

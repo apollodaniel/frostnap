@@ -159,17 +159,23 @@ object Frostnap {
 
     fun has(selector: BySelector): Boolean = Device.ui.hasObject(selector.pkg(Device.target))
 
-    /** False at the end of the list. */
+    /**
+     * False at the end of the list, which is when nothing moves. The answer of UiAutomator is not enough: it can say that
+     * the list ended after a gesture that moved it.
+     */
     private fun scroll(direction: Direction): Boolean = try {
         Device.ui.findObject(By.pkg(Device.target).scrollable(true))?.run {
             // The list goes under the title, and a gesture that starts on the title moves nothing.
             setGestureMarginPercentage(0.2f)
-            scroll(direction, 0.5f)
+            val before = places()
+            scroll(direction, 0.5f) || places() != before
         } ?: false
     } catch (_: StaleObjectException) {
         // The screen changed. The next try sees the new one.
         true
     }
+
+    private fun UiObject2.places() = findObjects(By.clickable(true)).map { it.resourceName to it.visibleBounds }
 
     /** The tree can change between finding an element and using it. */
     private fun <T> retryWhenStale(action: () -> T): T {

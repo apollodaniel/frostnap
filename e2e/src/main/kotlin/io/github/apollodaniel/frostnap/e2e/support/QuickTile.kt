@@ -10,10 +10,7 @@ object QuickTile {
     /** What the tile shows, as the system keeps it. */
     data class Look(val label: String, val subtitle: String, val on: Boolean)
 
-    /**
-     * Once is enough, and no test takes it away: when a tile is removed and added again, Android can go on talking to the
-     * service with the key of the old one, and then refuses what the tile says.
-     */
+    /** It stays there for the next tests. Adding it again changes nothing. */
     fun add() {
         Device.run("cmd statusbar add-tile $component")
     }
