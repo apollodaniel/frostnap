@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.e2e.triggers
 
+import android.os.Build
 import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
@@ -62,6 +63,10 @@ class ShortcutTest : E2eTest() {
 
     @Test
     fun shortcut_followsTheProfile() {
+        // The home screen holds a new shortcut, with the name it had then, until the person goes there.
+        // A name that changes before that only shows after the home screen starts again, which is not up to Frostnap.
+        HomeScreen.find("Night")
+
         Frostnap.open()
         Frostnap.tap("editProfile")
         Frostnap.type("profileName", "Evening")
@@ -74,7 +79,13 @@ class ShortcutTest : E2eTest() {
         Frostnap.tap("deleteProfile")
         Frostnap.tap("confirm")
         Frostnap.find("noProfile")
-        assertEquals("This profile was deleted", tap("Evening"))
+        // Frostnap gives the reason to Android. The home screen shows it up to Android 14, and newer ones can have a message of their own.
+        val reason = "This profile was deleted"
+        Device.waitUntil("Android to have the reason") { "disabledMessage=$reason," in Device.run("dumpsys shortcut") }
+        val message = tap("Evening")
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM || message != "Shortcut isn't available") {
+            assertEquals(reason, message)
+        }
     }
 
     private fun tap(label: String): String {
