@@ -76,6 +76,7 @@ fun FrostnapUi(
     val profiles by freezer.profiles.collectAsStateWithLifecycle(null)
     val problems by freezer.problems.collectAsStateWithLifecycle()
     val busy by actions.busy.collectAsStateWithLifecycle()
+    val canPin = remember(shortcuts) { shortcuts.areSupported }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val lists = rememberSaveableStateHolder()
@@ -175,7 +176,7 @@ fun FrostnapUi(
                             onOpenApp = { open(Screen.APP, it.name) },
                             onUnfreezeAndOpen = actions::unfreezeAndOpen,
                             onEdit = { open(Screen.EDITOR, item.profile.id) },
-                            onPin = { shortcuts.pin(item.profile) }.takeIf { shortcuts.areSupported },
+                            onPin = { shortcuts.pin(item.profile) }.takeIf { canPin },
                             onDelete = { actions.deleteProfile(item.profile) },
                             onBack = back,
                             modifier = root
