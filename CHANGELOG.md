@@ -8,6 +8,9 @@ Nothing has been released yet.
 
 ### Added
 
+- A quick settings tile that freezes or unfreezes the profile you choose, and shows its state.
+- Shortcuts on the home screen, one for each profile you want there.
+- Profiles that freeze when the charger is connected or disconnected, or when the battery falls below a percentage.
 - When the screen turns off: freezes the profiles you choose, except the apps in use or playing audio, and then enters deep Doze. You choose how long to wait, and if a profile is unfrozen when the screen turns on.
 - A history of what happened each time the screen turned off, with the reason for what was left alone.
 - Profiles: groups of apps that freeze together with one tap, each with its own color and mode. An app can be in several, and a frozen one can be opened from there.

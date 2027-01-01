@@ -62,7 +62,7 @@ screen off ─► ScreenService ─► ScreenOff: wait ─► who is in use ─�
 screen on  ─►       └────────► ScreenOff: end Doze ─► unfreeze the profiles that ask for it
 ```
 
-- `ScreenService` is a foreground service, because Android only tells about the screen to an app that is running. It runs while Doze or a profile needs it, and starts again after a restart or an update. It hands the events to `ScreenOff` one at a time.
+- `ScreenService` is a foreground service, because Android only tells about the screen to an app that is running. It runs while Doze or a profile needs the screen or the power, and starts again after a restart or an update. It hands the events to `ScreenOff` one at a time.
 - `ScreenOff` has the order and the reasons, and knows nothing about Android, so unit tests can turn the screen on between any two steps. Before each step it checks if the screen is still off.
 - `DeviceIdle`, in the privileged process, forces Doze and lets go of it in the same call. With the screen off and no charger, the phone stays in Doze, and from then on Android ends it by itself when the screen turns on, even if Frostnap is gone.
 - With the charger connected, Android would wake up at once, so Doze is not asked for.
@@ -70,6 +70,23 @@ screen on  ─►       └────────► ScreenOff: end Doze ─�
 - A profile that is unfrozen with the screen is only unfrozen if the screen froze it. One that was frozen by hand stays.
 - The app on the screen and the ones that play audio are not frozen. If the system does not say which ones they are, nothing is frozen.
 - `HistoryStore` keeps the last 100 times in `history.json`. Each one is written before Doze is asked for, so if the app is closed in that instant, it knows that there may be a Doze to end. The time in Doze counts only what Frostnap saw.
+
+## Starting a profile without opening the app
+
+```text
+charger, battery ─► ScreenService ─► PowerWatch ─► PowerTriggers ─► PowerStore, and then Freezer
+tile ─► SwitchTile ─────────┐
+shortcut ─► SwitchActivity ─┴► ProfileSwitch: wait for the access ─► FreezeActions ─► Freezer
+```
+
+- `PowerMemory`, in `:core`, compares each reading of the power with the last one and says which profiles start. The battery fires when it crosses the limit of a profile, and again only after it was above that limit.
+- The last reading is in `power.json`, and is written **before** anything is frozen. A restart of the app or of the phone does not repeat a change, and a change that came without access is lost instead of arriving late. When no profile waits for the power, the reading is forgotten, so the next one is where it starts.
+- `PowerWatch` only listens to `ACTION_BATTERY_CHANGED`, which has the charger and the level together. It is registered only while a profile needs it.
+- As with the screen, the app that is open and the ones that play audio are left alone, and nothing is frozen if the system does not say which ones they are.
+- A tap on the tile or on a shortcut may be what starts the process, and Shizuku needs a moment to hand its connection over. `ShizukuAccess.await` waits up to a few seconds, and then says what is missing.
+- Without access, the tile says it under the name of the profile, and a tap opens the app. The shortcut says it in a short message and opens the app too. For the charger and the battery, the notification of the service does.
+- `SwitchActivity` shows nothing and is not exported: Android opens a shortcut as the app that made it. It is in a task of its own, so that it does not close the screens of the app.
+- `ProfileShortcuts` follows the profiles. A new name or color changes the shortcut, and the one of a deleted profile stays in gray, because Android does not let an app remove it.
 
 ## Behavior of Android and Shizuku to know about
 
@@ -86,6 +103,8 @@ screen on  ─►       └────────► ScreenOff: end Doze ─�
 - **A forced Doze does not end when the screen turns on, but it does when the phone moves.** The first needs `unforce`. After the second, the phone is awake and Android still says that it is forced, so the state to read is the one of deep Doze.
 - **On the lock screen, Android can wait for the phone to be unlocked** before it ends a Doze that is not forced. Ending a forced one does not wait.
 - **Android 12 and 12L do not tell the ADB user which app plays audio** in the call for it. The report of `dumpsys audio` does.
+- **A tile that is unavailable takes no taps.** That is why the tile of Frostnap is only off when something is missing.
+- **Android repeats the last `ACTION_BATTERY_CHANGED`** to whoever registers for it, and only what was saved tells if it is a change.
 - **Android takes a while to write the state of the packages to the storage.** The tests wait before they restart the device.
 
 ## Settings
