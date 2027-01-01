@@ -27,6 +27,8 @@ class Sleeper private constructor(val name: String, val label: String, private v
         Device.run("pm uninstall $name")
     }
 
+    fun isHidden(): Boolean = "hidden=true" in userState()
+
     /** Opens it and waits until its service runs. */
     fun wake() {
         Device.run("am start -W -n $name/$PACKAGE.SleeperActivity")
@@ -69,6 +71,7 @@ class Sleeper private constructor(val name: String, val label: String, private v
 
     /** Nothing frozen, restricted or marked, whatever an earlier test left. */
     fun reset() {
+        if (isHidden()) Device.run("su 0 pm unhide $name")
         install()
         Device.run("pm unsuspend --user 0 $name")
         Device.run("pm default-state --user 0 $name")

@@ -14,6 +14,7 @@ enum class Status(val tag: String) {
     NOT_INSTALLED("status_notInstalled"),
     NOT_RUNNING("status_notRunning"),
     NEEDS_PERMISSION("status_needsPermission"),
+    CONNECTING("status_connecting"),
     READY("status_ready")
 }
 
@@ -62,8 +63,9 @@ object Frostnap {
         }
     }
 
-    /** Opens the app with Shizuku running and the permission given. */
+    /** Opens the app with Shizuku running and the permission given, or with root in the tests that ask for it. */
     fun openConnected() {
+        if (Root.allowing) return openWithRoot()
         Shizuku.start()
         reopen()
         val answers = listOf(Status.READY.tag, Status.NEEDS_PERMISSION.tag)
@@ -73,6 +75,24 @@ object Frostnap {
             Shizuku.allow()
         }
         waitForStatus(Status.READY)
+    }
+
+    private fun openWithRoot() {
+        // It is one of the apps that are never frozen, so the tests of the list look for it.
+        Shizuku.install()
+        reopen()
+        chooseAccess("root")
+        waitForStatus(Status.READY)
+    }
+
+    /** From the home screen, and back to it. */
+    fun chooseAccess(name: String) {
+        tap("openSettings")
+        tap("openAccess")
+        if (!find("access_$name").let { it.isChecked || it.isSelected }) tap("access_$name")
+        waitUntilChosen("access_$name")
+        tap("back")
+        tap("back")
     }
 
     fun currentStatus(): String = retryWhenStale { Device.ui.findObject(By.res(Regex("$HOME.*").toPattern()))?.resourceName ?: "none" }

@@ -27,6 +27,8 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['access.WithoutShizukuTest'] },
     { do: 'test', tests: ['access.PermissionTest', 'access.ConnectionTest'] },
     { do: 'test', tests: ['freeze.FreezeTest', 'profiles.ProfileTest'] },
+    // They skip themselves where the image has no su.
+    { do: 'test', tests: ['root.RootTest', 'root.RootFreezeTest', 'root.RootProfileTest'] },
   ],
   lifecycle: [
     { do: 'test', tests: ['lifecycle.LaunchTest', 'lifecycle.SettingsTest'] },
@@ -57,6 +59,10 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['updates.InstallationTest', 'updates.UpdateRestartTest#before_opensTheWindow'] },
     { do: 'reboot' },
     { do: 'test', tests: ['updates.UpdateRestartTest#after_theAppsFreezeAgain', 'screen.ScreenServiceTest'] },
+    { do: 'test', tests: ['root.RootScreenRestartTest#before_choosesWhatToDo', 'root.RootFrozenRestartTest#before_freezes'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['root.RootScreenRestartTest#after_worksWithoutOpeningTheApp', 'root.RootFrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
+    { do: 'test', tests: ['root.RootScreenOffTest'] },
   ],
   upgrade: [
     { do: 'installBaseline' },

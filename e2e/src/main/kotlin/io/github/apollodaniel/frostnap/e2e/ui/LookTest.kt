@@ -102,6 +102,9 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.tap("openHistory")
         checkScreen("history", "runDoze")
         Frostnap.tap("back")
+        Frostnap.tap("openAccess")
+        checkScreen("access", "accessChange")
+        Frostnap.tap("back")
         Frostnap.tap("back")
 
         Frostnap.tap("openAbout")

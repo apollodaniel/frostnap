@@ -15,7 +15,7 @@ import org.junit.Before
 import org.junit.Test
 
 /** What happens when the screen turns off, on a phone that is not charging. */
-class ScreenOffTest : E2eTest() {
+open class ScreenOffTest : E2eTest() {
     private val apps = List(3) { Sleeper(it + 1) }
 
     @Before

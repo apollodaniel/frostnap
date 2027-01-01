@@ -11,7 +11,7 @@ import org.junit.Before
 import org.junit.Test
 
 /** What a person does with a group of apps, checked against what Android says about each one. */
-class ProfileTest : E2eTest() {
+open class ProfileTest : E2eTest() {
     private val game = Sleeper(1)
     private val chat = Sleeper(2)
     private val mail = Sleeper(3)
