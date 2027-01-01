@@ -136,7 +136,7 @@ jobs:
           path: out/screens
           if-no-files-found: ignore
           retention-days: 14
-      - name: Keep the evidence of what failed
+      - name: Keep the evidence of what failed, and what the tests measured
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -144,5 +144,6 @@ jobs:
           path: |
             out/evidence
             out/failures
+            out/notes
           if-no-files-found: ignore
           retention-days: 14

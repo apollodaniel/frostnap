@@ -36,14 +36,24 @@ tap ─► FreezeActions ─► Freezer ─► RecordStore: what the app was lik
                            └─────► PrivilegedService: checks again, then freezes
 ```
 
-- `Freezer` makes one change at a time. It writes the record **before** it asks the service to freeze, and removes the entry if the service refuses.
+- `Freezer` makes one change at a time, and a whole profile is one change. It writes the record **before** it asks the service to freeze, and removes the entry of each app that the service refuses.
+- All the apps of a change go in one call, and each one has its own answer. If Android refuses the call because of one app, the service tries them one by one.
 - `PrivilegedService` trusts nothing it receives. It checks the package name, reads again who is protected, and confirms the result with the system. If a step fails, it gives back what it had changed.
-- To suspend, it restricts the app in the background, closes it, and then suspends it. To disable, it closes the app and changes its enabled state.
+- To suspend, it restricts the apps in the background, suspends all of them in one call, and then closes them, which is the slow part. To disable, it closes the app and changes its enabled state.
 - `RoleReader` finds the launcher, the keyboards, the phone app and the others that are never frozen, and `ProtectedApps`, in `:core`, says why. When it cannot tell which keyboards are in use, it protects all of them.
 - When the app opens, or when any package changes, `Freezer.refresh` compares the record with the system. An app unfrozen by something else gets back its background setting, and leaves the record.
 - `SystemCalls` has every call that is not public. They are found by name, and the arguments of the suspend call are filled by type, because their number changed in Android 15.
 
 The record is `frozen.json`, separate from the settings. If it is damaged, a copy stays next to it as `frozen.json.damaged`.
+
+## Profiles
+
+A profile is a name, a color, a mode and a list of apps, and lives in the settings. Whether it is active is in the record, next to what it froze, so both are always written together.
+
+- Each entry of the record says if the app was frozen by hand or by a profile. `heldOnlyBy`, in `:core`, finds the apps that only one profile keeps frozen: those are the ones it gives back.
+- Changing an active profile unfreezes what leaves it and freezes what comes in. A new mode freezes the apps again. An app that two active profiles ask for keeps the mode it was first frozen with.
+- An app that cannot be unfrozen stays in the profile, and the profile cannot be deleted until it is free.
+- An app opened from an active profile stays free until the profile freezes again, and then it goes back to it.
 
 ## Behavior of Android and Shizuku to know about
 
@@ -55,11 +65,12 @@ The record is `frozen.json`, separate from the settings. If it is damaged, a cop
 - **Opening an app in the instant Shizuku starts** can leave `am start -W` waiting forever. The tests wait 3 seconds after starting Shizuku.
 
 - **An app can carry a mark that exempts it from suspension**, since Android 14 (`SYSTEM_EXEMPT_FROM_SUSPENSION`). Android then refuses to suspend it, without an error.
+- **Android suspends a whole list of apps in one call.** It continues when it refuses one of them, and answers with the names it refused, including those that are not installed. Closing the apps takes much longer than suspending them.
 - **Android takes a while to write the state of the packages to the storage.** The tests wait before they restart the device.
 
 ## Settings
 
-They are in one JSON file, written with Jetpack DataStore. `SettingsCodec`, in `:core`, reads and writes it. Fields it does not know are ignored, so an older version of the app can read a newer file. If the file is damaged, the app goes back to the defaults instead of failing to open.
+They are in one JSON file, written with Jetpack DataStore. `SettingsCodec`, in `:core`, reads and writes it. Fields it does not know are ignored, so an older version of the app can read a newer file. If the file is damaged, the app goes back to the defaults instead of failing to open, and a copy stays as `settings.json.damaged`.
 
 ## What the app does not have
 
