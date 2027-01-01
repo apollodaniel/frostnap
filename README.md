@@ -35,6 +35,7 @@ Frostnap is a free Android app that brings two jobs into one place: freezing app
 | Daily update window: one tap unfreezes and opens the store, then everything freezes again | Planned for 0.1 |
 | Turn off radios and sensors during Doze, and restore exactly what was on | Planned for 0.2 |
 | Import from Hail and EnforceDoze | Planned for 0.2 |
+| Start a profile from [Tasker, MacroDroid and Automate](docs/automation.md), only from the apps you allow | Done |
 | Root and Dhizuku | Planned for 1.0 |
 
 The [roadmap](docs/roadmap.md) has the details of each one.

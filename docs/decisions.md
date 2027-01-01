@@ -46,6 +46,10 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **Only a tap may close the app in use.** The charger and the battery leave it alone, as the screen does. The tile and the shortcut freeze everything, because the person has just asked for it.
 
+**Other apps come in through a provider or an activity, and not through a broadcast.** A receiver cannot tell who sent a broadcast: only since Android 14, and only if the sender agrees. For a provider, Android gives the user identifier of the caller, and for an activity it checks the package that started it, on every version from 12 on. Tasker and Automate can use the first, and MacroDroid the second.
+
+**An allowed app is its packages and its signature.** Apps that share a user identifier look the same to Android, so they are allowed together or not at all. A secret word in the request was left out, because whoever reads it once can use it.
+
 ## Updates
 
 **The update window needs one tap.** The notification unfreezes the apps and opens the store. When the installations end, the window closes by itself.

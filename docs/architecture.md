@@ -88,6 +88,19 @@ shortcut ─► SwitchActivity ─┴► ProfileSwitch: wait for the access ─�
 - `SwitchActivity` shows nothing and is not exported: Android opens a shortcut as the app that made it. It is in a task of its own, so that it does not close the screens of the app.
 - `ProfileShortcuts` follows the profiles. A new name or color changes the shortcut, and the one of a deleted profile stays in gray, because Android does not let an app remove it.
 
+## Requests from automation apps
+
+```text
+provider call or query ─► AutomationProvider ─► user identifier of the caller ─┐
+intent ─► AutomationActivity ─► package that started it ───────────────────────┴► Automation ─► FreezeActions ─► Freezer
+```
+
+- Both are exported, and both only carry a request to `Automation`, which answers `refused` before it looks at anything else. What an app that is not allowed gets does not depend on what it asked. [automation.md](automation.md) has the names and the answers.
+- `Callers` asks Android for the packages behind a user identifier and for the SHA-256 of their certificates. `AutomationSettings`, in `:core`, compares them with what the person allowed. The shell, the system and other people on the phone are always refused.
+- `AutomationActivity` never reads the extras of the intent. The referrer that Android hands over is the package that it checked, but the caller can write another one in the extras, so the intent is replaced before the referrer is read.
+- Only one change runs at a time, and the others get `busy`. The permission is checked again after the wait for Shizuku.
+- The apps in use are left alone, as with the charger.
+
 ## Behavior of Android and Shizuku to know about
 
 - **Only some exceptions cross from the privileged process to the app.** With any other, the app gets an empty answer, as if the call had worked. `PrivilegedService` turns them into one that crosses.

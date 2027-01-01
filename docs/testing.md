@@ -53,7 +53,7 @@ The workflow is [`ci.yml`](../.github/workflows/ci.yml).
 | `static` | Secrets, commit messages, scripts, workflows, code format, Android lint |
 | `unit` | Unit tests and coverage |
 | `build` | Builds the APK and the tests, and compares the size with `main` |
-| `devices / access` | Android 12 to 17: Shizuku missing, stopped, denied, allowed, taken away, killed and restarted. Freezing: both modes, undo, protected apps, apps frozen by something else. Profiles: one tap for all, apps in two of them, one that fails, editing and deleting. The quick settings tile and the shortcuts, with the app closed and without Shizuku |
+| `devices / access` | Android 12 to 17: Shizuku missing, stopped, denied, allowed, taken away, killed and restarted. Freezing: both modes, undo, protected apps, apps frozen by something else. Profiles: one tap for all, apps in two of them, one that fails, editing and deleting. The quick settings tile and the shortcuts, with the app closed and without Shizuku. Requests from another app: allowed, not allowed, taken back, signed by someone else, and many at once |
 | `devices / lifecycle` | Android 12 to 17: launch, settings, rotation, the system closing the app, restart of the device. A restart with an app frozen, and with the phone set to enter Doze. The screen turning off and on: the order, interruptions, apps in use, the charger. The charger and the battery starting a profile once for each change, also after a restart |
 | `devices / ui` | Phone, tablet and foldable: light and dark, both languages, right to left, text at 200%, accessibility |
 | `devices / upgrade` | Updates from the last APK of `main` and checks that everything was kept |

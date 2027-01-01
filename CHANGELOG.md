@@ -8,6 +8,7 @@ Nothing has been released yet.
 
 ### Added
 
+- Tasker, MacroDroid, Automate and other apps can freeze and unfreeze your profiles. It is off until you turn it on, and only the apps you allow are accepted.
 - A quick settings tile that freezes or unfreezes the profile you choose, and shows its state.
 - Shortcuts on the home screen, one for each profile you want there.
 - Profiles that freeze when the charger is connected or disconnected, or when the battery falls below a percentage.
