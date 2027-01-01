@@ -52,7 +52,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         Device.waitUntil("the profiles") { Frostnap.hasTag("profile_$PROFILE") || Frostnap.hasTag("noProfile") }
         if (Frostnap.hasTag("noProfile")) {
             Frostnap.turnOnDoze()
-            Frostnap.createProfile(PROFILE, listOf(free, frozen), listOf("onScreenOff", "untilScreenOn"))
+            Frostnap.createProfile(PROFILE, listOf(free, frozen), listOf("onScreenOff", "untilScreenOn", "belowBattery"))
             turnScreenOffAndOn()
         }
         Frostnap.search(frozen.label)

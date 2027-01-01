@@ -1,0 +1,82 @@
+package io.github.apollodaniel.frostnap.e2e.triggers
+
+import io.github.apollodaniel.frostnap.e2e.support.Device
+import io.github.apollodaniel.frostnap.e2e.support.E2eTest
+import io.github.apollodaniel.frostnap.e2e.support.Frostnap
+import io.github.apollodaniel.frostnap.e2e.support.HomeScreen
+import io.github.apollodaniel.frostnap.e2e.support.Shizuku
+import io.github.apollodaniel.frostnap.e2e.support.Sleeper
+import io.github.apollodaniel.frostnap.e2e.support.Status
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Before
+import org.junit.Test
+
+/** The shortcut of a profile, from the button that makes it to the icon on the home screen. */
+class ShortcutTest : E2eTest() {
+    private val apps = listOf(Sleeper(1), Sleeper(2))
+
+    @Before
+    fun prepare() {
+        HomeScreen.clear()
+        apps.forEach { it.reset() }
+        Frostnap.clearData()
+        Frostnap.openConnected()
+        Frostnap.createProfile("Night", apps)
+        Frostnap.tap("profile_Night")
+        Frostnap.tap("pinProfile")
+        HomeScreen.accept()
+    }
+
+    @After
+    fun reset() {
+        HomeScreen.clear()
+        Frostnap.clearData()
+        apps.forEach { it.reset() }
+    }
+
+    @Test
+    fun shortcut_switchesTheProfileWithTheAppClosed() {
+        Device.ui.pressHome()
+        Frostnap.forceStop()
+        assertEquals("Night is frozen", tap("Night"))
+        Device.waitUntil("the apps to be frozen") { apps.all { it.isSuspended() } }
+
+        Frostnap.forceStop()
+        assertEquals("Night is unfrozen", tap("Night"))
+        Device.waitUntil("the apps to be free") { apps.none { it.isSuspended() } }
+        // Nothing of Frostnap covers the home screen.
+        HomeScreen.find("Night")
+        assertFalse(Frostnap.hasTag(Status.READY.tag))
+    }
+
+    @Test
+    fun withoutShizuku_saysWhatIsMissingAndOpensTheApp() {
+        Device.ui.pressHome()
+        Shizuku.stop()
+        Frostnap.forceStop()
+        assertEquals("Night did not change. Start Shizuku.", tap("Night"))
+        Frostnap.waitForStatus(Status.NOT_RUNNING)
+    }
+
+    @Test
+    fun shortcut_followsTheProfile() {
+        Frostnap.open()
+        Frostnap.tap("editProfile")
+        Frostnap.type("profileName", "Evening")
+        Frostnap.tap("saveProfile")
+        HomeScreen.find("Evening")
+
+        Frostnap.open()
+        Frostnap.tap("deleteProfile")
+        Frostnap.tap("confirm")
+        Frostnap.find("noProfile")
+        assertEquals("This profile was deleted", tap("Evening"))
+    }
+
+    private fun tap(label: String): String {
+        val icon = HomeScreen.find(label)
+        return Device.messageAfter { icon.click() }
+    }
+}

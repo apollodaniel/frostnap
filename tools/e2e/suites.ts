@@ -27,18 +27,21 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['access.WithoutShizukuTest'] },
     { do: 'test', tests: ['access.PermissionTest', 'access.ConnectionTest'] },
     { do: 'test', tests: ['freeze.FreezeTest', 'profiles.ProfileTest'] },
+    { do: 'test', tests: ['triggers.TileTest', 'triggers.ShortcutTest'] },
   ],
   lifecycle: [
     { do: 'test', tests: ['lifecycle.LaunchTest', 'lifecycle.SettingsTest'] },
     { do: 'test', tests: [`${RESTART}#before_choosesAndConnects`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#before_freezes'] },
     { do: 'test', tests: ['screen.ScreenRestartTest#before_choosesWhatToDo'] },
+    { do: 'test', tests: ['triggers.PowerRestartTest#before_freezesWithTheCharger'] },
     { do: 'reboot' },
     // First, because the others open the app.
+    { do: 'test', tests: ['triggers.PowerRestartTest#after_theSameChargerDoesNotFreezeAgain'] },
     { do: 'test', tests: ['screen.ScreenRestartTest#after_worksWithoutOpeningTheApp'] },
     { do: 'test', tests: [`${RESTART}#after_keepsChoicesAndConnectsAgain`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
-    { do: 'test', tests: ['screen.ScreenOffTest'] },
+    { do: 'test', tests: ['screen.ScreenOffTest', 'triggers.PowerTest'] },
   ],
   ui: [{ do: 'test', tests: ['ui.LookTest'] }],
   coexist: [
