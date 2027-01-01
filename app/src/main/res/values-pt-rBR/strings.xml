@@ -154,6 +154,29 @@
     <string name="screen_no_access_title">O Shizuku não está rodando</string>
     <string name="screen_no_access_text">Nada é congelado quando a tela apaga. Toque para resolver.</string>
 
+    <string name="updates">Atualização dos apps</string>
+    <string name="reminder">Lembrar todo dia</string>
+    <string name="reminder_setting_text">Um toque descongela os apps e abre a loja. Eles voltam a congelar depois das atualizações.</string>
+    <string name="reminder_time">Horário</string>
+    <string name="update_now">Atualizar agora: %1$s</string>
+    <string name="channel_reminder">Lembrete para atualizar os apps</string>
+    <string name="reminder_title">Hora de atualizar seus apps</string>
+    <string name="reminder_text">Toque para descongelar e abrir: %1$s</string>
+    <string name="unfreezing">Descongelando os apps</string>
+    <string name="update_failed">Não deu para descongelar todos os apps. Há espaço livre no celular?</string>
+    <string name="update_no_access">O Shizuku não está rodando, então os apps continuam congelados</string>
+    <string name="freeze_again_no_access">O Shizuku não está rodando. Os apps voltam a congelar quando ele voltar.</string>
+    <plurals name="update_stuck">
+        <item quantity="one">%1$d app não pôde ser descongelado</item>
+        <item quantity="many">%1$d apps não puderam ser descongelados</item>
+        <item quantity="other">%1$d apps não puderam ser descongelados</item>
+    </plurals>
+    <string name="store_did_not_open">Não abriu: %1$s</string>
+    <string name="channel_window">Atualização dos apps</string>
+    <string name="window_title">Os apps estão livres para atualizar</string>
+    <string name="window_text">Eles voltam a congelar 5 minutos depois da última atualização, com a tela apagada</string>
+    <string name="freeze_again">Congelar de novo</string>
+
     <string name="theme">Tema</string>
     <string name="theme_system">Igual ao do sistema</string>
     <string name="theme_light">Claro</string>

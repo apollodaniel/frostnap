@@ -38,6 +38,8 @@ class LookTest(private val language: String, private val night: Boolean, private
             reset()
             suspendOutside()
         }
+        // Without a store, the settings do not show the part about the updates.
+        Sleeper.store.install()
         Device.run("cmd uimode night ${if (night) "yes" else "no"}")
         Device.run("settings put system font_scale $fontScale")
         mirror(mirrored)
@@ -52,6 +54,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         Device.waitUntil("the profiles") { Frostnap.hasTag("profile_$PROFILE") || Frostnap.hasTag("noProfile") }
         if (Frostnap.hasTag("noProfile")) {
             Frostnap.turnOnDoze()
+            Frostnap.turnOnReminder()
             Frostnap.createProfile(PROFILE, listOf(free, frozen), listOf("onScreenOff", "untilScreenOn"))
             turnScreenOffAndOn()
         }
@@ -68,6 +71,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         Device.run("settings put system font_scale 1.0")
         mirror(false)
         setLanguage("en")
+        Sleeper.store.uninstall()
     }
 
     @Test

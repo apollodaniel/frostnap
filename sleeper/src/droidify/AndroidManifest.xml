@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- The name that the real store gives to its screen. -->
+        <activity-alias
+            android:name="com.looker.droidify.MainActivity"
+            android:exported="true"
+            android:targetActivity="io.github.apollodaniel.frostnap.sleeper.SleeperActivity" />
+    </application>
+</manifest>

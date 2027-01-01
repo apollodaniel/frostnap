@@ -1,6 +1,7 @@
 package io.github.apollodaniel.frostnap
 
 import android.app.Application
+import android.util.Log
 import androidx.datastore.dataStoreFile
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
@@ -11,10 +12,13 @@ import io.github.apollodaniel.frostnap.screen.AndroidPhone
 import io.github.apollodaniel.frostnap.screen.HistoryStore
 import io.github.apollodaniel.frostnap.screen.ScreenOff
 import io.github.apollodaniel.frostnap.settings.SettingsStore
+import io.github.apollodaniel.frostnap.updates.UpdateReminder
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 
 /** Holds the few objects that live as long as the app does. */
@@ -34,5 +38,17 @@ class FrostnapApp : Application() {
     }
     val history by lazy { HistoryStore(dataStoreFile("history.json")) }
     val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this)) }
+    val reminder by lazy { UpdateReminder(this) }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
+
+    override fun onCreate() {
+        super.onCreate()
+        scope.launch {
+            try {
+                settings.settings.distinctUntilChangedBy { it.updateReminder to it.updateTime }.collect { reminder.update(it, freezer) }
+            } catch (e: IOException) {
+                Log.w("FrostnapUpdates", "The settings could not be read", e)
+            }
+        }
+    }
 }

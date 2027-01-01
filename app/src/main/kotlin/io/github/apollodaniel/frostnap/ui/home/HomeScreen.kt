@@ -22,6 +22,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +83,7 @@ class HomeActions(
     val onNewProfile: () -> Unit = {},
     val onRequestPermission: () -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onFreezeAgain: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onOpenAbout: () -> Unit = {}
 )
@@ -93,6 +95,7 @@ fun HomeScreen(
     profiles: List<ProfileItem>?,
     apps: List<AppItem>?,
     busy: Set<String>,
+    windowOpen: Boolean,
     snackbar: SnackbarHostState,
     on: HomeActions,
     modifier: Modifier = Modifier
@@ -137,7 +140,7 @@ fun HomeScreen(
                 bottomBar = tabs,
                 mainAction = { if (!profiles.isNullOrEmpty()) NewProfileButton(on.onNewProfile) }
             ) {
-                item(key = "status") { ReadyLine(state) }
+                item(key = "status") { if (windowOpen) WindowLine(on.onFreezeAgain) else ReadyLine(state) }
                 profileList(profiles, busy, on)
             }
 
@@ -146,7 +149,7 @@ fun HomeScreen(
                 var withSystem by rememberSaveable { mutableStateOf(false) }
                 val shown = remember(apps, query, withSystem) { apps?.matching(query, withSystem) }
                 ListPage(title, snackbar, modifier, actions = actions, bottomBar = tabs) {
-                    item(key = "status") { ReadyLine(state) }
+                    item(key = "status") { if (windowOpen) WindowLine(on.onFreezeAgain) else ReadyLine(state) }
                     item(key = "filters") { AppFilters(query, { query = it }, withSystem, { withSystem = it }) }
                     when {
                         shown == null -> item(key = "loading") { Loading() }
@@ -158,6 +161,24 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** While the apps are free, this is what matters most. */
+@Composable
+private fun WindowLine(onFreezeAgain: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("status_ready")
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(stringResource(R.string.window_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.window_text), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = onFreezeAgain, modifier = Modifier.align(Alignment.End).testTag("freezeAgain")) {
+                Text(stringResource(R.string.freeze_again))
             }
         }
     }
@@ -317,5 +338,5 @@ private fun Context.openShizuku() {
 private fun HomePreview() = FrostnapTheme {
     val game = AppItem("com.example.game", "Game", system = false, state = AppState.Frozen(FreezeMode.SUSPEND, 0))
     val profile = ProfileItem(Profile("1", "Games", ProfileColor.PURPLE, apps = setOf(game.name)), active = true, listOf(game))
-    HomeScreen(AccessState.Ready(Privilege.ADB), listOf(profile), listOf(game), emptySet(), SnackbarHostState(), HomeActions())
+    HomeScreen(AccessState.Ready(Privilege.ADB), listOf(profile), listOf(game), emptySet(), true, SnackbarHostState(), HomeActions())
 }

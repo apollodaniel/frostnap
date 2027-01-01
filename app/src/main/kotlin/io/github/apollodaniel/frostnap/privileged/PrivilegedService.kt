@@ -100,7 +100,8 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     }.single()
 
     override fun inUse(): Map<String, String> = answering {
-        system.playingApps().associateWith { SkipReason.PLAYING.name } + system.openApps().associateWith { SkipReason.IN_USE.name }
+        // An app that is open and also plays counts as one that plays, because that goes on with the screen off.
+        system.openApps().associateWith { SkipReason.IN_USE.name } + system.playingApps().associateWith { SkipReason.PLAYING.name }
     }
 
     override fun dozeState(): String = answering { idle.state() }

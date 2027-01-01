@@ -31,6 +31,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -105,6 +106,16 @@ class ScreenService : Service() {
         scope.launch { for (event in events) run(event) }
         // What the screen did before the connection was not handled yet.
         scope.launch { app.access.service.collect { if (it != null) send(if (power.isInteractive) Event.ON else Event.OFF) } }
+        // While the apps were being updated, nothing was done about the screen.
+        scope.launch {
+            app.freezer.windowOpen.drop(1).collect { open ->
+                if (open || power.isInteractive) return@collect
+                awake.acquire(STEPS_MS)
+                // The screen may be turning off right now, and until all of Android knows it, Doze does not last.
+                delay(SETTLE_MS)
+                if (!power.isInteractive) send(Event.OFF)
+            }
+        }
         scope.launch {
             app.access.state.collect { getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(it)) }
         }
@@ -188,6 +199,7 @@ class ScreenService : Service() {
         private const val CHANNEL = "screen"
         private const val NOTIFICATION = 1
         private const val STEPS_MS = 60_000L
+        private const val SETTLE_MS = 2_000L
         private val WAITS_MINUTES = listOf(1, 5, 15, 30, 30)
 
         /** Android only lets it start from the screen of the app, or right after a restart or an update. */

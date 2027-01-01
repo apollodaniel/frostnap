@@ -8,6 +8,7 @@ Nothing has been released yet.
 
 ### Added
 
+- A daily reminder to update your apps. One tap unfreezes them and opens the Play Store or Droid-ify, and they freeze again by themselves 5 minutes after the last update.
 - When the screen turns off: freezes the profiles you choose, except the apps in use or playing audio, and then enters deep Doze. You choose how long to wait, and if a profile is unfrozen when the screen turns on.
 - A history of what happened each time the screen turned off, with the reason for what was left alone.
 - Profiles: groups of apps that freeze together with one tap, each with its own color and mode. An app can be in several, and a frozen one can be opened from there.

@@ -62,6 +62,8 @@ class ScreenOff(
         val settings = settings.settings.first()
         val profiles = settings.profiles.filter { it.onScreenOff }
         if (profiles.isEmpty() && !settings.doze) return false
+        // Doze would stop the downloads. When the window closes, this is called again.
+        if (freezer.windowOpen.first()) return false
         withTimeoutOrNull(settings.screenOffDelay * 1_000L) { timesOn.first { it != started } }
         val on = { timesOn.value != started || phone.isScreenOn() }
         if (on()) return false

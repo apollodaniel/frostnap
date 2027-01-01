@@ -151,6 +151,30 @@
     <string name="screen_no_access_title">Shizuku is not running</string>
     <string name="screen_no_access_text">Nothing is frozen when the screen turns off. Tap to fix it.</string>
 
+    <string name="updates">Updating the apps</string>
+    <string name="reminder">Remind me every day</string>
+    <string name="reminder_setting_text">A tap unfreezes the apps and opens the store. They freeze again after the updates.</string>
+    <string name="reminder_time">Time</string>
+    <string name="update_now">Update now in %1$s</string>
+    <string name="play_store" translatable="false">Play Store</string>
+    <string name="droidify" translatable="false">Droid-ify</string>
+    <string name="channel_reminder">Reminder to update the apps</string>
+    <string name="reminder_title">Time to update your apps</string>
+    <string name="reminder_text">Tap to unfreeze them and open %1$s</string>
+    <string name="unfreezing">Unfreezing the apps</string>
+    <string name="update_failed">Could not unfreeze all the apps. Is there free space on the phone?</string>
+    <string name="update_no_access">Shizuku is not running, so the apps are still frozen</string>
+    <string name="freeze_again_no_access">Shizuku is not running. The apps freeze again when it is back.</string>
+    <plurals name="update_stuck">
+        <item quantity="one">%1$d app could not be unfrozen</item>
+        <item quantity="other">%1$d apps could not be unfrozen</item>
+    </plurals>
+    <string name="store_did_not_open">%1$s did not open</string>
+    <string name="channel_window">Updating the apps</string>
+    <string name="window_title">The apps are free to update</string>
+    <string name="window_text">They freeze again 5 minutes after the last update, with the screen off</string>
+    <string name="freeze_again">Freeze again</string>
+
     <string name="theme">Theme</string>
     <string name="theme_system">Follow the system</string>
     <string name="theme_light">Light</string>
