@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.util.Log
 import androidx.activity.compose.BackHandler
@@ -52,11 +54,11 @@ internal fun BackupItem(onOpen: () -> Unit) =
 fun BackupScreen(backups: Backups, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by backups.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { to ->
+    val saver = rememberLauncherForActivityResult(SaveInDownloads()) { to ->
         if (to != null) backups.save(to)
     }
     // Hail has two files.
-    val chooser = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { from ->
+    val chooser = rememberLauncherForActivityResult(ChooseFromDownloads()) { from ->
         if (from.isNotEmpty()) backups.read(from)
     }
     val leave = {
@@ -170,6 +172,20 @@ private fun ActionItem(title: String, text: String, tag: String, onClick: () -> 
     ) {
         Text(title)
     }
+}
+
+/** Where a copy is easy to find again. Only a suggestion: a phone that does not know this folder opens the last one. */
+private val downloads =
+    DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:${Environment.DIRECTORY_DOWNLOADS}")
+
+private class SaveInDownloads : ActivityResultContracts.CreateDocument("application/json") {
+    override fun createIntent(context: Context, input: String) =
+        super.createIntent(context, input).putExtra(DocumentsContract.EXTRA_INITIAL_URI, downloads)
+}
+
+private class ChooseFromDownloads : ActivityResultContracts.OpenMultipleDocuments() {
+    override fun createIntent(context: Context, input: Array<String>) =
+        super.createIntent(context, input).putExtra(DocumentsContract.EXTRA_INITIAL_URI, downloads)
 }
 
 private val OTHERS = mapOf("com.aistra.hail" to "Hail", "com.akylas.enforcedoze" to "EnforceDoze")

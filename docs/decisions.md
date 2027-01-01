@@ -48,6 +48,10 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **One JSON file and no database.** The app has few settings, and a file with a version number is easy to migrate, export and read.
 
+**An import shows everything first, and takes nothing away.** What another app has and Frostnap does not is on the list, by name. Profiles are added, or changed when the copy is of Frostnap itself. One that is active stays as it is, so that importing never freezes or unfreezes an app.
+
+**A file with one wrong value is refused.** To bring only a part of it would leave the person without knowing which one.
+
 **No internet permission.** The app cannot send data anywhere, and anyone can check it in the manifest. For the same reason there are no trackers, and proprietary libraries are not accepted.
 
 **Android 12 is the oldest version.** It is the first with dynamic colors, and every supported version is tested on each change to the app.

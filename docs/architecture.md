@@ -83,6 +83,19 @@ A store cannot update an app that is frozen, and deep Doze stops its downloads. 
 - While the window is open, `ScreenOff` does nothing, and a profile that is changed only freezes its new apps when the window closes. When it closes with the screen off, `ScreenOff` has its turn.
 - `Store` knows the page of each store that lists the updates. Neither is documented, so without it the main page opens, and a store that is not installed is not offered.
 
+## Backup and import
+
+```text
+file or copied list ─► BackupReader: whose is it, is every value right ─► Backup ─► plan: what would change ─► screen ─► apply
+```
+
+- `BackupReader`, in `:core`, accepts three kinds of file and refuses anything else with a reason. The files come from outside: they have a limit of 1 MiB and of 32 levels, and one wrong value refuses all of it.
+- `OwnFile` writes the settings as they are, inside a file with the name of the app and the number of the format. A new option goes along by itself, but one with a range needs its line in `isValid`, and a name in `ChangedOption` to be shown.
+- `EnforceDozeFile` has one table with every option of EnforceDoze: what it becomes, or what is lost without it. When Frostnap gets that option, only its line changes.
+- `HailFiles` reads the list that Hail copies, which has no tags, and its own `apps.json` and `tags.json`, which only root can reach. Hail saves no backup file.
+- `Backup.plan` compares it with the phone. Nothing that the person has is deleted, and an active profile does not change, so importing never freezes or unfreezes. `Backups` works it out again when the person confirms, in the turn of `Freezer`, because a profile may have become active since.
+- The test files follow what the code of the last three versions of each app writes.
+
 ## Behavior of Android and Shizuku to know about
 
 - **Only some exceptions cross from the privileged process to the app.** With any other, the app gets an empty answer, as if the call had worked. `PrivilegedService` turns them into one that crosses.

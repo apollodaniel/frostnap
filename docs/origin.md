@@ -13,6 +13,7 @@ Frostnap is a new app that grew out of two others. This page says what comes fro
 |---|---|---|
 | The right system call for each Android version to suspend and disable apps | `utils/HShizuku.kt` | Adapted in `SystemCalls.kt` |
 | Restricting the background when an app is suspended | `utils/HShizuku.kt` | Adapted in `PrivilegedService.kt` |
+| The format of the copied list and of its files | `HailData.kt`, `PagerFragment.kt` | Read by `HailFiles.kt`, written from scratch |
 
 What is different:
 
@@ -31,6 +32,7 @@ What is different:
 |---|---|---|
 | The commands that enter and leave Doze | `ForceDozeService.java` | Adapted in `DeviceIdle.kt` |
 | The Doze time settings | `DozeTunableHandler.java` | Planned |
+| The format of the backup, and the names and defaults of the options | `SettingsBackup.java`, `prefs.xml`, `prefs_doze_tunables.xml` | Read by `EnforceDozeFile.kt`, written from scratch |
 
 What is different:
 
