@@ -31,6 +31,9 @@ object AsShell {
     /** The apps on the screen and the ones that play audio, one by line, as the system tells them without a report to read. */
     fun inUse(): String = start("inUse")
 
+    /** All the sensors, with the camera and the microphone. No command changes them. Answers "on" or "off" as they are after it. */
+    fun sensors(on: Boolean? = null): String = start("sensors ${on ?: ""}")
+
     private fun start(arguments: String): String {
         val apk = InstrumentationRegistry.getInstrumentation().context.applicationInfo.sourceDir
         return Device.run("app_process -Djava.class.path=$apk / ${AsShell::class.java.name} $arguments").trim()
@@ -52,6 +55,10 @@ object AsShell {
         if (arguments[0] == "inUse") {
             attempt("tasks", ::printTasks)
             attempt("players", ::printPlayers)
+            return
+        }
+        if (arguments[0] == "sensors") {
+            attempt("sensors") { printSensors(arguments.getOrNull(1)?.toBoolean()) }
             return
         }
         val names = arguments.drop(1)
@@ -109,6 +116,12 @@ object AsShell {
             val (uid, state) = listOf("getClientUid", "getPlayerState").map { player!!.javaClass.getMethod(it).invoke(player) }
             println("player uid=$uid state=$state $player")
         }
+    }
+
+    private fun printSensors(on: Boolean?) {
+        val sensors = service("sensor_privacy", "android.hardware.ISensorPrivacyManager")
+        if (on != null) call(sensors, "setSensorPrivacy", !on)
+        println(if (call(sensors, "isSensorPrivacyEnabled") as Boolean) "off" else "on")
     }
 
     private fun timed(name: String, action: () -> Unit) = println("ms.$name=${measureNanoTime(action) / 1e6}")
