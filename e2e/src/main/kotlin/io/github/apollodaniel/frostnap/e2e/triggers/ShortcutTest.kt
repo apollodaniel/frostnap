@@ -66,6 +66,8 @@ class ShortcutTest : E2eTest() {
         Frostnap.tap("editProfile")
         Frostnap.type("profileName", "Evening")
         Frostnap.tap("saveProfile")
+        // Back in the profile, which means that it was saved.
+        Frostnap.find("editProfile")
         HomeScreen.find("Evening")
 
         Frostnap.open()

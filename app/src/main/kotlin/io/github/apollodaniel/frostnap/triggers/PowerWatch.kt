@@ -32,7 +32,9 @@ class PowerWatch(private val context: Context, private val triggers: PowerTrigge
             }
         }
         // It has the charger too, so there is no need for the notices of connected and disconnected.
-        ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        // Exported, because Android 12 and 13 do not say who sends this one, and would keep it from a receiver that is not.
+        // Only Android may send it.
+        ContextCompat.registerReceiver(context, receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_EXPORTED)
         try {
             for (reading in readings) handle(reading)
         } finally {
