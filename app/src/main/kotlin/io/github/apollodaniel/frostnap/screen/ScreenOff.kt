@@ -55,16 +55,16 @@ class ScreenOff(
         timesOn.value++
     }
 
-    /** Also when Shizuku comes back with the screen off. */
-    suspend fun turnedOff() {
+    /** Also when Shizuku comes back with the screen off. True when it is worth to try Doze [again] later. */
+    suspend fun turnedOff(): Boolean {
         val started = timesOn.value
-        if (done == started) return
+        if (done == started) return false
         val settings = settings.settings.first()
         val profiles = settings.profiles.filter { it.onScreenOff }
-        if (profiles.isEmpty() && !settings.doze) return
+        if (profiles.isEmpty() && !settings.doze) return false
         withTimeoutOrNull(settings.screenOffDelay * 1_000L) { timesOn.first { it != started } }
         val on = { timesOn.value != started || phone.isScreenOn() }
-        if (on()) return
+        if (on()) return false
 
         // The screen turned on without an answer from the service. What was left to undo is now up to this run.
         val open = openRuns()
@@ -72,12 +72,17 @@ class ScreenOff(
         seen = run.at
         if (!run.isEmpty) history.save(run)
         open.forEach { history.save(it.endUnseen(run.at)) }
-        if (service.value == null) return history.save(run.copy(noAccess = true))
+        if (service.value == null) {
+            history.save(run.copy(noAccess = true))
+            return false
+        }
 
         done = started
         if (profiles.isNotEmpty()) run = freeze(profiles, run, on)
         if (settings.doze) run = enterDoze(run, on)
         if (!run.isEmpty) history.save(run)
+        // The phone may have been moved in that very moment, as when it goes into a pocket.
+        return run.doze == DozeOutcome.FAILED
     }
 
     /** Also when Shizuku comes back with the screen on, because without it nothing could be undone. */
@@ -109,13 +114,14 @@ class ScreenOff(
         val run = current()?.takeIf { it.dozeSince == null } ?: return false
         if (phone.isScreenOn() || phone.isCharging()) return false
         val deep = ask("enter Doze again") { it.enterDoze() }?.let { DozeState.of(it) }?.isDeep == true
-        if (deep) history.save(run.copy(dozeSince = now()))
+        if (deep) history.save(run.copy(doze = DozeOutcome.ENTERED, dozeSince = now()))
         return !deep
     }
 
     private suspend fun openRuns() = history.history.first().runs.filter { it.isOpen }
 
-    private suspend fun current() = openRuns().firstOrNull { it.at == seen && it.doze == DozeOutcome.ENTERED }
+    private suspend fun current() =
+        openRuns().firstOrNull { it.at == seen && (it.doze == DozeOutcome.ENTERED || it.doze == DozeOutcome.FAILED) }
 
     private suspend fun freeze(profiles: List<Profile>, before: ScreenOffRun, on: () -> Boolean): ScreenOffRun {
         var run = before

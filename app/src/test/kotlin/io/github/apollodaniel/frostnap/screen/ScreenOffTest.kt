@@ -226,6 +226,20 @@ class ScreenOffTest {
     }
 
     @Test
+    fun `a phone that moves in the very moment of doze gets another try`() = runBlocking {
+        choose()
+        phone.afterDoze = "INACTIVE"
+        assertTrue(screenOff.turnedOff())
+        assertEquals(DozeOutcome.FAILED, runs().single().doze)
+        phone.afterDoze = "IDLE"
+        assertFalse(screenOff.again())
+        assertEquals(DozeOutcome.ENTERED, runs().single().doze)
+        turnOn()
+        screenOff.turnedOn()
+        assertEquals("awake", phone.events.last())
+    }
+
+    @Test
     fun `it tries again while the phone moves, and not while it charges`() = runBlocking {
         choose()
         screenOff.turnedOff()

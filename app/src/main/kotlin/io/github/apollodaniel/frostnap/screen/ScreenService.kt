@@ -132,7 +132,7 @@ class ScreenService : Service() {
                 Event.OFF -> {
                     tries = 0
                     awake.acquire(app.settings.settings.first().screenOffDelay * 1_000L + STEPS_MS)
-                    app.screenOff.turnedOff()
+                    if (app.screenOff.turnedOff()) tryLater()
                 }
 
                 Event.ON -> if (power.isInteractive) app.screenOff.turnedOn()
