@@ -32,9 +32,13 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['lifecycle.LaunchTest', 'lifecycle.SettingsTest'] },
     { do: 'test', tests: [`${RESTART}#before_choosesAndConnects`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#before_freezes'] },
+    { do: 'test', tests: ['screen.ScreenRestartTest#before_choosesWhatToDo'] },
     { do: 'reboot' },
+    // First, because the others open the app.
+    { do: 'test', tests: ['screen.ScreenRestartTest#after_worksWithoutOpeningTheApp'] },
     { do: 'test', tests: [`${RESTART}#after_keepsChoicesAndConnectsAgain`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
+    { do: 'test', tests: ['screen.ScreenOffTest'] },
   ],
   ui: [{ do: 'test', tests: ['ui.LookTest'] }],
   coexist: [

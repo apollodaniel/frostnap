@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.e2e.support
 
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
@@ -75,11 +76,14 @@ object Frostnap {
 
     fun currentStatus(): String = retryWhenStale { Device.ui.findObject(By.res(Regex("$HOME.*").toPattern()))?.resourceName ?: "none" }
 
-    /** Finds an element by its tag and scrolls down to it when needed. */
-    fun find(tag: String): UiObject2 = Device.waitFor("the element $tag") {
-        Device.ui.findObject(By.res(tag)) ?: run {
-            scroll(Direction.DOWN)
-            null
+    /** Finds an element by its tag and scrolls to it when needed: down, and then up, because a screen that opens slowly was already scrolled. */
+    fun find(tag: String): UiObject2 {
+        var direction = Direction.DOWN
+        return Device.waitFor("the element $tag") {
+            Device.ui.findObject(By.res(tag)) ?: run {
+                if (!scroll(direction)) direction = Direction.reverse(direction)
+                null
+            }
         }
     }
 
@@ -115,11 +119,15 @@ object Frostnap {
 
     fun type(tag: String, text: String) = retryWhenStale { find(tag).text = text }
 
-    /** Makes a profile as a person would, starting from the home screen. */
-    fun createProfile(name: String, apps: List<Sleeper>) {
+    /** Makes a profile as a person would, starting from the home screen. The [choices] are tags of switches to turn on. */
+    fun createProfile(name: String, apps: List<Sleeper>, choices: List<String> = emptyList()) {
         tap("tab_profiles")
         tap("newProfile")
         type("profileName", name)
+        for (choice in choices) {
+            tap(choice)
+            waitUntilChosen(choice)
+        }
         for (app in apps) {
             search(app.label)
             tap("choose_${app.name}")
@@ -127,6 +135,22 @@ object Frostnap {
         }
         tap("saveProfile")
         find("profile_$name")
+    }
+
+    fun turnOnDoze() {
+        tap("openSettings")
+        tap("doze")
+        waitUntilChosen("doze")
+        tap("back")
+    }
+
+    /** So that no window of Android covers the app when the service starts. */
+    fun allowNotifications() {
+        if (Build.VERSION.SDK_INT >=
+            Build.VERSION_CODES.TIRAMISU
+        ) {
+            Device.run("pm grant ${Device.target} android.permission.POST_NOTIFICATIONS")
+        }
     }
 
     fun waitUntilChosen(tag: String) = Device.waitUntil("$tag to be chosen") { find(tag).let { it.isChecked || it.isSelected } }

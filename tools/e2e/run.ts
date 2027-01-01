@@ -149,6 +149,8 @@ try {
   log(`Installing. Suite ${suite} on ${device}.`);
   // A device that ran tests before still has the permissions that were given, and Shizuku running.
   await adb.try(['shell', `pkill -9 -f shizuku_server; pm uninstall moe.shizuku.privileged.api; pm uninstall ${target}`]);
+  // They are inside the APK of the tests, which only installs the ones that are missing.
+  await adb.try(['shell', 'for app in $(pm list packages io.github.apollodaniel.frostnap.sleeper); do pm uninstall ${app#package:}; done']);
   await install(files.tests);
   await adb.run(['push', files.shizuku, '/data/local/tmp/shizuku.apk'], 120_000);
   if (suite !== 'upgrade') await install(files.app);

@@ -15,6 +15,6 @@ class SleeperActivity : Activity() {
         if (intent.getBooleanExtra("resign", false)) {
             getSystemService(DevicePolicyManager::class.java).removeActiveAdmin(ComponentName(this, AdminReceiver::class.java))
         }
-        startService(Intent(this, HeartbeatService::class.java))
+        startService(Intent(this, HeartbeatService::class.java).putExtra("play", intent.getBooleanExtra("play", false)))
     }
 }
