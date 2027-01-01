@@ -31,7 +31,7 @@ data class Settings(
     val screenOffDelay: Int = 0
 ) {
     /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
-    val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff || it.untilScreenOn }
+    val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }
 
     companion object {
         const val CURRENT_VERSION = 1

@@ -93,12 +93,15 @@ class Freezer(
         if (cleared == FreezeResult.DONE) freezeOne(name, FreezeMode.SUSPEND) else cleared
     }
 
-    /** Freezes what is still free in the profile, so it also completes one that is already active. */
-    suspend fun freezeProfile(id: String): Results = inTurn {
+    /** The identifiers of the profiles that are active. */
+    suspend fun active(): Set<String> = store.record.first().active
+
+    /** Freezes what is still free in the profile, so it also completes one that is already active. Leaves out the apps in [skip]. */
+    suspend fun freezeProfile(id: String, skip: Set<String> = emptySet()): Results = inTurn {
         val profile = profiles().firstOrNull { it.id == id } ?: return@inTurn emptyMap()
         if (service.value == null) return@inTurn profile.apps.associateWith { FreezeResult.REFUSED }
         store.update { it.copy(active = it.active + id) }
-        freezeAppsOf(profile)
+        freezeAppsOf(profile.copy(apps = profile.apps - skip))
     }
 
     /** What another active profile also asks for, or was frozen by hand, stays frozen. */

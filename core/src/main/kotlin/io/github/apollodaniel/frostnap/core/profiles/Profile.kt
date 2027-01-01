@@ -40,7 +40,7 @@ data class Profile(
     val apps: Set<String> = emptySet(),
     /** Freezes when the screen turns off. */
     val onScreenOff: Boolean = false,
-    /** Unfreezes when the screen turns on. Without it, the apps stay frozen. */
+    /** With [onScreenOff], unfreezes when the screen turns on. Without it, the apps stay frozen. */
     val untilScreenOn: Boolean = false
 )
 

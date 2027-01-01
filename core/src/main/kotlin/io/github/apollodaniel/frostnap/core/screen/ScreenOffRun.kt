@@ -33,6 +33,10 @@ enum class DozeOutcome {
     @SerialName("interrupted")
     INTERRUPTED,
 
+    /** With the charger connected, Android wakes up by itself. */
+    @SerialName("charging")
+    CHARGING,
+
     @SerialName("failed")
     FAILED
 }
