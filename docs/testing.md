@@ -95,6 +95,8 @@ When everything passes and there is something new, the APK goes to the [`nightly
 - **No silent retries.** A test that fails runs once more. If it passes then, the comment lists it as unstable.
 - **The tests are tested.** Each run first tries the main connection test without Shizuku, where it must fail. If it passes, the suite is reported as broken.
 - **Evidence.** A failure keeps a video, a screenshot, the system log and the state of the services, for 14 days, in the artifacts of the run.
+- **The device owner always ends.** A test that makes one frees it at the end, also after a failure. Frostnap Preview has a receiver for it that only the shell can call, and the app that people install does not.
+- **Dhizuku itself is not in the tests.** The app of the tests takes its place as the owner and gives Frostnap the same scope.
 - **Pinned downloads.** Shizuku and the other apps come from their official releases, and each file must have the expected SHA-256.
 
 ## What emulators cannot tell

@@ -4,7 +4,11 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 ## Access
 
-**Shizuku comes first.** It gives the access of ADB on a phone without root, which is what most people have. Root is the other choice, behind the same interface, and Dhizuku comes later. The person chooses: Frostnap suggests one, but never changes it by itself, because a phone that quietly lost an access is a phone with apps that nobody can unfreeze.
+**Shizuku comes first.** It gives the access of ADB on a phone without root, which is what most people have. Root is the other choice, behind the same interface. The device owner, which is also what Dhizuku shares, can only freeze, but has nothing to start after a restart. The person chooses: Frostnap suggests one, but never changes it by itself, because a phone that quietly lost an access is a phone with apps that nobody can unfreeze.
+
+**As the device owner, Frostnap unfreezes before it leaves.** Nobody else can undo what an owner froze, so there is no way to skip it. The same happens before a change between the owner and Shizuku or root.
+
+**Dhizuku only gives a scope.** Its library can also run code in the process of the owner. Asking Android once for the scope to freeze is less access, and it goes on working when Dhizuku is closed.
 
 **Privileged work runs in a user service.** Shizuku can also start loose commands with `newProcess`, but plans to remove it. A service has typed calls, and each call returns an answer that the app checks.
 

@@ -45,6 +45,16 @@ RootAccess ─► su ─► app_process ─► RootMain ─► PrivilegedService
 - After a refusal, `RootAccess` waits for the button to try again, because each `su` may open a window. It asks once more when the app starts, which is how it comes back after a restart.
 - Android changes the apps in the name of the shell for both Shizuku and root, so each one can unfreeze what the other froze. Only root can hide an app and bring it back. `Freezer.changeAccess` unfreezes what the new access could not, in the same turn in which it writes the choice. If some app stays frozen, the access does not change, and the person decides.
 
+## Access as the device owner
+
+The device owner is the one app that Android lets manage the phone. Frostnap can be it, or get the scope to freeze apps from Dhizuku. Android keeps both after a restart, so there is nothing to start.
+
+- `OwnerService` answers the same `IPrivilegedService`, but inside the process of the app, with `DevicePolicyManager`. An owner can suspend and hide apps, and cannot disable, restrict or close them. `FreezeMode.with`, in `:core`, hides what a profile asks to disable.
+- It cannot force Doze. `Ability` says so, the settings show why in the place of the switch, and `ScreenOff` does not try.
+- `DhizukuAccess` talks to Dhizuku only to ask for permission and for the scope. From then on Android obeys Frostnap directly.
+- `AppsInUse` finds the open app with the usage access of Android, which the person has to allow. Without it, or while something plays audio, the screen turning off freezes nothing.
+- `OwnerActions` is the only way out. It unfreezes everything, `OwnerService.leave` looks for anything that is still held, and only then Frostnap stops being the owner.
+
 ## Freezing an app
 
 ```text
@@ -115,6 +125,8 @@ A store cannot update an app that is frozen, and deep Doze stops its downloads. 
 - **A forced Doze does not end when the screen turns on, but it does when the phone moves.** The first needs `unforce`. After the second, the phone is awake and Android still says that it is forced, so the state to read is the one of deep Doze.
 - **On the lock screen, Android can wait for the phone to be unlocked** before it ends a Doze that is not forced. Ending a forced one does not wait.
 - **Android 12 and 12L do not tell the ADB user which app plays audio** in the call for it. The report of `dumpsys audio` does.
+- **Each access has its own lock on an app.** What the device owner suspended or hid stays so for the ADB user, and the other way around, without an error. An owner that leaves does not take its locks away: an app that it suspended stays suspended, and on Android 12 a hidden one stays hidden.
+- **A suspended app is not closed.** As the ADB user, Frostnap closes it. A device owner cannot, so an app that was running ends when Android wants.
 - **Android takes a while to write the state of the packages to the storage.** The tests wait before they restart the device.
 
 ## Settings

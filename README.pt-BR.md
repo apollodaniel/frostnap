@@ -36,7 +36,7 @@ O Frostnap é um app Android livre que junta duas tarefas em um lugar só: conge
 | Desligar rádios e sensores durante o Doze e devolver só o que estava ligado | Prevista para a 0.2 |
 | Importar do Hail e do EnforceDoze | Prevista para a 0.2 |
 | Root, como outra escolha ao lado do Shizuku, e ocultar apps com ele | Pronta |
-| Dhizuku | Prevista para a 1.0 |
+| Dhizuku, ou o Frostnap como dono do dispositivo: congelar apps sem iniciar nada depois de reiniciar | Pronta |
 
 O [roadmap](docs/roadmap.md), em inglês, tem os detalhes de cada um.
 
@@ -47,7 +47,7 @@ O [roadmap](docs/roadmap.md), em inglês, tem os detalhes de cada um.
 | Congela apps | Sim, com um modo por perfil | Sim, com um modo para o app todo | Uma lista suspensa durante o Doze |
 | Força o Doze | Sim | Não | Sim |
 | Janela de atualização para apps congelados | Sim | Não | Não |
-| Funciona sem root | Sim, com o Shizuku | Sim, com Shizuku ou Dhizuku | Em parte, com Shizuku ou ADB |
+| Funciona sem root | Sim, com o Shizuku, o Dhizuku ou como dono do dispositivo | Sim, com Shizuku ou Dhizuku | Em parte, com Shizuku ou ADB |
 | Android mais antigo | 12 | 6 | 6 |
 | Maduro e em uso hoje | Ainda não | Sim | Sim |
 

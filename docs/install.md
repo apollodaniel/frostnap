@@ -34,6 +34,8 @@ Install the new APK over the old one. Your settings stay. To get a notice of eac
 
 ## Uninstall
 
+If Frostnap is the device owner, open Settings, Access, Device owner in it and stop being the owner first. Android does not uninstall an owner.
+
 Unfreeze everything in Frostnap **before** you uninstall it. An app that was frozen stays frozen without it.
 
 If you already uninstalled it, these commands bring an app back, from a computer with ADB:

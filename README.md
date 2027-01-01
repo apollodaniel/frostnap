@@ -36,7 +36,7 @@ Frostnap is a free Android app that brings two jobs into one place: freezing app
 | Turn off radios and sensors during Doze, and restore exactly what was on | Planned for 0.2 |
 | Import from Hail and EnforceDoze | Planned for 0.2 |
 | Root, as another choice next to Shizuku, and hiding apps with it | Done |
-| Dhizuku | Planned for 1.0 |
+| Dhizuku, or Frostnap as the device owner: freeze apps with nothing to start after a restart | Done |
 
 The [roadmap](docs/roadmap.md) has the details of each one.
 
@@ -47,7 +47,7 @@ The [roadmap](docs/roadmap.md) has the details of each one.
 | Freeze apps | Yes, with a mode per profile | Yes, with one mode for the whole app | A list suspended during Doze |
 | Force Doze | Yes | No | Yes |
 | Update window for frozen apps | Yes | No | No |
-| Works without root | Yes, with Shizuku | Yes, with Shizuku or Dhizuku | Partly, with Shizuku or ADB |
+| Works without root | Yes, with Shizuku, Dhizuku or as the device owner | Yes, with Shizuku or Dhizuku | Partly, with Shizuku or ADB |
 | Oldest Android | 12 | 6 | 6 |
 | Mature and in use today | Not yet | Yes | Yes |
 
