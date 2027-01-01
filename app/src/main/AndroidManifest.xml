@@ -7,7 +7,7 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
-    <!-- The service that watches the screen, its notification, and starting again after a restart. -->
+    <!-- The service that watches the screen and the power, its notification, and starting again after a restart. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -30,7 +30,35 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- A long press on the quick settings tile. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
+
+        <!-- The home screen opens the shortcuts as Frostnap, so nobody else has to reach it. In a task of its own, it
+             does not close the screens that are open in the app. -->
+        <activity
+            android:name=".triggers.SwitchActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Frostnap.Invisible" />
+
+        <service
+            android:name=".triggers.SwitchTile"
+            android:exported="true"
+            android:icon="@drawable/ic_ac_unit"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
 
         <service
             android:name=".screen.ScreenService"
@@ -38,7 +66,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Freezes the apps that the person chose, and then enters Doze, each time the screen turns off" />
+                android:value="Freezes the apps that the person chose, and then enters Doze, each time the screen turns off. Also freezes them when the charger or the battery changes" />
         </service>
 
         <receiver

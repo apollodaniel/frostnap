@@ -92,6 +92,7 @@
     <string name="notice_protected">%1$s is needed right now and cannot be frozen</string>
     <string name="notice_exempt">Android does not let %1$s be suspended</string>
     <string name="notice_not_installed">%1$s is not installed anymore</string>
+    <string name="notice_unfrozen">%1$s is unfrozen</string>
     <string name="notice_not_frozen">Could not freeze %1$s</string>
     <string name="notice_not_unfrozen">Could not unfreeze %1$s</string>
 
@@ -145,11 +146,28 @@
     <string name="history_doze_interrupted">The screen turned on before Doze</string>
     <string name="history_doze_charging">No Doze, because the phone was charging</string>
     <string name="history_doze_failed">Android did not enter Doze</string>
-    <string name="channel_screen">Watching the screen</string>
-    <string name="screen_waiting_title">Waiting for the screen to turn off</string>
-    <string name="screen_waiting_text">This notification keeps Frostnap ready</string>
-    <string name="screen_no_access_title">Shizuku is not running</string>
-    <string name="screen_no_access_text">Nothing is frozen when the screen turns off. Tap to fix it.</string>
+    <string name="channel_service">Ready in the background</string>
+    <string name="waiting_title">Frostnap is ready</string>
+    <string name="waiting_screen_title">Waiting for the screen to turn off</string>
+    <string name="waiting_power_title">Waiting for the charger or the battery</string>
+    <string name="waiting_both_title">Waiting for the screen, the charger or the battery</string>
+    <string name="waiting_text">This notification keeps Frostnap ready</string>
+    <string name="waiting_no_access_text">Nothing is done by itself for now. Tap to fix it.</string>
+
+    <string name="power">With the charger and the battery</string>
+    <string name="on_charger_connected">Freeze when the charger is connected</string>
+    <string name="on_charger_disconnected">Freeze when the charger is disconnected</string>
+    <string name="below_battery">Freeze when the battery is low</string>
+    <string name="below_battery_text">Once, when it falls below the percentage you choose</string>
+    <string name="percentage">%1$d%%</string>
+    <string name="tile">Quick settings tile</string>
+    <string name="tile_text">Add the Frostnap tile to the quick settings of Android, and freeze or unfreeze a profile from there.</string>
+    <string name="tile_none">None, only open Frostnap</string>
+    <string name="tile_choose">Choose a profile</string>
+    <string name="tile_frozen">Frozen</string>
+    <string name="pin_profile">Add to the home screen</string>
+    <string name="shortcut_gone">This profile was deleted</string>
+    <string name="switch_no_access">%1$s did not change. %2$s.</string>
 
     <string name="theme">Theme</string>
     <string name="theme_system">Follow the system</string>

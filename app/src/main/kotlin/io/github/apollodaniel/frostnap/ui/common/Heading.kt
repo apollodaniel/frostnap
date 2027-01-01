@@ -25,9 +25,9 @@ fun Heading(text: String) = Text(
 
 /** A choice that is on or off. The whole line can be tapped. */
 @Composable
-fun SwitchItem(title: String, text: String, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
+fun SwitchItem(title: String, text: String?, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
     ListItem(
-        supportingContent = { Text(text) },
+        supportingContent = text?.let { { Text(it) } },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
         modifier = Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange).testTag(tag)
     ) {

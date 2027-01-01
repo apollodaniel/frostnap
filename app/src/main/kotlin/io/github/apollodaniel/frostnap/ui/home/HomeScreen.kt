@@ -44,6 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
+import io.github.apollodaniel.frostnap.access.titleOf
 import io.github.apollodaniel.frostnap.core.access.AccessState
 import io.github.apollodaniel.frostnap.core.access.Privilege
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
@@ -180,7 +181,7 @@ private fun ReadyLine(state: AccessState.Ready) {
         ) {
             Icon(painterResource(look.icon), contentDescription = null)
             Column {
-                Text(stringResource(look.title), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(titleOf(state)), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(look.text), style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -191,7 +192,6 @@ private fun ReadyLine(state: AccessState.Ready) {
 private class Look(
     val tag: String,
     @param:DrawableRes val icon: Int,
-    @param:StringRes val title: Int,
     @param:StringRes val text: Int,
     @param:StringRes val action: Int? = null,
     val onAction: (Context) -> Unit = {}
@@ -201,7 +201,6 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     AccessState.NotInstalled -> Look(
         tag = "status_notInstalled",
         icon = R.drawable.ic_error_outline,
-        title = R.string.not_installed_title,
         text = R.string.not_installed_text,
         action = R.string.get_shizuku,
         onAction = { it.openLink(SHIZUKU_DOWNLOAD) }
@@ -210,7 +209,6 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     AccessState.NotRunning -> Look(
         tag = "status_notRunning",
         icon = R.drawable.ic_error_outline,
-        title = R.string.not_running_title,
         text = R.string.not_running_text,
         action = R.string.open_shizuku,
         onAction = { it.openShizuku() }
@@ -219,7 +217,6 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     AccessState.Outdated -> Look(
         tag = "status_outdated",
         icon = R.drawable.ic_error_outline,
-        title = R.string.outdated_title,
         text = R.string.outdated_text,
         action = R.string.get_shizuku,
         onAction = { it.openLink(SHIZUKU_DOWNLOAD) }
@@ -228,7 +225,6 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     AccessState.NeedsPermission -> Look(
         tag = "status_needsPermission",
         icon = R.drawable.ic_lock_open,
-        title = R.string.needs_permission_title,
         text = R.string.needs_permission_text,
         action = R.string.allow_access,
         onAction = { onRequestPermission() }
@@ -237,7 +233,6 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     AccessState.Blocked -> Look(
         tag = "status_blocked",
         icon = R.drawable.ic_lock_open,
-        title = R.string.blocked_title,
         text = R.string.blocked_text,
         action = R.string.open_shizuku,
         onAction = { it.openShizuku() }
@@ -246,14 +241,12 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     AccessState.Connecting -> Look(
         tag = "status_connecting",
         icon = R.drawable.ic_ac_unit,
-        title = R.string.connecting_title,
         text = R.string.connecting_text
     )
 
     AccessState.Failed -> Look(
         tag = "status_failed",
         icon = R.drawable.ic_error_outline,
-        title = R.string.failed_title,
         text = R.string.failed_text,
         action = R.string.try_again,
         onAction = { onRetry() }
@@ -262,7 +255,6 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     is AccessState.Ready -> Look(
         tag = "status_ready",
         icon = R.drawable.ic_check_circle,
-        title = R.string.ready_title,
         text = if (state.privilege == Privilege.ROOT) R.string.ready_root_text else R.string.ready_adb_text
     )
 }
@@ -292,7 +284,7 @@ private fun AccessCard(state: AccessState, onRequestPermission: () -> Unit, onRe
                 }
             }
             Text(
-                text = stringResource(look.title),
+                text = stringResource(titleOf(state)),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() }

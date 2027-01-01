@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -94,7 +95,12 @@ class Freezer(
     }
 
     /** The identifiers of the profiles that are active. */
-    suspend fun active(): Set<String> = store.record.first().active
+    val activeProfiles: Flow<Set<String>> = store.record.map { it.active }
+
+    suspend fun active(): Set<String> = activeProfiles.first()
+
+    /** The apps on the screen and the ones that play audio, or null when the system does not say. */
+    suspend fun inUse(): Set<String>? = withContext(io) { ask("find the apps in use") { it.inUse() }?.keys }
 
     /**
      * Freezes what is still free in the profile, so it also completes one that is already active. Leaves out the apps in [skip].

@@ -95,6 +95,7 @@
     <string name="notice_protected">%1$s é necessário agora e não pode ser congelado</string>
     <string name="notice_exempt">O Android não deixa suspender %1$s</string>
     <string name="notice_not_installed">%1$s não está mais instalado</string>
+    <string name="notice_unfrozen">%1$s foi descongelado</string>
     <string name="notice_not_frozen">Não foi possível congelar %1$s</string>
     <string name="notice_not_unfrozen">Não foi possível descongelar %1$s</string>
 
@@ -148,11 +149,28 @@
     <string name="history_doze_interrupted">A tela acendeu antes do Doze</string>
     <string name="history_doze_charging">Sem Doze, porque o celular estava carregando</string>
     <string name="history_doze_failed">O Android não entrou em Doze</string>
-    <string name="channel_screen">Atenção à tela</string>
-    <string name="screen_waiting_title">Esperando a tela apagar</string>
-    <string name="screen_waiting_text">Esta notificação mantém o Frostnap pronto</string>
-    <string name="screen_no_access_title">O Shizuku não está rodando</string>
-    <string name="screen_no_access_text">Nada é congelado quando a tela apaga. Toque para resolver.</string>
+    <string name="channel_service">Pronto em segundo plano</string>
+    <string name="waiting_title">O Frostnap está pronto</string>
+    <string name="waiting_screen_title">Esperando a tela apagar</string>
+    <string name="waiting_power_title">Esperando o carregador ou a bateria</string>
+    <string name="waiting_both_title">Esperando a tela, o carregador ou a bateria</string>
+    <string name="waiting_text">Esta notificação mantém o Frostnap pronto</string>
+    <string name="waiting_no_access_text">Por enquanto, nada é feito sozinho. Toque para resolver.</string>
+
+    <string name="power">Com o carregador e a bateria</string>
+    <string name="on_charger_connected">Congelar ao conectar o carregador</string>
+    <string name="on_charger_disconnected">Congelar ao desconectar o carregador</string>
+    <string name="below_battery">Congelar com a bateria fraca</string>
+    <string name="below_battery_text">Uma vez, quando ela cai abaixo da porcentagem que você escolher</string>
+    <string name="percentage">%1$d%%</string>
+    <string name="tile">Bloco das configurações rápidas</string>
+    <string name="tile_text">Adicione o bloco do Frostnap às configurações rápidas do Android, e congele ou descongele um perfil por lá.</string>
+    <string name="tile_none">Nenhum, só abrir o Frostnap</string>
+    <string name="tile_choose">Escolha um perfil</string>
+    <string name="tile_frozen">Congelado</string>
+    <string name="pin_profile">Adicionar à tela inicial</string>
+    <string name="shortcut_gone">Este perfil foi excluído</string>
+    <string name="switch_no_access">%1$s não mudou. %2$s.</string>
 
     <string name="theme">Tema</string>
     <string name="theme_system">Igual ao do sistema</string>

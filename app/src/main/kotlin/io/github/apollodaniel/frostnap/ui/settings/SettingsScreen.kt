@@ -3,9 +3,11 @@ package io.github.apollodaniel.frostnap.ui.settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +16,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.core.settings.Settings
 import io.github.apollodaniel.frostnap.core.settings.ThemeMode
@@ -39,6 +42,7 @@ fun SettingsScreen(
 ) {
     Page(title = stringResource(R.string.settings), modifier = modifier, onBack = onBack) {
         ScreenOffSettings(settings, onChange, onOpenHistory)
+        TileSettings(settings) { id -> onChange { it.copy(tileProfile = id) } }
         Heading(stringResource(R.string.theme))
         Column(Modifier.selectableGroup()) {
             ThemeMode.entries.forEach { mode ->
@@ -79,6 +83,32 @@ private fun ScreenOffSettings(settings: Settings, onChange: ((Settings) -> Setti
         }
         // Without Doze or a profile that freezes with the screen, there is nothing to delay.
         if (settings.watchesScreen) Delays(settings.screenOffDelay) { delay -> onChange { it.copy(screenOffDelay = delay) } }
+    }
+}
+
+/** Which profile the tile switches. Without one, the tile only opens the app. */
+@Composable
+private fun TileSettings(settings: Settings, onChoose: (String?) -> Unit) {
+    val chosen = settings.profiles.firstOrNull { it.id == settings.tileProfile }
+    Column {
+        Heading(stringResource(R.string.tile))
+        Text(
+            text = stringResource(R.string.tile_text),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+        Column(Modifier.selectableGroup()) {
+            (listOf(null) + settings.profiles).forEach { profile ->
+                ListItem(
+                    leadingContent = { RadioButton(selected = profile == chosen, onClick = null) },
+                    modifier = Modifier
+                        .selectable(profile == chosen, role = Role.RadioButton) { onChoose(profile?.id) }
+                        .testTag(if (profile == null) "tileNone" else "tile_${profile.name}")
+                ) {
+                    Text(profile?.name ?: stringResource(R.string.tile_none))
+                }
+            }
+        }
     }
 }
 

@@ -89,6 +89,12 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         askForConnection()
     }
 
+    /** For who cannot show the steps one by one: waits until the connection works, or until it is clear what is missing. */
+    suspend fun await(): AccessState {
+        refresh()
+        return state.settled()
+    }
+
     /** More than once, because Shizuku may still be starting when the person comes back from it. */
     private fun askForConnection() {
         asking?.cancel()
