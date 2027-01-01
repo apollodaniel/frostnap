@@ -5,8 +5,10 @@ import io.github.apollodaniel.frostnap.e2e.support.Device
 import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
+import io.github.apollodaniel.frostnap.e2e.support.Hotspot
 import io.github.apollodaniel.frostnap.e2e.support.Output
 import io.github.apollodaniel.frostnap.e2e.support.Radio
+import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import io.github.apollodaniel.frostnap.e2e.support.Status
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -71,6 +73,40 @@ class SwitchTest : E2eTest() {
         Device.waitUntil("the others to return") { (Radio.there - before.toSet()).none { it.isAsleep() } }
         SystemClock.sleep(2_000)
         assertEquals("It changed what was not its own", before, Radio.there.filter { it.isAsleep() })
+    }
+
+    @Test
+    fun connection_staysForMusicAndForWhoSharesIt() {
+        Frostnap.turnOff(radios + Radio.LOCATION)
+        val player = Sleeper(1)
+        player.reset()
+        player.play()
+        try {
+            connectionStays("music")
+        } finally {
+            player.reset()
+        }
+        Hotspot.start()
+        try {
+            connectionStays("the hotspot")
+        } finally {
+            Hotspot.stop()
+        }
+    }
+
+    private fun connectionStays(what: String) {
+        Device.ui.pressHome()
+        // A phone with only one Wi-Fi radio, such as the emulator, leaves its network to share the connection.
+        SystemClock.sleep(3_000)
+        val before = radios.filter { !it.isAsleep() }
+        assertTrue("Only $before are on, so this proves nothing", before.size >= 2)
+        Doze.screenOff()
+        // It is the last one, so the others had their turn.
+        Device.waitUntil("the location to be off") { Radio.LOCATION.isAsleep() }
+        SystemClock.sleep(1_000)
+        assertEquals("Turned off in spite of $what", before, radios.filter { !it.isAsleep() })
+        Doze.screenOn()
+        Device.waitUntil("the location to return") { !Radio.LOCATION.isAsleep() }
     }
 
     @Test
