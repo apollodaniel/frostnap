@@ -40,6 +40,12 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **Write first, change after.** Before Frostnap changes something in the system, the old value goes to disk. If the app is closed in the middle, it still knows what to give back.
 
+**Silent in Doze means hidden, and not blocked.** Blocking loses the notifications that come in the meantime, and needs a permission of the app to be taken away. Android can hide them and show them later, and that is one number to give back.
+
+**The list of apps that escape Doze is the one of Android.** A second list could disagree with it. What came with the phone is not changed, because Android may need it awake.
+
+**A night counts for the day it ends on.** The statistics are by day, and the battery used in one time with the screen off cannot be split between two.
+
 ## Updates
 
 **The update window needs one tap.** The notification unfreezes the apps and opens the store. When the installations end, the window closes by itself.

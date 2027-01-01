@@ -31,6 +31,7 @@ Frostnap is a free Android app that brings two jobs into one place: freezing app
 | Freeze and unfreeze one app | Done |
 | Profiles: freeze many apps at once, each profile with its own mode | Done |
 | Screen off: freeze, then enter deep Doze | Done |
+| Apps that escape Doze or stay silent in it, and statistics | Done |
 | Quick tile, home screen shortcuts, charger and battery triggers | Planned for 0.1 |
 | Daily update window: one tap unfreezes and opens the store, then everything freezes again | Done |
 | Turn off radios and sensors during Doze, and restore exactly what was on | Planned for 0.2 |
