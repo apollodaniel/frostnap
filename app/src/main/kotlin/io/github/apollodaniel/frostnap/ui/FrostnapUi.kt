@@ -40,6 +40,8 @@ import io.github.apollodaniel.frostnap.triggers.ProfileShortcuts
 import io.github.apollodaniel.frostnap.ui.about.AboutScreen
 import io.github.apollodaniel.frostnap.ui.apps.AppScreen
 import io.github.apollodaniel.frostnap.ui.apps.textOf
+import io.github.apollodaniel.frostnap.ui.automation.AllowScreen
+import io.github.apollodaniel.frostnap.ui.automation.AutomationScreen
 import io.github.apollodaniel.frostnap.ui.history.HistoryScreen
 import io.github.apollodaniel.frostnap.ui.home.HomeActions
 import io.github.apollodaniel.frostnap.ui.home.HomeScreen
@@ -55,7 +57,7 @@ import io.github.apollodaniel.frostnap.updates.UpdateService
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, HISTORY }
+private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, HISTORY, AUTOMATION, ALLOW }
 
 /** A screen, and the app or the profile it is about. */
 private data class Place(val screen: Screen, val about: String? = null)
@@ -160,6 +162,24 @@ fun FrostnapUi(
                 onChange = { change -> scope.launch { store.update(change) } },
                 onUpdate = { context.startActivity(UpdateActivity.intent(context, it)) },
                 onOpenHistory = { open(Screen.HISTORY, null) },
+                onOpenAutomation = { open(Screen.AUTOMATION, null) },
+                onBack = back,
+                modifier = root
+            )
+
+            Screen.AUTOMATION -> AutomationScreen(
+                settings = settings,
+                onChange = { change -> scope.launch { store.update { it.copy(automation = change(it.automation)) } } },
+                onAdd = { open(Screen.ALLOW, null) },
+                onBack = back,
+                modifier = root
+            )
+
+            Screen.ALLOW -> AllowScreen(
+                onAllow = { app ->
+                    scope.launch { store.update { it.copy(automation = it.automation.allow(app)) } }
+                    back()
+                },
                 onBack = back,
                 modifier = root
             )

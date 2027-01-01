@@ -81,6 +81,8 @@ abstract class PackSleepers : DefaultTask() {
             into(folder)
         }
         val key = signer()
+        // The same app, signed by someone else.
+        sign(folder.resolve("sleeper-n3-debug.apk").readBytes(), folder.resolve("sleeper-n3-other.apk"), key)
         val model = folder.resolve("sleeper-n$FIRST-debug.apk")
         for (n in FIRST + 1..LAST) sign(renamed(model, n), folder.resolve("sleeper-n$n-debug.apk"), key)
     }

@@ -10,6 +10,7 @@ Nothing has been released yet.
 
 - A guided first use, in three steps: the access, a check that it works, and the first profile, with the apps you have not used for a while on top. You can skip it.
 - A daily reminder to update your apps. One tap unfreezes them and opens the Play Store or Droid-ify, and they freeze again by themselves 5 minutes after the last update.
+- Tasker, MacroDroid, Automate and other apps can freeze and unfreeze your profiles. It is off until you turn it on, and only the apps you allow are accepted.
 - A quick settings tile that freezes or unfreezes the profile you choose, and shows its state.
 - Shortcuts on the home screen, one for each profile you want there.
 - Profiles that freeze when the charger is connected or disconnected, or when the battery falls below a percentage.

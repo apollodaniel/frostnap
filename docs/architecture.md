@@ -107,6 +107,18 @@ Three steps, in `ui/start`: choose the access, see that it works, and make the f
 - `accessChoices` is the list of the first step. Another way of access is another entry. The second step shows the same card as the home screen.
 - `UsageCalls`, in the privileged process, asks Android when each app was last used. The ADB user may read it, so the person has no permission to give. An app that works in the background with a notification, like one that plays music, counts as used.
 - `rarelyUsed`, in `:core`, suggests what was not used for 30 days, the longest first, and at most 10 apps. Android forgets the use when it is reset, so it only counts the days it remembers, and a new phone gets no suggestions. What is protected or part of the system never comes up. Nothing of it is kept.
+## Requests from automation apps
+
+```text
+provider call or query ─► AutomationProvider ─► user identifier of the caller ─┐
+intent ─► AutomationActivity ─► package that started it ───────────────────────┴► Automation ─► FreezeActions ─► Freezer
+```
+
+- Both are exported, and both only carry a request to `Automation`, which answers `refused` before it looks at anything else. What an app that is not allowed gets does not depend on what it asked. [automation.md](automation.md) has the names and the answers.
+- `Callers` asks Android for the packages behind a user identifier and for the SHA-256 of their certificates. `AutomationSettings`, in `:core`, compares them with what the person allowed. The shell, the system and other people on the phone are always refused.
+- `AutomationActivity` never reads the extras of the intent. The referrer that Android hands over is the package that it checked, but the caller can write another one in the extras, so the intent is replaced before the referrer is read.
+- Only one change runs at a time, and the others get `busy`. The permission is checked again after the wait for Shizuku.
+- The apps in use are left alone, as with the charger.
 
 ## Behavior of Android and Shizuku to know about
 

@@ -236,4 +236,21 @@
         <item quantity="one">Not used for more than %1$d day</item>
         <item quantity="other">Not used for more than %1$d days</item>
     </plurals>
+    <string name="automation">Automation apps</string>
+    <string name="automation_text">Let Tasker, MacroDroid, Automate and others freeze and unfreeze your profiles</string>
+    <string name="automation_on">Accept requests</string>
+    <string name="automation_on_text">Only from the apps in the list below</string>
+    <string name="automation_allowed">Allowed apps</string>
+    <string name="automation_none">No app is allowed yet.</string>
+    <string name="automation_add">Allow an app</string>
+    <string name="automation_remove">Remove</string>
+    <string name="automation_remove_app">Remove %1$s</string>
+    <string name="automation_changed">It was removed or replaced by another one, so it is refused. Allow it again if you trust it.</string>
+    <string name="automation_ids">Identifiers of the profiles</string>
+    <string name="automation_ids_text">The automation app needs one of these to say which profile it wants. Tap one to copy it.</string>
+    <string name="automation_copied">Copied</string>
+    <string name="automation_allow_title">Allow %1$s?</string>
+    <string name="automation_allow_text">It can freeze and unfreeze your profiles at any time, without asking. It does not see which apps are in them.</string>
+    <string name="automation_allow_shared">Android treats these as a single app, so they are allowed together: %1$s.</string>
+    <string name="automation_allow">Allow</string>
 </resources>

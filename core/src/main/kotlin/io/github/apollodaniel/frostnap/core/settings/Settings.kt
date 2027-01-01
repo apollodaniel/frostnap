@@ -1,5 +1,6 @@
 package io.github.apollodaniel.frostnap.core.settings
 
+import io.github.apollodaniel.frostnap.core.automation.AutomationSettings
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -36,7 +37,9 @@ data class Settings(
     /** The identifier of the profile that the quick settings tile switches. It may be of a profile that is gone. */
     val tileProfile: String? = null,
     /** The first use has not ended. Only a phone without settings starts with it, so a file of before never brings it up. */
-    val firstUse: Boolean = false
+    val firstUse: Boolean = false,
+    /** The other apps that may start profiles. */
+    val automation: AutomationSettings = AutomationSettings()
 ) {
     /** Something has to happen when the screen turns off. */
     val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }

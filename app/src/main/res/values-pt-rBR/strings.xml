@@ -239,4 +239,21 @@
         <item quantity="many">Sem uso há mais de %1$d dias</item>
         <item quantity="other">Sem uso há mais de %1$d dias</item>
     </plurals>
+    <string name="automation">Apps de automação</string>
+    <string name="automation_text">Deixa o Tasker, o MacroDroid, o Automate e outros congelarem e descongelarem seus perfis</string>
+    <string name="automation_on">Aceitar pedidos</string>
+    <string name="automation_on_text">Só dos apps da lista abaixo</string>
+    <string name="automation_allowed">Apps permitidos</string>
+    <string name="automation_none">Nenhum app foi permitido ainda.</string>
+    <string name="automation_add">Permitir um app</string>
+    <string name="automation_remove">Remover</string>
+    <string name="automation_remove_app">Remover %1$s</string>
+    <string name="automation_changed">Foi removido ou trocado por outro, por isso é recusado. Permita de novo se confia nele.</string>
+    <string name="automation_ids">Identificadores dos perfis</string>
+    <string name="automation_ids_text">O app de automação precisa de um destes para dizer qual perfil quer. Toque em um para copiar.</string>
+    <string name="automation_copied">Copiado</string>
+    <string name="automation_allow_title">Permitir %1$s?</string>
+    <string name="automation_allow_text">Ele pode congelar e descongelar seus perfis a qualquer momento, sem perguntar. Ele não vê quais apps estão neles.</string>
+    <string name="automation_allow_shared">O Android trata estes como um só app, por isso são permitidos juntos: %1$s.</string>
+    <string name="automation_allow">Permitir</string>
 </resources>

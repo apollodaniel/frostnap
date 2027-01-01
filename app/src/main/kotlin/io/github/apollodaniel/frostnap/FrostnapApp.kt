@@ -4,6 +4,8 @@ import android.app.Application
 import android.util.Log
 import androidx.datastore.dataStoreFile
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
+import io.github.apollodaniel.frostnap.automation.Automation
+import io.github.apollodaniel.frostnap.automation.Callers
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.InstalledApps
@@ -25,6 +27,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -50,6 +53,8 @@ class FrostnapApp : Application() {
     val profileSwitch by lazy { ProfileSwitch(settings, freezeActions, access::await) }
     val powerTriggers by lazy { PowerTriggers(settings, freezer, PowerStore(dataStoreFile("power.json")), access::await) }
     val shortcuts by lazy { ProfileShortcuts(this) }
+    val callers by lazy { Callers(this) }
+    val automation by lazy { Automation(settings, freezer, freezeActions, access::await) { reminder.show(freezer.own.first()) } }
 
     override fun onCreate() {
         super.onCreate()
