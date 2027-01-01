@@ -62,9 +62,13 @@ class ScreenService : Service() {
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                Intent.ACTION_SCREEN_OFF -> send(Event.OFF)
+                Intent.ACTION_SCREEN_OFF -> {
+                    app.access.refresh()
+                    send(Event.OFF)
+                }
 
                 Intent.ACTION_SCREEN_ON -> {
+                    app.access.refresh()
                     app.screenOff.interrupt()
                     send(Event.ON)
                 }
@@ -96,6 +100,7 @@ class ScreenService : Service() {
         }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         watching = true
+        app.access.refresh()
 
         scope.launch { for (event in events) run(event) }
         // What the screen did before the connection was not handled yet.

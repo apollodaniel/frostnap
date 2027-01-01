@@ -32,6 +32,9 @@ class ScreenRestartTest : E2eTest() {
                 Device.run("dumpsys activity services ${Device.target}")
         }
         Shizuku.start()
+        // Android 17 does not tell Frostnap that Shizuku started. It finds out when the screen turns off or on.
+        Doze.screenOff()
+        Doze.screenOn()
         Device.waitUntil("the privileged process", 30_000) { Device.processNamed("${Device.target}:privileged") != null }
         Device.run("dumpsys battery unplug")
         try {
