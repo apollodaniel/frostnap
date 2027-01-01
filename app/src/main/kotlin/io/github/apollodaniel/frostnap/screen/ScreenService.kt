@@ -140,7 +140,8 @@ class ScreenService : Service() {
             }
         }
         scope.launch {
-            app.settings.settings.first { !it.needsService }
+            // Also until everything that was turned off is back.
+            combine(app.settings.settings, app.switches.pending) { settings, pending -> settings.needsService || pending }.first { !it }
             // Here too, because stopping ends the other one.
             app.powerTriggers.forget()
             stopSelf()

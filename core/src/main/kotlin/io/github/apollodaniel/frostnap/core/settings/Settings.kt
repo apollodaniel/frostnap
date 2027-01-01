@@ -4,6 +4,7 @@ import io.github.apollodaniel.frostnap.core.access.Ability
 import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.automation.AutomationSettings
 import io.github.apollodaniel.frostnap.core.profiles.Profile
+import io.github.apollodaniel.frostnap.core.screen.Switch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -51,13 +52,15 @@ data class Settings(
     /** The app on the screen is not frozen when it turns off. */
     val keepOpenApp: Boolean = true,
     /** How Frostnap gets what an app may not do. */
-    val access: AccessKind = AccessKind.SHIZUKU
+    val access: AccessKind = AccessKind.SHIZUKU,
+    /** The [Switch.id] of what turns off with the screen. Names, so that an older version can read a newer file. */
+    val turnOff: Set<String> = emptySet()
 ) {
     /** The choice stays when the access changes to one that cannot force Doze, and counts again after it. */
     val forcesDoze: Boolean get() = doze && Ability.DOZE in access.abilities
 
     /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
-    val watchesScreen: Boolean get() = forcesDoze || profiles.any { it.onScreenOff }
+    val watchesScreen: Boolean get() = forcesDoze || turnOff.isNotEmpty() || profiles.any { it.onScreenOff }
 
     /** A profile waits for the charger or the battery. */
     val watchesPower: Boolean get() = profiles.any { it.watchesPower }

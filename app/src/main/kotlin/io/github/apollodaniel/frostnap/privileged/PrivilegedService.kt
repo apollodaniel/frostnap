@@ -24,6 +24,7 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     private val system by lazy { SystemCalls(context) }
     private val roles by lazy { RoleReader(system.context) }
     private val idle = DeviceIdle()
+    private val switches by lazy { SwitchCommands(system) }
 
     override fun destroy() {
         exitProcess(0)
@@ -139,6 +140,13 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     private fun setHidden(app: ApplicationInfo, hidden: Boolean): FreezeResult {
         system.setHidden(app.packageName, hidden)
         return doneWhen(system.isHidden(app.packageName) == hidden)
+    }
+
+    override fun switchState(id: String): Int = answering { switches.state(id) }
+
+    /** Without a turn, because they return at the same time, and do not depend on each other. */
+    override fun setSwitch(id: String, on: Boolean, limitMs: Int): Int = answering { switches.set(id, on, limitMs) }.also {
+        Log.i(TAG, "turn $id ${if (on) "on" else "off"}: $it")
     }
 
     /** Only some exceptions reach the app. With any other, it would get an empty answer, as if everything had gone well. */

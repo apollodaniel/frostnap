@@ -12,7 +12,7 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **Privileged work runs in a user service.** Shizuku can also start loose commands with `newProcess`, but plans to remove it. A service has typed calls, and each call returns an answer that the app checks.
 
-**One privileged call at a time.** They wait in one queue. Freezing and Doze depend on order, and two threads could undo each other's work.
+**One privileged call at a time.** They wait in one queue. Freezing and Doze depend on order, and two threads could undo each other's work. The exception is giving back the radios and the sensors, which do not depend on each other and have to return fast.
 
 **System calls before shell text.** When there is no equivalent call, a package name is checked in `:core` before it goes into a command.
 
@@ -57,6 +57,10 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 **Other apps come in through a provider or an activity, and not through a broadcast.** A receiver cannot tell who sent a broadcast: only since Android 14, and only if the sender agrees. For a provider, Android gives the user identifier of the caller, and for an activity it checks the package that started it, on every version from 12 on. Tasker and Automate can use the first, and MacroDroid the second.
 
 **An allowed app is its packages and its signature.** Apps that share a user identifier look the same to Android, so they are allowed together or not at all. A secret word in the request was left out, because whoever reads it once can use it.
+
+**The radios do not depend on Doze.** They turn off with the screen also while the phone charges, or with Doze not chosen. Each one is off by default.
+
+**What is off is noted until it is back.** Without Shizuku, as after a restart, the radios stay off until it starts, or until someone turns them on by hand. Shizuku without root needs Wi-Fi to start, so the person may have to turn it on first.
 
 ## Updates
 

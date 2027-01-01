@@ -31,6 +31,7 @@ import io.github.apollodaniel.frostnap.core.screen.SkipReason
 import io.github.apollodaniel.frostnap.ui.apps.Loading
 import io.github.apollodaniel.frostnap.ui.apps.problemOf
 import io.github.apollodaniel.frostnap.ui.common.ListPage
+import io.github.apollodaniel.frostnap.ui.settings.SwitchLines
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import java.util.Locale
 
@@ -73,6 +74,7 @@ private fun Run(run: ScreenOffRun, labels: Map<String, String>) {
             val problem = problemOf(FreezeResult.entries.firstOrNull { it.name == result } ?: FreezeResult.REFUSED)
             Line(stringResource(R.string.history_not_frozen, name(app), stringResource(problem)), "runFailed")
         }
+        SwitchLines(run) { text, tag -> Line(text, tag) }
         dozeOf(run)?.let { Line(it, "runDoze") }
     }
     HorizontalDivider()

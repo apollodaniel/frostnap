@@ -43,6 +43,7 @@ const nightly: DeviceJob[] = [
   ...['31', '34', '36', '37'].map((v) => job('screen', `api-${v}`, sdkName(v))),
   ...['31', '34', '36', '37'].flatMap((v) => (['stress', 'touches'] as const).map((suite) => job(suite, `api-${v}`, sdkName(v)))),
   ...VERSIONS.map((v) => job('freeze', `api-${v}`, sdkName(v))),
+  ...VERSIONS.map((v) => job('switches', `api-${v}`, sdkName(v))),
   // The images with the Play Store are locked down like a real phone.
   ...['35', '36'].flatMap((v) => (['access', 'lifecycle'] as const).map((suite) => job(suite, `api-${v}-play`, v, { target: 'google_apis_playstore' }))),
   // New phones use memory pages of 16 KB.

@@ -47,6 +47,7 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['screen.ScreenOffTest', 'screen.ExceptionTest'] },
     { do: 'test', tests: ['updates.UpdateTest', 'triggers.PowerTest'] },
     { do: 'test', tests: ['backup.BackupTest'] },
+    { do: 'test', tests: ['screen.SwitchTest'] },
     // Last, because nothing else works while the device has an owner.
     { do: 'test', tests: ['owner.OwnerTest', 'owner.OwnerRestartTest#before_freezes'] },
     { do: 'reboot' },
@@ -74,6 +75,12 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'reboot' },
     { do: 'test', tests: ['root.RootScreenRestartTest#after_worksWithoutOpeningTheApp', 'root.RootFrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
     { do: 'test', tests: ['root.RootScreenOffTest'] },
+  ],
+  switches: [
+    { do: 'test', tests: ['doze.SwitchProbeTest', 'stress.SwitchCyclesTest'] },
+    { do: 'test', tests: ['screen.SwitchRestartTest#before_turnsEverythingOff'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['screen.SwitchRestartTest#after_everythingReturnsWithoutOpeningTheApp'] },
   ],
   upgrade: [
     { do: 'installBaseline' },

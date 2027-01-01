@@ -70,6 +70,11 @@ class OwnerService(private val context: Context, private val admin: ComponentNam
 
     override fun inUse(): Map<String, String> = use.read().associateWith { SkipReason.IN_USE.name }
 
+    /** As if the phone had none: an owner can turn nothing of this off. */
+    override fun switchState(id: String): Int = -1
+
+    override fun setSwitch(id: String, on: Boolean, limitMs: Int): Int = -1
+
     /** Only the shell user and root can force Doze. */
     override fun dozeState(): String = DozeState.UNAVAILABLE
 

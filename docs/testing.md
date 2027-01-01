@@ -25,6 +25,8 @@ bun run e2e:local lifecycle --on api-34,tablet
 bun run e2e:local --stop
 ```
 
+`stress.SwitchCyclesTest` has 100 rounds, and `--rounds 5` makes it short.
+
 It takes a suite, or any number of tests, and up to 3 devices of [`matrix.ts`](../tools/lib/matrix.ts). Without `--on`, it uses Android 12, 14 and 16. The system images have to be installed. The emulators stay on for the next run, live in the temporary folder, apart from your other emulators, and close by themselves after an hour.
 
 On some computers, the emulator of Android 17 restarts by itself with a graphics error. The workflows cover that version.
@@ -54,7 +56,7 @@ The workflow is [`ci.yml`](../.github/workflows/ci.yml).
 | `unit` | Unit tests and coverage |
 | `build` | Builds the APK and the tests, and compares the size with `main` |
 | `devices / access` | Android 12 to 17: Shizuku missing, stopped, denied, allowed, taken away, killed and restarted. Freezing: both modes, undo, protected apps, apps frozen by something else. Profiles: one tap for all, apps in two of them, one that fails, editing and deleting. The quick settings tile and the shortcuts, with the app closed and without Shizuku. The first use, from the installation to the first profile in 6 taps. Requests from another app: allowed, not allowed, taken back, signed by someone else, and many at once. Root: the same tests for freezing and profiles, and root refused, lost and changed for Shizuku |
-| `devices / lifecycle` | Android 12 to 17: launch, settings, rotation, the system closing the app, restart of the device. A restart with an app frozen, and with the phone set to enter Doze. The charger and the battery starting a profile once for each change, also after a restart. The daily reminder in Doze, and the update window, with a small app in the place of a store. The screen turning off and on: the order, interruptions, apps in use, the charger, calls, music and the shared connection. A backup that comes in from a file and from a copied list. The screen turning off and on: the order, interruptions, apps in use, the charger |
+| `devices / lifecycle` | Android 12 to 17: launch, settings, rotation, the system closing the app, restart of the device. A restart with an app frozen, and with the phone set to enter Doze. The charger and the battery starting a profile once for each change, also after a restart. The daily reminder in Doze, and the update window, with a small app in the place of a store. The screen turning off and on: the order, interruptions, apps in use, the charger, calls, music and the shared connection. A backup that comes in from a file and from a copied list. The screen turning off and on: the order, interruptions, apps in use, the charger. The radios and the sensors turning off and returning |
 | `devices / ui` | Phone, tablet and foldable: light and dark, both languages, right to left, text at 200%, accessibility |
 | `devices / upgrade` | Updates from the last APK of `main` and checks that everything was kept |
 | `gate` | Passes only when all of the above did, or were skipped for a change in documentation |
@@ -71,6 +73,7 @@ The APK of a pull request is called **Frostnap Preview**. It has a package name 
 - an update from start to end, with the real 5 minutes, and a restart in the middle of another one;
 - root with a restart of the device, and with the screen turning off;
 - 2 hours of the screen turning off and on, in the same process;
+- 100 times ending the app while the radios, the sensors and the battery saver turn off or return, and a restart with all of them off;
 - hundreds of forced failures and restarts, random touches, and the screen going off with Doze forced;
 - system images with the Play Store, with 16 KB memory pages, and of newer and preview versions of Android;
 - other versions of Shizuku, and Hail and EnforceDoze installed side by side;

@@ -15,9 +15,12 @@ data class PhoneUse(
 ) {
     /**
      * The names of the switches that have to stay as they are: without them, the other devices lose the connection, and
-     * the music that comes from the internet stops. Not a choice, because nobody shares a connection to have it turned off.
+     * the music that comes from the internet, or goes to a headset, stops. Not a choice, because nobody shares a connection to have it turned off.
      */
-    fun switchesToKeep(): Set<String> = if (sharing || playing) setOf("wifi", "mobile_data") else emptySet()
+    fun switchesToKeep(): Set<String> = when {
+        sharing || playing -> setOf("wifi", "mobile_data", "bluetooth")
+        else -> emptySet()
+    }
 }
 
 /** Why everything waits, although the screen is off. */

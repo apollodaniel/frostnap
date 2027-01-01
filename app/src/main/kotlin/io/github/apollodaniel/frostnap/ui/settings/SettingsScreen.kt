@@ -53,6 +53,7 @@ fun SettingsScreen(
 ) {
     Page(title = stringResource(R.string.settings), modifier = modifier, onBack = onBack) {
         ScreenOffSettings(settings, onChange, onOpenHistory)
+        SwitchSettings(settings, onChange)
         if (settings.watchesScreen) ExceptionSettings(settings, onChange)
         UpdateSettings(settings, stores, onChange, onUpdate)
         TileSettings(settings) { id -> onChange { it.copy(tileProfile = id) } }

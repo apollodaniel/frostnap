@@ -104,6 +104,21 @@ screen on  ─►       └────────► ScreenOff: end Doze ─�
 - While it waits, nothing runs. Android tells `ScreenService` when something changes, and the sequence goes on after 10 seconds without a reason to wait, so that the silence between two songs is not taken for the end. It goes on from where it stopped, in the same line of the history.
 - `switchesToKeep`, in `:core`, names the radios that have to stay on while the connection is shared or an app plays.
 
+### Radios, sensors and battery saver
+
+```text
+screen off ─► profiles are frozen ─► Switches: note on the disk ─► change ─► read it back ─► Doze
+screen on  ─► Switches: the last one first ─► change ─► read it back ─► remove the note ─► end Doze
+```
+
+- `Switches` keeps what it changed in `switches.json`. Something that was already off never enters that file, so it stays off. One that Android does not change is given back at once, and the history says so.
+- A note leaves the file only after the system says that the switch is back. Without Shizuku it waits, and `ScreenService` runs for as long as a note is there, even if nothing is chosen any more. It starts with the phone and with the app.
+- To give back, `Switches` asks for all of them at once and waits later, so a slow Bluetooth does not hold the Wi-Fi.
+- If someone turns a switch on by hand in the meantime, that choice stays.
+- `SwitchCommands`, in the privileged process, has the command of each one. The sensors have no command, and use the call behind the "Sensors off" tile of the developer options.
+- With the charger connected, the battery saver is left alone, because Android refuses it. `Switches.turnOff` receives what to leave alone, and when to stop.
+
+
 ## Updating the apps
 
 A store cannot update an app that is frozen, and deep Doze stops its downloads. So the apps are free for a while, and that while is the update window.
@@ -186,6 +201,9 @@ file or copied list ─► BackupReader: whose is it, is every value right ─�
 - **Android repeats the last `ACTION_BATTERY_CHANGED`** to whoever registers for it, and only what was saved tells if it is a change.
 - **Each access has its own lock on an app.** What the device owner suspended or hid stays so for the ADB user, and the other way around, without an error. An owner that leaves does not take its locks away: an app that it suspended stays suspended, and on Android 12 a hidden one stays hidden.
 - **A suspended app is not closed.** As the ADB user, Frostnap closes it. A device owner cannot, so an app that was running ends when Android wants.
+- **The battery saver comes back after the charger.** Android turns it off while the phone charges and remembers to turn it on again (`low_power_sticky`). Meanwhile, the command to turn it off does nothing, so that memory has to be cleared too.
+- **Mobile data has a setting for each SIM card**, and its name changes with them. The phone service knows which one is in use.
+- **Android 12 and 12L have no `cmd bluetooth_manager`.** There, `svc bluetooth` does the same.
 - **Android takes a while to write the state of the packages to the storage.** The tests wait before they restart the device.
 
 ## Settings

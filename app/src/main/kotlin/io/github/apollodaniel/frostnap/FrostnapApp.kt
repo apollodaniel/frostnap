@@ -23,6 +23,7 @@ import io.github.apollodaniel.frostnap.owner.Ownership
 import io.github.apollodaniel.frostnap.screen.AndroidPhone
 import io.github.apollodaniel.frostnap.screen.HistoryStore
 import io.github.apollodaniel.frostnap.screen.ScreenOff
+import io.github.apollodaniel.frostnap.screen.Switches
 import io.github.apollodaniel.frostnap.settings.SettingsStore
 import io.github.apollodaniel.frostnap.triggers.PowerStore
 import io.github.apollodaniel.frostnap.triggers.PowerTriggers
@@ -57,7 +58,8 @@ class FrostnapApp : Application() {
         }
     }
     val history by lazy { HistoryStore(dataStoreFile("history.json")) }
-    val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this)) }
+    val switches by lazy { Switches(dataStoreFile("switches.json"), access.service) }
+    val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this), switches) }
     val reminder by lazy { UpdateReminder(this) }
     val accessActions by lazy { AccessActions(freezer, scope) }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }

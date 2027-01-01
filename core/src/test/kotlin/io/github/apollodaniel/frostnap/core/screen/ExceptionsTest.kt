@@ -29,8 +29,8 @@ class ExceptionsTest {
     }
 
     @Test
-    fun `a shared connection and music keep mobile data and wifi`() {
-        val connection = setOf("wifi", "mobile_data")
+    fun `a shared connection and music keep mobile data, wifi and bluetooth`() {
+        val connection = setOf("wifi", "mobile_data", "bluetooth")
         assertEquals(connection, PhoneUse(sharing = true).switchesToKeep())
         assertEquals(connection, PhoneUse(playing = true).switchesToKeep())
         assertEquals(emptySet<String>(), PhoneUse(inCall = true, charging = true).switchesToKeep())

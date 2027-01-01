@@ -33,7 +33,7 @@ O Frostnap é um app Android livre que junta duas tarefas em um lugar só: conge
 | Tela apagada: congelar e depois entrar em Doze profundo | Pronta |
 | Atalho rápido, atalhos na tela inicial, gatilhos de carregador e bateria | Pronta |
 | Janela diária de atualização: um toque descongela e abre a loja, e depois tudo congela de novo | Pronta |
-| Desligar rádios e sensores durante o Doze e devolver só o que estava ligado | Prevista para a 0.2 |
+| Desligar rádios e sensores durante o Doze e devolver só o que estava ligado | Pronta |
 | Importar do Hail e do EnforceDoze | Pronta |
 | Iniciar um perfil pelo [Tasker, MacroDroid e Automate](docs/automation.md), só dos apps que você permitir | Pronta |
 | Root, como outra escolha ao lado do Shizuku, e ocultar apps com ele | Pronta |
