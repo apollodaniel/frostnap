@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,6 +72,9 @@ private fun nameOf(color: ProfileColor): Int = when (color) {
     ProfileColor.GRAY -> R.string.color_gray
 }
 
+/** Android can keep a list when it closes the app, but not a set. */
+private val namesSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
+
 /** Creates a profile, or changes [profile]. Nothing happens to the apps until it is saved. */
 @Composable
 fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -79,17 +83,16 @@ fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> 
     var name by rememberSaveable { mutableStateOf(original.name) }
     var color by rememberSaveable { mutableStateOf(original.color) }
     var mode by rememberSaveable { mutableStateOf(original.mode) }
-    // As a list, which Android can keep when it closes the app.
-    var chosen by rememberSaveable { mutableStateOf(ArrayList(original.apps)) }
+    var chosen by rememberSaveable(stateSaver = namesSaver) { mutableStateOf(original.apps) }
     var query by rememberSaveable { mutableStateOf("") }
     var withSystem by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
 
-    val draft = original.copy(name = name.trim(), color = color, mode = mode, apps = chosen.toSet())
+    val draft = original.copy(name = name.trim(), color = color, mode = mode, apps = chosen)
     val back = { if (draft == original) onBack() else leaving = true }
     // The chosen ones are always there, so they can be taken out.
     val shown = remember(apps, query, withSystem, chosen) {
-        apps?.matching(query, withSystem, always = chosen.toSet())?.filter { it.state !is AppState.Protected || it.name in chosen }
+        apps?.matching(query, withSystem, always = chosen)?.filter { it.state !is AppState.Protected || it.name in chosen }
     }
 
     BackHandler(onBack = back)
@@ -119,7 +122,7 @@ fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> 
             shown.isEmpty() -> item(key = "empty") { NoAppFound() }
 
             else -> items(shown, key = { it.name }) { app ->
-                Choice(app, app.name in chosen) { on -> chosen = ArrayList(if (on) chosen + app.name else chosen - app.name) }
+                Choice(app, app.name in chosen) { on -> chosen = if (on) chosen + app.name else chosen - app.name }
             }
         }
     }

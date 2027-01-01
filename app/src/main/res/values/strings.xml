@@ -45,7 +45,7 @@
     <string name="edit_profile">Edit profile</string>
     <string name="no_profile_title">Freeze several apps at once</string>
     <string name="no_profile_text">Put together the apps you use at the same moments, such as work or games, and freeze them all with one tap.</string>
-    <string name="profile_active">Active, %1$d of %2$d frozen</string>
+    <string name="profile_active">Active, frozen: %1$d of %2$d</string>
     <string name="profile_not_active">Not active</string>
     <string name="profile_empty">No apps yet</string>
     <plurals name="profile_apps">

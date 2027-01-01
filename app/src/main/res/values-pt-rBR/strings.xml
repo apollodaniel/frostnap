@@ -44,7 +44,7 @@
     <string name="edit_profile">Editar perfil</string>
     <string name="no_profile_title">Congele vários apps de uma vez</string>
     <string name="no_profile_text">Junte os apps que você usa nos mesmos momentos, como trabalho ou jogos, e congele todos com um toque.</string>
-    <string name="profile_active">Ativo, %1$d de %2$d congelados</string>
+    <string name="profile_active">Ativo, congelados: %1$d de %2$d</string>
     <string name="profile_not_active">Inativo</string>
     <string name="profile_empty">Nenhum app ainda</string>
     <plurals name="profile_apps">
