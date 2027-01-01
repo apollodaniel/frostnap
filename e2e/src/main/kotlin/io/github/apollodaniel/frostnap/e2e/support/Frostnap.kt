@@ -23,7 +23,7 @@ object Frostnap {
     private const val SKIP = "skipFirstUse"
 
     /** The parts of the screen that the title and the buttons of Android may cover, from the top. */
-    private const val TITLE = 0.13f
+    private const val TITLE = 0.15f
     private const val BUTTONS = 0.9f
 
     /** The names that Android gives to its own elements have a colon. */
@@ -103,7 +103,8 @@ object Frostnap {
     /** Finds an element by its tag and scrolls to it when needed: down, and then up, because a screen that opens slowly was already scrolled. */
     fun find(tag: String): UiObject2 {
         var direction = Direction.DOWN
-        return Device.waitFor("the element $tag") {
+        // Each scroll takes about 2 seconds, and the settings are long with large text on a low screen.
+        return Device.waitFor("the element $tag", 45_000) {
             Device.ui.findObject(By.res(tag)) ?: run {
                 if (!scroll(direction)) direction = Direction.reverse(direction)
                 null
