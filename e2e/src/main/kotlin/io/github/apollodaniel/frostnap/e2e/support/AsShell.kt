@@ -49,7 +49,11 @@ object AsShell {
 
     @JvmStatic
     fun main(arguments: Array<String>) {
-        if (arguments[0] == "inUse") return printInUse()
+        if (arguments[0] == "inUse") {
+            attempt("tasks", ::printTasks)
+            attempt("players", ::printPlayers)
+            return
+        }
         val names = arguments.drop(1)
         val packages = service("package", "android.content.pm.IPackageManager")
         try {
@@ -72,7 +76,16 @@ object AsShell {
         println("done=1")
     }
 
-    private fun printInUse() {
+    /** What fails is printed, because the errors of this process are not seen anywhere else. */
+    private fun attempt(name: String, action: () -> Unit) = try {
+        action()
+    } catch (e: ReflectiveOperationException) {
+        println("$name failed: ${e.cause ?: e}")
+    } catch (e: RuntimeException) {
+        println("$name failed: $e")
+    }
+
+    private fun printTasks() {
         val tasks = service("activity_task", "android.app.IActivityTaskManager")
         val method = tasks.javaClass.methods.filter { it.name == "getTasks" }.maxBy { it.parameterCount }
         // How many, and then no filter. Android 14 added the display, where -1 is any.
@@ -88,14 +101,13 @@ object AsShell {
             val visible = TaskInfo::class.java.getField("isVisible").getBoolean(info)
             println("task visible=$visible top=${info.topActivity?.flattenToShortString()}")
         }
+    }
+
+    private fun printPlayers() {
         val audio = service("audio", "android.media.IAudioService")
         for (player in call(audio, "getActivePlaybackConfigurations") as List<*>) {
-            val type = player!!.javaClass
-            println(
-                "player uid=${type.getMethod(
-                    "getClientUid"
-                ).invoke(player)} state=${type.getMethod("getPlayerState").invoke(player)} $player"
-            )
+            val (uid, state) = listOf("getClientUid", "getPlayerState").map { player!!.javaClass.getMethod(it).invoke(player) }
+            println("player uid=$uid state=$state $player")
         }
     }
 
