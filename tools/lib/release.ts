@@ -7,6 +7,13 @@ export function versionOf(properties: string): string {
   return version;
 }
 
+/** Reads frostnap.versionCode from gradle.properties. The build checks that it fits the name. */
+export function versionCodeOf(properties: string): number {
+  const code = /^frostnap\.versionCode=([1-9]\d*)$/m.exec(properties)?.[1];
+  if (!code) throw new Error('gradle.properties has no valid frostnap.versionCode.');
+  return Number(code);
+}
+
 /** The text of one version in CHANGELOG.md, without its title. Null when it is missing or empty. */
 export function changelogEntry(changelog: string, version: string): string | null {
   const lines = changelog.split(/\r?\n/);

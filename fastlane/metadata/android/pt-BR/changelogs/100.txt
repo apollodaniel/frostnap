@@ -1,0 +1,7 @@
+A primeira versão.
+
+* Congele apps um a um, ou vários de uma vez com perfis
+* Ao apagar a tela, congele os perfis que escolher e entre em Doze profundo
+* Um histórico do que aconteceu cada vez
+* Um lembrete diário para atualizar os apps, que congelam de novo sozinhos
+* Tema claro e escuro, em português do Brasil e inglês

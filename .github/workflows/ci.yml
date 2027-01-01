@@ -59,6 +59,8 @@ jobs:
         run: |
           bun run typecheck
           bun test
+      - name: Texts and pictures for the stores
+        run: bun run store:check
       - name: Workflows
         run: |
           bun tools/ci/fetch.ts actionlint-1.7.12 "$RUNNER_TEMP/actionlint.tar.gz"

@@ -1,0 +1,7 @@
+The first version.
+
+* Freeze apps one by one, or many at once with profiles
+* When the screen turns off, freeze the profiles you choose and enter deep Doze
+* A history of what happened each time
+* A daily reminder to update the apps, which freeze again by themselves
+* Light and dark themes, in English and Brazilian Portuguese

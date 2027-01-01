@@ -13,6 +13,11 @@ fun versionCodeOf(name: String): Int {
     return major.toInt() * 10_000 + minor.toInt() * 100 + patch.toInt()
 }
 
+val appVersionCode = providers.gradleProperty("frostnap.versionCode").get().toInt()
+check(appVersionCode == versionCodeOf(appVersion)) {
+    "In gradle.properties, the versionCode of $appVersion has to be ${versionCodeOf(appVersion)}."
+}
+
 android {
     namespace = "io.github.apollodaniel.frostnap"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -22,7 +27,7 @@ android {
         applicationId = "io.github.apollodaniel.frostnap"
         minSdk = 31
         targetSdk = 36
-        versionCode = versionCodeOf(appVersion)
+        versionCode = appVersionCode
         versionName = appVersion
     }
 

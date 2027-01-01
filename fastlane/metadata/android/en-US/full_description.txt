@@ -1,10 +1,31 @@
 Frostnap freezes the apps you do not use and forces Android's deep sleep, called Doze, when the screen turns off. One app does both, so they happen in the right order and neither undoes the other.
 
-It works without root, through Shizuku.
+It works without root, through Shizuku, which has to be installed and running.
+
+Freezing
+
+* Freeze or unfreeze an app with one tap, and undo it
+* Join apps in profiles and freeze the whole group at once
+* Suspend an app, which keeps its place and its data, or disable it
+* Apps the phone cannot do without are protected, and apps frozen by something else are left alone
+
+When the screen turns off
+
+* The profiles you choose are frozen, and then the phone enters deep Doze, unless it is charging
+* Apps in use or playing audio are left out
+* You choose how long to wait, and whether a profile is unfrozen with the screen
+* A history says what happened each time, and why something was left alone
+
+Updating your apps
+
+* A daily reminder, if you want it: one tap unfreezes the apps and opens the Play Store or Droid-ify
+* They freeze again by themselves 5 minutes after the last update
+
+Private by design
 
 * No internet permission, no ads, no trackers and no account
-* Material You colors, light and dark
-* English and Brazilian Portuguese
 * Free software, under the GPL-3.0
 
-Frostnap is in early development. The project page says what works today.
+It follows the colors of your wallpaper, has light and dark themes, and speaks English and Brazilian Portuguese.
+
+Frostnap asks to see every installed app, because any of them can be frozen. The list never leaves the phone.
