@@ -1,7 +1,7 @@
 // The results the CI jobs write, and the pull request comment made from them.
 // The files come from a pull request run, so everything in them is checked before use.
 
-export const SUITES = ['access', 'lifecycle', 'ui', 'upgrade', 'coexist', 'stress', 'touches', 'freeze'] as const;
+export const SUITES = ['access', 'lifecycle', 'ui', 'upgrade', 'coexist', 'stress', 'touches', 'freeze', 'screen'] as const;
 export type Suite = (typeof SUITES)[number];
 
 export interface DeviceResult {

@@ -32,6 +32,10 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **A foreground service runs the sequence.** A scheduled job would wait for Doze to end.
 
+**Doze is never left forced.** Frostnap forces it and lets go at once. The phone stays in Doze, and Android itself ends it when the screen turns on, so a crash of Frostnap cannot leave the phone asleep. The price is that there is no Doze while the phone charges, when it matters less.
+
+**When in doubt, do not freeze.** If the system does not say which app is in use or playing audio, the screen turning off freezes nothing, and the history says so.
+
 **The Doze state is read by whole words.** `IDLE_MAINTENANCE` contains `IDLE`, but the phone is awake in it.
 
 **Write first, change after.** Before Frostnap changes something in the system, the old value goes to disk. If the app is closed in the middle, it still knows what to give back.

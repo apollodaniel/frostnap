@@ -1,0 +1,27 @@
+  Idling history:
+      deep-idle: -4s998ms
+         normal: -4s910ms (motion)
+      deep-idle: -3s502ms
+         normal: -2s314ms (exit-force)
+      deep-idle: -138ms
+  mLightEnabled=true  mDeepEnabled=true
+  mForceIdle=true
+  mUseMotionSensor=true mMotionSensor=null
+  mScreenOn=true
+  mScreenLocked=false
+  mNetworkConnected=true
+  mCharging=true
+  activeEmergencyCall=false
+  mMotionActive=false
+  mNotMoving=false
+  mMotionListener.activatedTimeElapsed=0
+  mLastMotionEventElapsed=271412
+  0 stationary listeners registered
+  mLocating=false mHasGps=true mHasFused=true mLocated=false
+  mState=IDLE mLightState=OVERRIDE
+  mInactiveTimeout=+1m0s0ms
+  mNextAlarmTime=+14m59s862ms
+  mNextIdlePendingDelay=+5m0s0ms
+  mNextIdleDelay=+30m0s0ms
+  mNextLightIdleDelay=+5m0s0ms (flex=+1m0s0ms)
+  mCurLightIdleBudget=+1m0s0ms

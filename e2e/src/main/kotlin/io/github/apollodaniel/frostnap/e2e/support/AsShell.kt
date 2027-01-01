@@ -2,7 +2,9 @@ package io.github.apollodaniel.frostnap.e2e.support
 
 import android.annotation.SuppressLint
 import android.app.ActivityManager.RunningAppProcessInfo
+import android.app.ActivityManager.RunningTaskInfo
 import android.app.AppOpsManager
+import android.app.TaskInfo
 import android.os.IBinder
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlin.system.measureNanoTime
@@ -26,9 +28,16 @@ object AsShell {
     /** Restricts and suspends all of them, and then closes only the ones that run. Closing is what takes long. */
     fun freezeThenClose(names: List<String>): Answer = ask("freezeThenClose", names)
 
-    private fun ask(what: String, names: List<String>): Answer {
+    /** The apps on the screen and the ones that play audio, one by line, as the system tells them without a report to read. */
+    fun inUse(): String = start("inUse")
+
+    private fun start(arguments: String): String {
         val apk = InstrumentationRegistry.getInstrumentation().context.applicationInfo.sourceDir
-        val text = Device.run("app_process -Djava.class.path=$apk / ${AsShell::class.java.name} $what ${names.joinToString(" ")}")
+        return Device.run("app_process -Djava.class.path=$apk / ${AsShell::class.java.name} $arguments").trim()
+    }
+
+    private fun ask(what: String, names: List<String>): Answer {
+        val text = start("$what ${names.joinToString(" ")}")
         val lines = text.lines().filter { "=" in it }.associate { it.substringBefore("=") to it.substringAfter("=") }
         check("done" in lines) { "The process ended without an answer: $text" }
         return Answer(
@@ -40,6 +49,11 @@ object AsShell {
 
     @JvmStatic
     fun main(arguments: Array<String>) {
+        if (arguments[0] == "inUse") {
+            attempt("tasks", ::printTasks)
+            attempt("players", ::printPlayers)
+            return
+        }
         val names = arguments.drop(1)
         val packages = service("package", "android.content.pm.IPackageManager")
         try {
@@ -60,6 +74,41 @@ object AsShell {
             println("error=${e.cause ?: e}")
         }
         println("done=1")
+    }
+
+    /** What fails is printed, because the errors of this process are not seen anywhere else. */
+    private fun attempt(name: String, action: () -> Unit) = try {
+        action()
+    } catch (e: ReflectiveOperationException) {
+        println("$name failed: ${e.cause ?: e}")
+    } catch (e: RuntimeException) {
+        println("$name failed: $e")
+    }
+
+    private fun printTasks() {
+        val tasks = service("activity_task", "android.app.IActivityTaskManager")
+        val method = tasks.javaClass.methods.filter { it.name == "getTasks" }.maxBy { it.parameterCount }
+        // How many, and then no filter. Android 14 added the display, where -1 is any.
+        val arguments = method.parameterTypes.mapIndexed<Class<*>, Any> { i, type ->
+            when {
+                i == 0 -> 5
+                type == Boolean::class.javaPrimitiveType -> false
+                else -> -1
+            }
+        }
+        for (task in method.invoke(tasks, *arguments.toTypedArray()) as List<*>) {
+            val info = task as RunningTaskInfo
+            val visible = TaskInfo::class.java.getField("isVisible").getBoolean(info)
+            println("task visible=$visible top=${info.topActivity?.flattenToShortString()}")
+        }
+    }
+
+    private fun printPlayers() {
+        val audio = service("audio", "android.media.IAudioService")
+        for (player in call(audio, "getActivePlaybackConfigurations") as List<*>) {
+            val (uid, state) = listOf("getClientUid", "getPlayerState").map { player!!.javaClass.getMethod(it).invoke(player) }
+            println("player uid=$uid state=$state $player")
+        }
     }
 
     private fun timed(name: String, action: () -> Unit) = println("ms.$name=${measureNanoTime(action) / 1e6}")

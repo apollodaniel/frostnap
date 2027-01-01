@@ -29,13 +29,14 @@ What is different:
 
 | What Frostnap uses | Origin | Status |
 |---|---|---|
-| The commands that enter and leave Doze | `ForceDozeService.java` | Planned |
-| Quick Doze on Android 15 and newer | `ForceDozeService.java` | Planned |
+| The commands that enter and leave Doze | `ForceDozeService.java` | Adapted in `DeviceIdle.kt` |
 | The Doze time settings | `DozeTunableHandler.java` | Planned |
 
 What is different:
 
 - The Doze state is read by whole words, so a maintenance moment is not taken for deep sleep.
+- Doze is not kept forced. Frostnap enters it and lets go, and Android ends it when the screen turns on.
+- Android 15 and newer need nothing special: the same command enters Doze at once on every version, without touching the Doze time settings.
 - Commands run in one queue, in order, and each answer is checked.
 - What Frostnap changes in the system is written down first, with the old value. Only that is restored, even if the app was closed in between.
 

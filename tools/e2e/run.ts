@@ -69,7 +69,7 @@ const packages = async () => (await adb.shell('pm list packages -3')).split(/\r?
 const install = (path: string) => adb.run(['install', '-r', '-t', path], 180_000);
 
 /** Longer than all the tests of a suite at their own limits, so that a slow test does not cut the next one. */
-const INSTRUMENT_LIMIT_MS = (suite === 'stress' ? 47 : 25) * 60_000;
+const INSTRUMENT_LIMIT_MS = ({ stress: 47, screen: 132 }[suite as string] ?? 25) * 60_000;
 
 async function instrument(tests: string[], extra: string[] = []): Promise<TestCase[]> {
   const classes = tests.map((t) => `${PACKAGE}.${t}`).join(',');

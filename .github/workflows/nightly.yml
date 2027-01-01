@@ -12,7 +12,7 @@ on:
       suite:
         description: Suite. Choosing one runs only its tests and publishes nothing.
         type: choice
-        options: [all, access, lifecycle, ui, upgrade, coexist, stress, touches, freeze]
+        options: [all, access, lifecycle, ui, upgrade, coexist, stress, touches, freeze, screen]
         default: all
       device:
         description: Devices, for example api-34 or api-31,tablet. Empty for all.

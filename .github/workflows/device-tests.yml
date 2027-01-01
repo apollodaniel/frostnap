@@ -27,7 +27,8 @@ jobs:
   test:
     name: ${{ matrix.suite }}, ${{ matrix.device }}
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    # The screen turns off and on for 2 hours.
+    timeout-minutes: ${{ matrix.suite == 'screen' && 160 || 75 }}
     continue-on-error: ${{ matrix.optional }}
     permissions:
       contents: read
