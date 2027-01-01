@@ -292,7 +292,9 @@
     <string name="import_nothing">Nothing new comes in from this backup</string>
     <string name="import_profiles">Profiles</string>
     <string name="import_profile_new">New</string>
-    <string name="import_profile_screen">New. Freezes when the screen turns off.</string>
+    <string name="import_on_screen_off">Freeze when the screen turns off</string>
+    <string name="import_until_screen_on">Unfreeze when the screen turns on</string>
+    <string name="import_below_battery">Freeze when the battery falls below %1$d%%</string>
     <string name="import_profile_replaces">Takes the place of the one you have</string>
     <string name="import_profile_same">You already have it</string>
     <string name="import_profile_kept">It is active, so the one you have stays. Unfreeze it and import again to change it.</string>

@@ -295,7 +295,9 @@
     <string name="import_nothing">Esta cópia não traz nada de novo</string>
     <string name="import_profiles">Perfis</string>
     <string name="import_profile_new">Novo</string>
-    <string name="import_profile_screen">Novo. Congela quando a tela apaga.</string>
+    <string name="import_on_screen_off">Congelar quando a tela apaga</string>
+    <string name="import_until_screen_on">Descongelar quando a tela acende</string>
+    <string name="import_below_battery">Congelar quando a bateria fica abaixo de %1$d%%</string>
     <string name="import_profile_replaces">Fica no lugar do que você tem</string>
     <string name="import_profile_same">Você já tem</string>
     <string name="import_profile_kept">Está ativo, então fica o que você tem. Para mudar, descongele e importe de novo.</string>

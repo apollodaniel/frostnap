@@ -85,6 +85,8 @@ jobs:
     environment: release
     permissions:
       contents: read
+    outputs:
+      sha256: ${{ steps.sign.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -97,6 +99,7 @@ jobs:
           name: unsigned.apk
           skip-decompress: true
       - name: Sign
+        id: sign
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$CERTIFICATE_SHA256" ]; then
             echo "::error::There is no signing key yet. Run: bun run release:key"
@@ -105,6 +108,7 @@ jobs:
           trap 'rm -f "$KEYSTORE_FILE"' EXIT
           (umask 077 && printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE")
           bun tools/ci/sign.ts unsigned.apk "$APK"
+          echo "sha256=$(sha256sum "$APK" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
         env:
           APK: ${{ needs.check.outputs.apk }}
           KEYSTORE_FILE: ${{ runner.temp }}/release.jks
@@ -226,6 +230,12 @@ jobs:
           name: mapping-${{ needs.check.outputs.version }}.txt.gz
           path: files
           skip-decompress: true
+      # Another job could have replaced the file since then.
+      - name: Check that it is the APK that was signed
+        run: echo "$SHA256  files/$APK" | sha256sum --check --strict
+        env:
+          APK: ${{ needs.check.outputs.apk }}
+          SHA256: ${{ needs.sign.outputs.sha256 }}
       - run: |
           (cd files && sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS .)
           cat files/SHA256SUMS

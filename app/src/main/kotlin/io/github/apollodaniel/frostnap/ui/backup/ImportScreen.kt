@@ -5,7 +5,9 @@ import android.icu.util.Measure
 import android.icu.util.MeasureUnit
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -17,6 +19,8 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -27,12 +31,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.apollodaniel.frostnap.R
+import io.github.apollodaniel.frostnap.automation.Callers
 import io.github.apollodaniel.frostnap.core.backup.BackupSource
 import io.github.apollodaniel.frostnap.core.backup.ChangedOption
 import io.github.apollodaniel.frostnap.core.backup.ImportPlan
 import io.github.apollodaniel.frostnap.core.backup.Missing
 import io.github.apollodaniel.frostnap.core.backup.PlannedProfile
 import io.github.apollodaniel.frostnap.core.backup.ProfileFate
+import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import io.github.apollodaniel.frostnap.core.screen.Switch
 import io.github.apollodaniel.frostnap.core.settings.Settings
@@ -42,6 +48,8 @@ import io.github.apollodaniel.frostnap.ui.common.ListPage
 import io.github.apollodaniel.frostnap.ui.settings.namesOf
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import java.util.Calendar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** What the file brings, before anything changes. */
 @Composable
@@ -95,18 +103,49 @@ private fun <T> LazyListScope.part(@StringRes title: Int, content: List<T>, line
 private fun Planned(planned: PlannedProfile) {
     val profile = planned.profile
     val apps = pluralStringResource(R.plurals.profile_apps, profile.apps.size, profile.apps.size)
+    val context = LocalContext.current
+    val names by produceState(profile.apps.sorted(), profile) {
+        value = withContext(Dispatchers.IO) { profile.apps.map(Callers(context)::labelOf).sortedBy { it.lowercase() } }
+    }
     ListItem(
         overlineContent = { Text(apps) },
-        supportingContent = { Text(stringResource(textOf(planned))) },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(textOf(planned)))
+                // A file can come from anyone, so what it would do by itself is said before it comes in.
+                Text(
+                    (listOf(stringResource(nameOf(profile.mode))) + triggersOf(profile)).joinToString("\n"),
+                    Modifier.testTag("does_${profile.name}")
+                )
+                if (names.isNotEmpty()) Text(names.joinToString())
+            }
+        },
         modifier = Modifier.testTag("planned_${profile.name}")
     ) {
         Text(profile.name)
     }
 }
 
+/** When it freezes by itself, in the words of the screen where it is chosen. */
+@Composable
+private fun triggersOf(profile: Profile): List<String> = listOfNotNull(
+    stringResource(R.string.import_on_screen_off).takeIf { profile.onScreenOff },
+    stringResource(R.string.import_until_screen_on).takeIf { profile.onScreenOff && profile.untilScreenOn },
+    stringResource(R.string.on_charger_connected).takeIf { profile.onChargerConnected },
+    stringResource(R.string.on_charger_disconnected).takeIf { profile.onChargerDisconnected },
+    profile.belowBattery?.let { stringResource(R.string.import_below_battery, it) }
+)
+
+@StringRes
+private fun nameOf(mode: FreezeMode): Int = when (mode) {
+    FreezeMode.SUSPEND -> R.string.suspend
+    FreezeMode.DISABLE -> R.string.disable
+    FreezeMode.HIDE -> R.string.hide
+}
+
 @StringRes
 private fun textOf(planned: PlannedProfile): Int = when (planned.fate) {
-    ProfileFate.NEW -> if (planned.profile.onScreenOff) R.string.import_profile_screen else R.string.import_profile_new
+    ProfileFate.NEW -> R.string.import_profile_new
     ProfileFate.REPLACES -> R.string.import_profile_replaces
     ProfileFate.SAME -> R.string.import_profile_same
     ProfileFate.KEPT -> R.string.import_profile_kept
