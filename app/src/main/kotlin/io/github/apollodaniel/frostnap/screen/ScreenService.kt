@@ -52,6 +52,7 @@ class ScreenService : Service() {
     private val awake by lazy { power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "frostnap:screen").apply { setReferenceCounted(false) } }
 
     private var watching = false
+    private val stats by lazy { app.doze.watcher(this, scope) }
 
     /** The events that are not finished. All of this runs on the main thread. */
     private var pending = 0
@@ -101,6 +102,7 @@ class ScreenService : Service() {
         }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         watching = true
+        stats.start()
         app.access.refresh()
 
         scope.launch { for (event in events) run(event) }
@@ -128,7 +130,10 @@ class ScreenService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
-        if (watching) unregisterReceiver(receiver)
+        if (watching) {
+            unregisterReceiver(receiver)
+            stats.stop()
+        }
         scope.cancel()
         if (awake.isHeld) awake.release()
         super.onDestroy()

@@ -149,11 +149,12 @@ fun FrostnapUi(
 
             Screen.DOZE -> {
                 val page = DozePage.valueOf(place.about!!)
-                Leave(place, state !is AccessState.Ready, back)
+                Leave(place, page != DozePage.STATS && state !is AccessState.Ready, back)
                 DozePageScreen(
                     page = page,
                     apps = apps,
                     exemptions = doze.exemptions,
+                    stats = doze.stats,
                     onBack = back,
                     modifier = root
                 )

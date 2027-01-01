@@ -9,6 +9,7 @@ Nothing has been released yet.
 ### Added
 
 - The apps that escape Doze, in the same list as in Android. The ones that came with the phone are marked and protected.
+- Statistics of the last 30 days: time in Doze, maintenance windows, and battery used with the screen off. They stay on the phone.
 - The history can be saved as text, to go with a bug report. It has only package names, times and results.
 - A daily reminder to update your apps. One tap unfreezes them and opens the Play Store or Droid-ify, and they freeze again by themselves 5 minutes after the last update.
 - When the screen turns off: freezes the profiles you choose, except the apps in use or playing audio, and then enters deep Doze. You choose how long to wait, and if a profile is unfrozen when the screen turns on.

@@ -113,10 +113,10 @@ private fun dozeOf(run: ScreenOffRun): String? = when (run.doze) {
 }
 
 @Composable
-private fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
+internal fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
 
 /** As in "2 hr 5 min". Seconds only matter when there is nothing longer. */
-private fun duration(millis: Long, locale: Locale): String {
+internal fun duration(millis: Long, locale: Locale): String {
     val seconds = millis / 1_000
     val parts = when {
         seconds < 60 -> listOf(Measure(seconds, MeasureUnit.SECOND))

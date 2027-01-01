@@ -20,11 +20,13 @@ import io.github.apollodaniel.frostnap.core.doze.Exemption
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.AppState
 import io.github.apollodaniel.frostnap.doze.Exemptions
+import io.github.apollodaniel.frostnap.doze.StatsStore
 import kotlinx.coroutines.launch
 
 /** What the settings open about Doze. */
 enum class DozePage(val tag: String, @param:StringRes val title: Int, @param:StringRes val text: Int) {
-    EXEMPT("openExempt", R.string.doze_exempt, R.string.doze_exempt_text)
+    EXEMPT("openExempt", R.string.doze_exempt, R.string.doze_exempt_text),
+    STATS("openStats", R.string.stats, R.string.stats_text)
 }
 
 /** The lines of the settings. */
@@ -45,10 +47,12 @@ internal fun DozePageScreen(
     page: DozePage,
     apps: List<AppItem>?,
     exemptions: Exemptions,
+    stats: StatsStore,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) = when (page) {
     DozePage.EXEMPT -> ExemptApps(apps, exemptions, onBack, modifier)
+    DozePage.STATS -> StatsScreen(stats.stats.collectAsStateWithLifecycle(null).value, onBack, modifier)
 }
 
 @Composable

@@ -38,7 +38,7 @@ class FrostnapApp : Application() {
         }
     }
     val history by lazy { HistoryStore(dataStoreFile("history.json")) }
-    val doze by lazy { DozeParts(access) }
+    val doze by lazy { DozeParts(this, access) }
     val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this)) }
     val reminder by lazy { UpdateReminder(this) }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }

@@ -201,4 +201,15 @@
     <string name="doze_exempt_text">The same list as in Android</string>
     <string name="doze_exempt_more">These apps go on working while the phone is in Doze, and use battery in it. It is the list of Android itself, so a change here also shows in its settings.</string>
     <string name="doze_exempt_system">Came with the phone and cannot be changed</string>
+    <string name="stats">Statistics</string>
+    <string name="stats_text">Time in Doze and battery used with the screen off</string>
+    <string name="stats_empty">Nothing yet. Frostnap measures while Doze is on, or while a profile waits for the screen to turn off.</string>
+    <string name="stats_total">Last 30 days</string>
+    <string name="stats_doze">In Doze: %1$s, of %2$s with the screen off</string>
+    <plurals name="stats_windows">
+        <item quantity="one">%1$d maintenance window</item>
+        <item quantity="other">%1$d maintenance windows</item>
+    </plurals>
+    <string name="stats_battery">Battery: %1$d%% in %2$s without the charger</string>
+    <string name="stats_note">In a maintenance window, Android lets the apps work for a moment, and that time does not count as Doze. A night counts for the day it ends on. These numbers stay on the phone.</string>
 </resources>
