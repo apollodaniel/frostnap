@@ -113,7 +113,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.tap("back")
         Frostnap.tap("openSettings")
         Frostnap.tap("openHistory")
-        assertTrue("The history does not say what was turned off", Frostnap.hasTag("runTurnedOff"))
+        Frostnap.find("runTurnedOff")
         checkScreen("history", "runDoze")
         Frostnap.tap("back")
         Frostnap.tap("openAutomation")
