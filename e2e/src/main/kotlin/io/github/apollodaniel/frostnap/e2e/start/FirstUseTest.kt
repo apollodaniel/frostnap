@@ -24,8 +24,9 @@ class FirstUseTest : E2eTest() {
             it.uninstall()
             it.reset()
         }
-        Shizuku.start()
         Frostnap.clearData()
+        // Shizuku remembers the permission while it runs.
+        Shizuku.revoke()
     }
 
     @Test

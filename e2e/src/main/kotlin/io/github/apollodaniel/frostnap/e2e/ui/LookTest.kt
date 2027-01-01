@@ -123,7 +123,8 @@ class LookTest(private val language: String, private val night: Boolean, private
 
     private fun checkFirstUse() {
         Frostnap.clearData()
-        // It also takes the language away.
+        // Shizuku remembers the permission while it runs, and Android forgets the language.
+        Shizuku.revoke()
         setLanguage(language)
         Frostnap.open(skipFirstUse = false)
         checkScreen("first_access", "access_shizuku")
