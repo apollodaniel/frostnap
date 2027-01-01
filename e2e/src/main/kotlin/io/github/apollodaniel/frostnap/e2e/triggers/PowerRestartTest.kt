@@ -2,6 +2,7 @@ package io.github.apollodaniel.frostnap.e2e.triggers
 
 import android.os.SystemClock
 import io.github.apollodaniel.frostnap.e2e.support.Device
+import io.github.apollodaniel.frostnap.e2e.support.Doze
 import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Shizuku
@@ -39,6 +40,9 @@ class PowerRestartTest : E2eTest() {
         SystemClock.sleep(15_000)
         assertEquals("", Device.run("logcat -d -v raw -s FrostnapPower").lines().filter { "frozen" in it }.joinToString("\n"))
         Shizuku.start()
+        // Android 17 does not tell Frostnap that Shizuku started. It finds out when the screen turns off or on.
+        Doze.screenOff()
+        Doze.screenOn()
         Device.waitUntil("the privileged process", 30_000) { Device.processNamed("${Device.target}:privileged") != null }
         SystemClock.sleep(3_000)
         assertFalse("The same charger froze it again", app.isSuspended())
