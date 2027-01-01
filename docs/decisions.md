@@ -8,7 +8,7 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **Privileged work runs in a user service.** Shizuku can also start loose commands with `newProcess`, but plans to remove it. A service has typed calls, and each call returns an answer that the app checks.
 
-**One privileged call at a time.** They wait in one queue. Freezing and Doze depend on order, and two threads could undo each other's work.
+**One privileged call at a time.** They wait in one queue. Freezing and Doze depend on order, and two threads could undo each other's work. The exception is giving back the radios and the sensors, which do not depend on each other and have to return fast.
 
 **System calls before shell text.** When there is no equivalent call, a package name is checked in `:core` before it goes into a command.
 
