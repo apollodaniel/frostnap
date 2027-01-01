@@ -71,6 +71,20 @@ screen on  ─►       └────────► ScreenOff: end Doze ─�
 - The app on the screen and the ones that play audio are not frozen. If the system does not say which ones they are, nothing is frozen.
 - `HistoryStore` keeps the last 100 times in `history.json`. Each one is written before Doze is asked for, so if the app is closed in that instant, it knows that there may be a Doze to end. The time in Doze counts only what Frostnap saw.
 
+### Radios, sensors and battery saver
+
+```text
+screen off ─► profiles are frozen ─► Switches: note on the disk ─► change ─► read it back ─► Doze
+screen on  ─► Switches: the last one first ─► change ─► read it back ─► remove the note ─► end Doze
+```
+
+- `Switches` keeps what it changed in `switches.json`. Something that was already off never enters that file, so it stays off. One that Android does not change is given back at once, and the history says so.
+- A note leaves the file only after the system says that the switch is back. Without Shizuku it waits, and `ScreenService` runs for as long as a note is there, even if nothing is chosen any more. It starts with the phone and with the app.
+- To give back, `Switches` asks for all of them at once and waits later, so a slow Bluetooth does not hold the Wi-Fi.
+- If someone turns a switch on by hand in the meantime, that choice stays.
+- `SwitchCommands`, in the privileged process, has the command of each one. The sensors have no command, and use the call behind the "Sensors off" tile of the developer options.
+- With the charger connected, the battery saver is left alone, because Android refuses it. `Switches.turnOff` receives what to leave alone, and when to stop.
+
 
 ## Updating the apps
 
@@ -98,6 +112,9 @@ A store cannot update an app that is frozen, and deep Doze stops its downloads. 
 - **A forced Doze does not end when the screen turns on, but it does when the phone moves.** The first needs `unforce`. After the second, the phone is awake and Android still says that it is forced, so the state to read is the one of deep Doze.
 - **On the lock screen, Android can wait for the phone to be unlocked** before it ends a Doze that is not forced. Ending a forced one does not wait.
 - **Android 12 and 12L do not tell the ADB user which app plays audio** in the call for it. The report of `dumpsys audio` does.
+- **The battery saver comes back after the charger.** Android turns it off while the phone charges and remembers to turn it on again (`low_power_sticky`). Meanwhile, the command to turn it off does nothing, so that memory has to be cleared too.
+- **Mobile data has a setting for each SIM card**, and its name changes with them. The phone service knows which one is in use.
+- **Android 12 and 12L have no `cmd bluetooth_manager`.** There, `svc bluetooth` does the same.
 - **Android takes a while to write the state of the packages to the storage.** The tests wait before they restart the device.
 
 ## Settings

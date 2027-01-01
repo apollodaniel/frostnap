@@ -42,6 +42,10 @@ No. Without root, Android stops it. See [the install guide](install.md#1-install
 
 Not entirely. Google Play has no public way for another app to say "update everything". What is planned is a daily notification: one tap unfreezes your apps and opens the store, and when the installations end everything freezes again.
 
+## I restarted the phone and the Wi-Fi is off
+
+If you chose to turn it off with the screen and the phone restarted in the middle, Frostnap gives it back as soon as Shizuku runs. To start Shizuku through wireless debugging, turn the Wi-Fi on first. Frostnap leaves it on.
+
 ## Can I use it together with Hail or EnforceDoze?
 
 It is better not to. Without root, Android sees all of them as the same source, so one can undo what the other did.
