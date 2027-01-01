@@ -171,11 +171,6 @@
     <string name="pin_profile">Adicionar à tela inicial</string>
     <string name="shortcut_gone">Este perfil foi excluído</string>
     <string name="switch_no_access">%1$s não mudou. %2$s.</string>
-    <string name="channel_screen">Atenção à tela</string>
-    <string name="screen_waiting_title">Esperando a tela apagar</string>
-    <string name="screen_waiting_text">Esta notificação mantém o Frostnap pronto</string>
-    <string name="screen_no_access_title">O Frostnap está sem acesso</string>
-    <string name="screen_no_access_text">Nada é congelado quando a tela apaga. Toque para resolver.</string>
 
     <string name="updates">Atualização dos apps</string>
     <string name="reminder">Lembrar todo dia</string>

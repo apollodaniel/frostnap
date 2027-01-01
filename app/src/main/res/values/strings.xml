@@ -168,11 +168,6 @@
     <string name="pin_profile">Add to the home screen</string>
     <string name="shortcut_gone">This profile was deleted</string>
     <string name="switch_no_access">%1$s did not change. %2$s.</string>
-    <string name="channel_screen">Watching the screen</string>
-    <string name="screen_waiting_title">Waiting for the screen to turn off</string>
-    <string name="screen_waiting_text">This notification keeps Frostnap ready</string>
-    <string name="screen_no_access_title">Frostnap has no access</string>
-    <string name="screen_no_access_text">Nothing is frozen when the screen turns off. Tap to fix it.</string>
 
     <string name="updates">Updating the apps</string>
     <string name="reminder">Remind me every day</string>

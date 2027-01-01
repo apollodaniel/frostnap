@@ -52,6 +52,7 @@ class ScreenOffTest {
     private val freezer by lazy {
         Freezer(RecordStore(File(folder, "frozen.json")), settings, service, phone::read, now = { 7 }, io = Dispatchers.Unconfined)
     }
+    private val switches by lazy { Switches(File(folder, "switches.json"), service, Dispatchers.Unconfined) }
     private val work = object : DozeWork {
         override suspend fun start() {
             phone.events += "work"
