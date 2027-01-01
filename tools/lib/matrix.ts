@@ -31,10 +31,17 @@ function job(suite: Suite, device: string, api: string, extra: Partial<DeviceJob
 }
 
 const everyVersion = VERSIONS.flatMap((v) => (['access', 'lifecycle'] as const).map((suite) => job(suite, `api-${v}`, sdkName(v))));
+/** The screens in two halves, as LookTest knows them. Each one is a job, because all of them take almost an hour. */
+export const PARTS = ['en', 'pt'] as const;
+
+/** The half that a device looks at, by the end of its name. Without one, it looks at everything. */
+export const partOf = (suite: Suite, device: string) => (suite === 'ui' ? PARTS.find((part) => device.endsWith(`-${part}`)) : undefined);
+
 const screens = [
-  job('ui', 'phone', '36', { profile: 'pixel_7' }),
+  ...PARTS.map((part) => job('ui', `phone-${part}`, '36', { profile: 'pixel_7' })),
+  ...PARTS.map((part) => job('ui', `foldable-${part}`, '36', { profile: 'pixel_fold' })),
+  // In one piece, so that a pull request fits in the machines that run at the same time.
   job('ui', 'tablet', '36', { profile: 'pixel_tablet' }),
-  job('ui', 'foldable', '36', { profile: 'pixel_fold' }),
 ];
 const full = [...everyVersion, ...screens, job('upgrade', 'api-36', '36')];
 

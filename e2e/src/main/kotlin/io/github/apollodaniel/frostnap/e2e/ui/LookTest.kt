@@ -1,6 +1,7 @@
 package io.github.apollodaniel.frostnap.e2e.ui
 
 import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import io.github.apollodaniel.frostnap.e2e.support.Accessibility
 import io.github.apollodaniel.frostnap.e2e.support.Device
@@ -255,15 +256,21 @@ class LookTest(private val language: String, private val night: Boolean, private
         @JvmStatic
         fun withoutProfiles() = Frostnap.clearData()
 
-        @JvmStatic
+        /** With a part, only its half: the two run at the same time on two devices. */
         @Parameterized.Parameters(name = "{0} night={1} font={2} mirrored={3}")
-        fun cases(): List<Array<Any>> = buildList {
-            for (language in listOf("en", "pt-BR")) {
-                for (night in listOf(false, true)) {
-                    for (font in listOf("1.0", "2.0")) add(arrayOf(language, night, font, false))
+        @JvmStatic
+        fun cases(): List<Array<Any>> {
+            val all: List<Array<Any>> = buildList {
+                for (language in listOf("en", "pt-BR")) {
+                    for (night in listOf(false, true)) {
+                        for (font in listOf("1.0", "2.0")) add(arrayOf(language, night, font, false))
+                    }
                 }
+                add(arrayOf("en", false, "1.0", true))
             }
-            add(arrayOf("en", false, "1.0", true))
+            val part = InstrumentationRegistry.getArguments().getString("part") ?: return all
+            val (english, rest) = all.partition { (language, _, _, mirrored) -> language == "en" && mirrored == false }
+            return mapOf("en" to english, "pt" to rest).getValue(part)
         }
     }
 }
