@@ -13,6 +13,7 @@ import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Output
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -66,20 +67,23 @@ class InUseProbeTest : E2eTest() {
             track.play()
             SystemClock.sleep(1_000)
             players("playing")
-            val mine = "player uid=${Process.myUid()} state=2"
-            assertTrue("Not found", mine in AsShell.inUse())
+            assertTrue("Not found", isPlaying())
             Doze.screenOff()
             SystemClock.sleep(2_000)
             players("playing, screen off")
-            assertTrue("Not found with the screen off", mine in AsShell.inUse())
+            assertTrue("Not found with the screen off", isPlaying())
             track.pause()
             SystemClock.sleep(1_000)
             players("paused")
-            assertTrue("Still playing", mine !in AsShell.inUse())
+            assertFalse("Still playing", isPlaying())
         } finally {
             track.release()
         }
     }
+
+    /** The report has the app on every version. The call hides it from the ADB user on Android 12 and 12L. */
+    private fun isPlaying() = Device.run("dumpsys audio").lines()
+        .any { "AudioPlaybackConfiguration" in it && "u/pid:${Process.myUid()}/${Process.myPid()} state:started" in it }
 
     private fun look(state: String) {
         val report = Device.run("dumpsys activity activities").lines().map {
