@@ -9,8 +9,11 @@ import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.freeze.FrozenApp
 import io.github.apollodaniel.frostnap.core.freeze.Protection
 import io.github.apollodaniel.frostnap.core.freeze.SystemState
+import io.github.apollodaniel.frostnap.core.freeze.UpdateWindow
 import io.github.apollodaniel.frostnap.core.freeze.reconcile
 import io.github.apollodaniel.frostnap.core.freeze.stateOf
+import io.github.apollodaniel.frostnap.core.freeze.toFreezeAgain
+import io.github.apollodaniel.frostnap.core.freeze.withWindow
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import io.github.apollodaniel.frostnap.core.profiles.ProfileItem
 import io.github.apollodaniel.frostnap.core.profiles.heldOnlyBy
@@ -24,7 +27,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -69,6 +74,31 @@ class Freezer(
 
     val profiles: Flow<List<ProfileItem>?> = combine(settings.settings, store.record, apps) { settings, record, apps ->
         apps?.let { settings.profiles.items(record, it) }
+    }
+
+    /** While it is open, the apps are free to be updated. */
+    val windowOpen: Flow<Boolean> = store.record.map { it.window != null }.distinctUntilChanged()
+
+    /** Unfreezes everything in the record, and returns what could not be. The profiles stay active. Null without access. */
+    suspend fun openWindow(): Results? = inTurn {
+        if (service.value == null) return@inTurn null
+        giveBack(store.update { it.withWindow() }.apps).filterValues { !it.isFree }
+    }
+
+    /** Freezes the same apps again. The window stays open for the ones in [skip], and, without access, for all: then it is null. */
+    suspend fun closeWindow(skip: Set<String> = emptySet()): Results? = inTurn {
+        val record = store.record.first()
+        val window = record.window ?: return@inTurn emptyMap()
+        val system = readInstalled()
+        val again = record.toFreezeAgain(profiles()).filterKeys { system[it]?.frozen == false }
+        val results = again.filterKeys { it !in skip }.entries.groupBy({ it.value }, { it.key }).flatMap { (app, names) ->
+            freezeNow(names.toSet(), app.mode, app.byHand).toList()
+        }.toMap()
+        // Shizuku may have stopped in the middle, and then no app was really refused.
+        if (ask("close the window") { it.protectedApps() } == null) return@inTurn null
+        val left = window.apps.filterKeys { it in skip && it in again }
+        store.update { it.copy(window = if (left.isEmpty()) null else UpdateWindow(left)) }
+        results
     }
 
     /** Reads the system again, and brings the record in line with it. */

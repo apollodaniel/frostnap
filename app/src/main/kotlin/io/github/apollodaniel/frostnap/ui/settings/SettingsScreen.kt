@@ -21,6 +21,7 @@ import io.github.apollodaniel.frostnap.ui.common.Heading
 import io.github.apollodaniel.frostnap.ui.common.Page
 import io.github.apollodaniel.frostnap.ui.common.SwitchItem
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
+import io.github.apollodaniel.frostnap.updates.Store
 
 @StringRes
 private fun nameOf(mode: ThemeMode): Int = when (mode) {
@@ -32,13 +33,16 @@ private fun nameOf(mode: ThemeMode): Int = when (mode) {
 @Composable
 fun SettingsScreen(
     settings: Settings,
+    stores: List<Store>,
     onChange: ((Settings) -> Settings) -> Unit,
+    onUpdate: (Store) -> Unit,
     onOpenHistory: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Page(title = stringResource(R.string.settings), modifier = modifier, onBack = onBack) {
         ScreenOffSettings(settings, onChange, onOpenHistory)
+        UpdateSettings(settings, stores, onChange, onUpdate)
         Heading(stringResource(R.string.theme))
         Column(Modifier.selectableGroup()) {
             ThemeMode.entries.forEach { mode ->
@@ -103,5 +107,5 @@ private val DELAYS = listOf(0 to R.string.delay_none, 30 to R.string.delay_30s, 
 @Preview
 @Composable
 private fun SettingsPreview() = FrostnapTheme {
-    SettingsScreen(Settings(doze = true), {}, {}, {})
+    SettingsScreen(Settings(doze = true, updateReminder = true), Store.entries, {}, {}, {}, {})
 }

@@ -31,6 +31,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -105,6 +106,8 @@ class ScreenService : Service() {
         scope.launch { for (event in events) run(event) }
         // What the screen did before the connection was not handled yet.
         scope.launch { app.access.service.collect { if (it != null) send(if (power.isInteractive) Event.ON else Event.OFF) } }
+        // While the apps were being updated, nothing was done about the screen.
+        scope.launch { app.freezer.windowOpen.drop(1).collect { open -> if (!open && !power.isInteractive) send(Event.OFF) } }
         scope.launch {
             app.access.state.collect { getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(it)) }
         }

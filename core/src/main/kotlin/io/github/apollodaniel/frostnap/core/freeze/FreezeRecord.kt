@@ -31,13 +31,15 @@ data class FrozenApp(val mode: FreezeMode, val since: Long, val before: Before, 
 
 /**
  * Every app Frostnap froze, by package name, and the identifiers of the profiles that are active.
- * It is written before the apps are frozen.
+ * It is written before the apps are frozen, and the [window] before they are unfrozen for it.
  */
 @Serializable
 data class FreezeRecord(
     val version: Int = CURRENT_VERSION,
     val apps: Map<String, FrozenApp> = emptyMap(),
-    val active: Set<String> = emptySet()
+    val active: Set<String> = emptySet(),
+    /** Null while it is closed. */
+    val window: UpdateWindow? = null
 ) {
     operator fun plus(entries: Map<String, FrozenApp>) = copy(apps = apps + entries)
 

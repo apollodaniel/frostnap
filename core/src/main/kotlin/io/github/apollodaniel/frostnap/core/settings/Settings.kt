@@ -28,7 +28,11 @@ data class Settings(
     /** Puts the phone into deep Doze when the screen turns off. */
     val doze: Boolean = false,
     /** How long the screen has to be off before anything happens, in seconds. */
-    val screenOffDelay: Int = 0
+    val screenOffDelay: Int = 0,
+    /** A notification each day, to update the apps. */
+    val updateReminder: Boolean = false,
+    /** When it comes, in minutes after midnight. */
+    val updateTime: Int = 20 * 60
 ) {
     /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
     val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }

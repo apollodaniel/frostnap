@@ -240,6 +240,17 @@ class ScreenOffTest {
     }
 
     @Test
+    fun `nothing happens while the apps are being updated, and all of it after`() = runBlocking {
+        choose(games)
+        freezer.openWindow()
+        assertFalse(screenOff.turnedOff())
+        assertEquals(emptyList<String>(), phone.events)
+        freezer.closeWindow()
+        screenOff.turnedOff()
+        assertEquals(listOf("freeze", "doze"), phone.events)
+    }
+
+    @Test
     fun `it tries again while the phone moves, and not while it charges`() = runBlocking {
         choose()
         screenOff.turnedOff()

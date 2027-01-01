@@ -46,6 +46,9 @@ import io.github.apollodaniel.frostnap.ui.profiles.ProfileEditor
 import io.github.apollodaniel.frostnap.ui.profiles.ProfileScreen
 import io.github.apollodaniel.frostnap.ui.settings.SettingsScreen
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
+import io.github.apollodaniel.frostnap.updates.Store
+import io.github.apollodaniel.frostnap.updates.UpdateActivity
+import io.github.apollodaniel.frostnap.updates.UpdateService
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -68,6 +71,8 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
     val profiles by freezer.profiles.collectAsStateWithLifecycle(null)
     val problems by freezer.problems.collectAsStateWithLifecycle()
     val busy by actions.busy.collectAsStateWithLifecycle()
+    val windowOpen by freezer.windowOpen.collectAsStateWithLifecycle(false)
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val lists = rememberSaveableStateHolder()
@@ -80,6 +85,9 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
     val root = Modifier.semantics { testTagsAsResourceId = true }
 
     WatchScreen(settings.watchesScreen)
+    // Also when Android closed the service and did not let it come back.
+    LaunchedEffect(windowOpen) { if (windowOpen) UpdateService.start(context) }
+    AskToNotify(settings.updateReminder)
     FrostnapTheme(settings) {
         BackHandler(enabled = places.size > 1, onBack = back)
         Notices(
@@ -97,6 +105,7 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
                     profiles = profiles,
                     apps = apps,
                     busy = busy,
+                    windowOpen = windowOpen,
                     snackbar = snackbar,
                     on = HomeActions(
                         onFreezeApp = { actions.freeze(it) },
@@ -108,6 +117,7 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
                         onNewProfile = { open(Screen.EDITOR, null) },
                         onRequestPermission = access::requestPermission,
                         onRetry = access::retry,
+                        onFreezeAgain = { UpdateService.freezeAgain(context) },
                         onOpenSettings = { open(Screen.SETTINGS, null) },
                         onOpenAbout = { open(Screen.ABOUT, null) }
                     ),
@@ -117,7 +127,9 @@ fun FrostnapUi(access: ShizukuAccess, store: SettingsStore, freezer: Freezer, ac
 
             Screen.SETTINGS -> SettingsScreen(
                 settings = settings,
+                stores = remember { Store.installed(context) },
                 onChange = { change -> scope.launch { store.update(change) } },
+                onUpdate = { context.startActivity(UpdateActivity.intent(context, it)) },
                 onOpenHistory = { open(Screen.HISTORY, null) },
                 onBack = back,
                 modifier = root
@@ -201,6 +213,19 @@ private fun WatchScreen(needed: Boolean) {
         if (needed && !before &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         ) {
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        before = needed
+    }
+}
+
+/** Only when the person has just asked for the reminder, which is nothing without the permission. */
+@Composable
+private fun AskToNotify(needed: Boolean) {
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    var before by rememberSaveable { mutableStateOf(needed) }
+    LaunchedEffect(needed) {
+        if (needed && !before && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         before = needed
