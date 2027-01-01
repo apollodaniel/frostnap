@@ -34,6 +34,8 @@ class FakePhone : IPrivilegedService {
             InstalledApp(name, name, system = false, state = SystemState(app.suspended, app.enabled == DISABLED, app.hidden))
         }
 
+    override fun endWith(life: IBinder) = Unit
+
     override fun uid() = 2000
 
     override fun destroy() = Unit

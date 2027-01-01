@@ -36,10 +36,15 @@ object Root {
     /** The last line where Frostnap says what it wants to run as root, with the time, which makes each one different. */
     private fun lastAsk(): String? = Device.run("logcat -d -v epoch -s $LOG").lines().lastOrNull { ASKING in it }
 
-    fun allow() {
+    /** With [answerLast] false, it waits for the next time that Frostnap asks. */
+    fun allow(answerLast: Boolean = true) {
         allowing = true
         // After a restart of the device, Frostnap asked before the tests began.
-        if (service == null && Device.processNamed(Device.target) != null) lastAsk()?.let { runAsRoot(it.substringAfter(ASKING)) }
+        if (answerLast && service == null &&
+            Device.processNamed(Device.target) != null
+        ) {
+            lastAsk()?.let { runAsRoot(it.substringAfter(ASKING)) }
+        }
         // Read again and again, because Android may hold back what a command writes until there is more of it.
         var seen = lastAsk()
         watcher = thread(name = "root manager", isDaemon = true) {

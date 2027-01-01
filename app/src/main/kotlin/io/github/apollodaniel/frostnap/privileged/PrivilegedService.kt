@@ -4,6 +4,8 @@ import android.app.AppOpsManager
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.IBinder
+import android.os.RemoteException
 import android.system.Os
 import android.util.Log
 import androidx.annotation.Keep
@@ -33,6 +35,18 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     }
 
     override fun uid(): Int = Os.getuid()
+
+    /** Has to be held. Android drops the notice that a process ended when nothing points to its binder anymore. */
+    private var life: IBinder? = null
+
+    override fun endWith(life: IBinder) {
+        this.life = life
+        try {
+            life.linkToDeath({ exitProcess(0) }, 0)
+        } catch (_: RemoteException) {
+            exitProcess(0)
+        }
+    }
 
     override fun protectedApps(): Map<String, String> {
         val protectedApps = roles.protectedApps()
