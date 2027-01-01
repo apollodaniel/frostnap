@@ -44,7 +44,10 @@ fun HistoryScreen(runs: List<ScreenOffRun>?, labels: Map<String, String>, onBack
                 Text(stringResource(R.string.history_empty), Modifier.padding(16.dp).testTag("historyEmpty"))
             }
 
-            else -> items(runs, key = { it.at }) { Run(it, labels) }
+            else -> {
+                item(key = "export") { ExportHistory(runs) }
+                items(runs, key = { it.at }) { Run(it, labels) }
+            }
         }
     }
 }

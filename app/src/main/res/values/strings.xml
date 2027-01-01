@@ -193,4 +193,8 @@
     <string name="thanks_enforcedoze">Forcing Doze. It continues ForceDoze.</string>
     <string name="thanks_shizuku">Access without root</string>
     <string name="created_by">Created by Apollo Daniel</string>
+
+    <string name="export_history">Save as text</string>
+    <string name="export_done">History saved</string>
+    <string name="export_failed">The history could not be saved</string>
 </resources>
