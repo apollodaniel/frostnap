@@ -34,6 +34,10 @@ Yes. The alarms of the clock app work in Doze. Do not freeze the clock app.
 
 Freezing other apps and forcing Doze are reserved for the system. Shizuku gives Frostnap the same access a computer has through ADB, without root and only after you allow it.
 
+## Can it work without Shizuku?
+
+To freeze apps, yes: as the device owner, or through Dhizuku. Both go on working after a restart. Becoming the device owner needs a computer once and a phone with no accounts for a moment. Settings, Access, Device owner has the steps and the limits. Forcing Doze still needs Shizuku or root.
+
 ## Shizuku stopped after a restart. Is that a bug?
 
 No. Without root, Android stops it. See [the install guide](install.md#1-install-and-start-shizuku) for how to make it start again by itself.
@@ -41,6 +45,10 @@ No. Without root, Android stops it. See [the install guide](install.md#1-install
 ## Can Frostnap update my apps for me?
 
 Not entirely. Google Play has no public way for another app to say "update everything". What is planned is a daily notification: one tap unfreezes your apps and opens the store, and when the installations end everything freezes again.
+
+## I restarted the phone and the Wi-Fi is off
+
+If you chose to turn it off with the screen and the phone restarted in the middle, Frostnap gives it back as soon as Shizuku runs. To start Shizuku through wireless debugging, turn the Wi-Fi on first. Frostnap leaves it on.
 
 ## Can I use it together with Hail or EnforceDoze?
 

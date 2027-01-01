@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** An app that is frozen while the device restarts. The runner restarts it between the two halves. */
-class FrozenRestartTest : E2eTest() {
+open class FrozenRestartTest : E2eTest() {
     private val app = Sleeper(2)
 
     @Test

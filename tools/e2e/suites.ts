@@ -29,6 +29,8 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['triggers.TileTest', 'triggers.ShortcutTest'] },
     { do: 'test', tests: ['freeze.FreezeTest', 'profiles.ProfileTest', 'start.FirstUseTest'] },
     { do: 'test', tests: ['automation.AutomationTest'] },
+    // They skip themselves where the image has no su.
+    { do: 'test', tests: ['root.RootTest', 'root.RootFreezeTest', 'root.RootProfileTest'] },
   ],
   lifecycle: [
     { do: 'test', tests: ['lifecycle.LaunchTest', 'lifecycle.SettingsTest'] },
@@ -42,9 +44,18 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['screen.ScreenRestartTest#after_worksWithoutOpeningTheApp'] },
     { do: 'test', tests: [`${RESTART}#after_keepsChoicesAndConnectsAgain`] },
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
+    // With a restart of its own. It takes the charger away, and the test of the charger would see it come back.
+    { do: 'test', tests: ['doze.SilenceRestartTest#before_hides'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['doze.SilenceRestartTest#after_comesBack'] },
     { do: 'test', tests: ['screen.ScreenOffTest', 'screen.ExceptionTest'] },
-    { do: 'test', tests: ['updates.UpdateTest', 'triggers.PowerTest'] },
+    { do: 'test', tests: ['updates.UpdateTest', 'triggers.PowerTest', 'doze.DozeAppsTest'] },
     { do: 'test', tests: ['backup.BackupTest'] },
+    { do: 'test', tests: ['screen.SwitchTest'] },
+    // Last, because nothing else works while the device has an owner.
+    { do: 'test', tests: ['owner.OwnerTest', 'owner.OwnerRestartTest#before_freezes'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['owner.OwnerRestartTest#after_worksWithNothingToStart'] },
   ],
   ui: [{ do: 'test', tests: ['ui.LookTest'] }],
   coexist: [
@@ -56,7 +67,7 @@ export const STEPS: Record<Suite, Step[]> = {
   stress: [{ do: 'test', tests: ['stress.EnduranceTest'] }],
   touches: [{ do: 'test', tests: ['stress.RandomTouchesTest'] }],
   freeze: [
-    { do: 'test', tests: ['freeze.FreezeProbeTest', 'freeze.CrowdProbeTest', 'profiles.CrowdTest', 'doze.DozeProbeTest', 'doze.InUseProbeTest', 'doze.ExceptionProbeTest'] },
+    { do: 'test', tests: ['freeze.FreezeProbeTest', 'freeze.OwnerProbeTest', 'freeze.CrowdProbeTest', 'profiles.CrowdTest', 'doze.DozeProbeTest', 'doze.DozeAppsProbeTest', 'doze.InUseProbeTest', 'doze.ExceptionProbeTest'] },
     ...Array.from({ length: 5 }, () => FREEZE_ROUND).flat(),
     { do: 'test', tests: ['freeze.FrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
   ],
@@ -64,6 +75,16 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['updates.InstallationTest', 'updates.UpdateRestartTest#before_opensTheWindow'] },
     { do: 'reboot' },
     { do: 'test', tests: ['updates.UpdateRestartTest#after_theAppsFreezeAgain', 'screen.ScreenServiceTest'] },
+    { do: 'test', tests: ['root.RootScreenRestartTest#before_choosesWhatToDo', 'root.RootFrozenRestartTest#before_freezes'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['root.RootScreenRestartTest#after_worksWithoutOpeningTheApp', 'root.RootFrozenRestartTest#after_isStillFrozenAndCanBeUnfrozen'] },
+    { do: 'test', tests: ['root.RootScreenOffTest'] },
+  ],
+  switches: [
+    { do: 'test', tests: ['doze.SwitchProbeTest', 'stress.SwitchCyclesTest'] },
+    { do: 'test', tests: ['screen.SwitchRestartTest#before_turnsEverythingOff'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['screen.SwitchRestartTest#after_everythingReturnsWithoutOpeningTheApp'] },
   ],
   upgrade: [
     { do: 'installBaseline' },

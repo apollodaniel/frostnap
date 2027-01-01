@@ -13,7 +13,11 @@ enum class FreezeMode {
 
     /** Out of sight until it is unfrozen. */
     @SerialName("disable")
-    DISABLE
+    DISABLE,
+
+    /** As if it was not installed, also for the other apps. Its data stays. */
+    @SerialName("hide")
+    HIDE
 }
 
 /**

@@ -19,6 +19,9 @@ enum class DozeState {
     val isDeep: Boolean get() = this == IDLE || this == IDLE_MAINTENANCE
 
     companion object {
+        /** The answer of an access that cannot read nor force Doze. It is no state, so [of] gives null for it. */
+        const val UNAVAILABLE = "UNAVAILABLE"
+
         /** The answer has to be one whole name. Null for anything else, as when a version has a name of its own. */
         fun of(answer: String): DozeState? = entries.firstOrNull { it.name == answer.trim() }
     }

@@ -22,6 +22,19 @@
         android:name="android.permission.USE_EXACT_ALARM"
         tools:ignore="ExactAlarm" />
 
+    <!-- Only as the device owner: which app is open, so that it is left alone. The person allows it in the settings. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- The library of Dhizuku asks for them, and Frostnap has no use for them. -->
+    <uses-permission
+        android:name="com.rosan.dhizuku.permission.BUGREPORT"
+        tools:node="remove" />
+    <uses-permission
+        android:name="com.rosan.dhizuku.permission.SECURITY_LOG"
+        tools:node="remove" />
+
     <application
         android:name=".FrostnapApp"
         android:allowBackup="false"
@@ -130,6 +143,19 @@
             </intent-filter>
         </receiver>
 
+        <!-- With it, a command can make Frostnap the device owner. -->
+        <receiver
+            android:name=".owner.FrostnapAdmin"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Shizuku hands its connection over through this provider. Only the shell user can call it. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
@@ -137,6 +163,13 @@
             android:enabled="true"
             android:exported="true"
             android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- The service that root starts hands its connection over through this one. It also checks that the caller is root. -->
+        <provider
+            android:name=".access.RootProvider"
+            android:authorities="${applicationId}.root"
+            android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
     </application>
 </manifest>

@@ -15,8 +15,12 @@ abstract class E2eTest {
     /** How long one test may take. */
     protected open val limitMinutes get() = 3L
 
+    /** Runs the same test with root in the place of Shizuku. */
+    protected open val asRoot get() = false
+
     @get:Rule
-    val rules: TestRule get() = RuleChain.outerRule(Evidence()).around(Timeout(limitMinutes, TimeUnit.MINUTES))
+    val rules: TestRule get() = RuleChain.outerRule(Evidence()).let { if (asRoot) it.around(Root.Allowed()) else it }
+        .around(Timeout(limitMinutes, TimeUnit.MINUTES))
 
     private class Evidence : TestWatcher() {
         override fun starting(description: Description) {

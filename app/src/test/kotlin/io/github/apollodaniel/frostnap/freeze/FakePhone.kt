@@ -27,10 +27,14 @@ class FakePhone : IPrivilegedService {
     var onFreeze = {}
     var afterFreeze = {}
 
-    fun frozen() = apps.filterValues { it.suspended || it.enabled == DISABLED }.keys
+    fun frozen() = apps.filterValues { it.hidden || it.suspended || it.enabled == DISABLED }.keys
 
     fun read() = apps.filterValues { it.installed }
-        .map { (name, app) -> InstalledApp(name, name, system = false, state = SystemState(app.suspended, app.enabled == DISABLED)) }
+        .map { (name, app) ->
+            InstalledApp(name, name, system = false, state = SystemState(app.suspended, app.enabled == DISABLED, app.hidden))
+        }
+
+    override fun endWith(life: IBinder) = Unit
 
     override fun uid() = 2000
 
@@ -114,6 +118,68 @@ class FakePhone : IPrivilegedService {
         return doze
     }
 
+    override fun hide(packageNames: Array<String>) = setHidden(packageNames, true)
+
+    override fun unhide(packageNames: Array<String>) = setHidden(packageNames, false)
+
+    private fun setHidden(names: Array<String>, hidden: Boolean) = names.map { name ->
+        if (name !in stuck) apps.getValue(name).hidden = hidden
+        if (name in stuck) FreezeResult.REFUSED.code else FreezeResult.DONE.code
+    }.toIntArray()
+
+    /** The switches, as on most phones during the day. One that is missing here is missing on the phone. */
+    val switches = mutableMapOf(
+        "wifi" to 1,
+        "mobile_data" to 1,
+        "bluetooth" to 1,
+        "location" to 1,
+        "sensors" to 1,
+        "battery_saver" to 0
+    )
+    val stuckSwitches = mutableSetOf<String>()
+    var onSwitch = {}
+
+    override fun switchState(id: String): Int {
+        check(answers) { "Shizuku stopped" }
+        return switches[id] ?: -1
+    }
+
+    override fun setSwitch(id: String, on: Boolean, limitMs: Int): Int {
+        events += "$id=${if (on) 1 else 0}"
+        if (id !in stuckSwitches) switches[id] = if (on) 1 else 0
+        onSwitch()
+        return switchState(id)
+    }
+
+    val exempt = mutableMapOf(MAIL to "SYSTEM")
+    val distractions = mutableMapOf(GAME to 0, CHAT to 1, MAIL to 0)
+    var onHide = {}
+
+    override fun dozeExemptions(): Map<String, String> = exempt.toMap()
+
+    override fun setDozeExemption(packageName: String, exempt: Boolean): Map<String, String> {
+        if (exempt) this.exempt[packageName] = "USER" else this.exempt -= packageName
+        return dozeExemptions()
+    }
+
+    override fun distractions(packageNames: Array<String>) = packageNames.map { distractions[it] ?: -1 }.toIntArray()
+
+    override fun hideNotifications(packageNames: Array<String>): IntArray {
+        onHide()
+        events += "hide"
+        for (name in packageNames) if (refusals[name] == null) distractions.computeIfPresent(name) { _, flags -> flags or 2 }
+        return distractions(packageNames)
+    }
+
+    override fun showNotifications(packageNames: Array<String>, before: IntArray): IntArray {
+        check(answers) { "Shizuku stopped" }
+        events += "show"
+        packageNames.forEachIndexed { index, name ->
+            if (name !in stuck) distractions.computeIfPresent(name) { _, flags -> if (flags and 2 != 0) before[index] else flags }
+        }
+        return distractions(packageNames)
+    }
+
     override fun clearExemption(packageName: String): Int {
         refusals.remove(packageName)
         return FreezeResult.DONE.code
@@ -123,6 +189,7 @@ class FakePhone : IPrivilegedService {
 class FakeApp {
     var installed = true
     var suspended = false
+    var hidden = false
     var background = 0
     var enabled = 0
 }

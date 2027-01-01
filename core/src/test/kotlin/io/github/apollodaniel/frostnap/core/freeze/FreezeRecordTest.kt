@@ -34,7 +34,7 @@ class FreezeRecordTest {
 
     @Test
     fun `a broken file or an unknown mode is never read as an empty record`() {
-        val unknown = """{"apps":{"a.b":{"mode":"hide","since":1,"before":{"background":3,"enabled":0}}}}"""
+        val unknown = """{"apps":{"a.b":{"mode":"melt","since":1,"before":{"background":3,"enabled":0}}}}"""
         listOf("", "{", "[]", unknown).forEach {
             assertThrows(CorruptRecordException::class.java, { FreezeRecordCodec.decode(it) }, it)
         }

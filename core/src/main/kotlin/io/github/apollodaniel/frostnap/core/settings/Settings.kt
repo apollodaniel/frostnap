@@ -1,7 +1,10 @@
 package io.github.apollodaniel.frostnap.core.settings
 
+import io.github.apollodaniel.frostnap.core.access.Ability
+import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.automation.AutomationSettings
 import io.github.apollodaniel.frostnap.core.profiles.Profile
+import io.github.apollodaniel.frostnap.core.screen.Switch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -47,10 +50,25 @@ data class Settings(
     /** The same, until the charger is disconnected. Without it, the apps freeze, and there is no Doze. */
     val waitForCharger: Boolean = false,
     /** The app on the screen is not frozen when it turns off. */
-    val keepOpenApp: Boolean = true
+    val keepOpenApp: Boolean = true,
+    /** How Frostnap gets what an app may not do. */
+    val access: AccessKind = AccessKind.SHIZUKU,
+    /** The [Switch.id] of what turns off with the screen. Names, so that an older version can read a newer file. */
+    val turnOff: Set<String> = emptySet(),
+    /** The apps whose notifications wait for the end of Doze. */
+    val silentInDoze: Set<String> = emptySet()
 ) {
-    /** Something has to happen when the screen turns off. */
-    val watchesScreen: Boolean get() = doze || profiles.any { it.onScreenOff }
+    /** The choice stays when the access changes to one that cannot force Doze, and counts again after it. */
+    val forcesDoze: Boolean get() = doze && changesSystem
+
+    /** The same, for the [turnOff] of the access in use. */
+    val turnsOff: Set<String> get() = if (changesSystem) turnOff else emptySet()
+
+    /** The access in use can change more than the apps: Doze, the radios and the notifications. */
+    val changesSystem: Boolean get() = Ability.DOZE in access.abilities
+
+    /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
+    val watchesScreen: Boolean get() = forcesDoze || turnsOff.isNotEmpty() || profiles.any { it.onScreenOff }
 
     /** A profile waits for the charger or the battery. */
     val watchesPower: Boolean get() = profiles.any { it.watchesPower }

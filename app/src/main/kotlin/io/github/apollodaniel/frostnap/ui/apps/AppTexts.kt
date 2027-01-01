@@ -20,8 +20,15 @@ fun problemOf(result: FreezeResult): Int = when (result) {
 @StringRes
 fun textOf(state: AppState): Int? = when (state) {
     AppState.Free -> null
-    is AppState.Frozen -> if (state.mode == FreezeMode.SUSPEND) R.string.state_suspended else R.string.state_disabled
+
+    is AppState.Frozen -> when (state.mode) {
+        FreezeMode.SUSPEND -> R.string.state_suspended
+        FreezeMode.DISABLE -> R.string.state_disabled
+        FreezeMode.HIDE -> R.string.state_hidden
+    }
+
     AppState.FrozenElsewhere -> R.string.state_elsewhere
+
     is AppState.Protected -> textOf(state.reason)
 }
 

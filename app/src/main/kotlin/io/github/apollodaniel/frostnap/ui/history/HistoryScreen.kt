@@ -31,6 +31,7 @@ import io.github.apollodaniel.frostnap.core.screen.SkipReason
 import io.github.apollodaniel.frostnap.ui.apps.Loading
 import io.github.apollodaniel.frostnap.ui.apps.problemOf
 import io.github.apollodaniel.frostnap.ui.common.ListPage
+import io.github.apollodaniel.frostnap.ui.settings.SwitchLines
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import java.util.Locale
 
@@ -45,7 +46,10 @@ fun HistoryScreen(runs: List<ScreenOffRun>?, labels: Map<String, String>, onBack
                 Text(stringResource(R.string.history_empty), Modifier.padding(16.dp).testTag("historyEmpty"))
             }
 
-            else -> items(runs, key = { it.at }) { Run(it, labels) }
+            else -> {
+                item(key = "export") { ExportHistory(runs) }
+                items(runs, key = { it.at }) { Run(it, labels) }
+            }
         }
     }
 }
@@ -73,6 +77,7 @@ private fun Run(run: ScreenOffRun, labels: Map<String, String>) {
             val problem = problemOf(FreezeResult.entries.firstOrNull { it.name == result } ?: FreezeResult.REFUSED)
             Line(stringResource(R.string.history_not_frozen, name(app), stringResource(problem)), "runFailed")
         }
+        SwitchLines(run) { text, tag -> Line(text, tag) }
         dozeOf(run)?.let { Line(it, "runDoze") }
     }
     HorizontalDivider()
@@ -120,10 +125,10 @@ private fun dozeOf(run: ScreenOffRun): String? = when (run.doze) {
 }
 
 @Composable
-private fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
+internal fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
 
 /** As in "2 hr 5 min". Seconds only matter when there is nothing longer. */
-private fun duration(millis: Long, locale: Locale): String {
+internal fun duration(millis: Long, locale: Locale): String {
     val seconds = millis / 1_000
     val parts = when {
         seconds < 60 -> listOf(Measure(seconds, MeasureUnit.SECOND))

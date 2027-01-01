@@ -22,6 +22,7 @@ import io.github.apollodaniel.frostnap.FrostnapApp
 import io.github.apollodaniel.frostnap.MainActivity
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.access.titleOf
+import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.access.AccessState
 import io.github.apollodaniel.frostnap.core.screen.PhoneUse
 import io.github.apollodaniel.frostnap.core.settings.Settings
@@ -59,6 +60,7 @@ class ScreenService : Service() {
     private val awake by lazy { power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "frostnap:screen").apply { setReferenceCounted(false) } }
 
     private var watching = false
+    private val stats by lazy { app.doze.watcher(this, scope) }
 
     /** The events that are not finished. All of this runs on the main thread. */
     private var pending = 0
@@ -113,6 +115,7 @@ class ScreenService : Service() {
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         watching = true
         uses = UseReader(this).watch(::onUseChanged)
+        stats.start()
         app.access.refresh()
 
         scope.launch { for (event in events) run(event) }
@@ -139,7 +142,10 @@ class ScreenService : Service() {
             }
         }
         scope.launch {
-            app.settings.settings.first { !it.needsService }
+            // Also until everything that was turned off is back, if the access in use can do it.
+            combine(app.settings.settings, app.switches.pending) { settings, pending ->
+                settings.needsService || (pending && settings.changesSystem)
+            }.first { !it }
             // Here too, because stopping ends the other one.
             app.powerTriggers.forget()
             stopSelf()
@@ -149,7 +155,10 @@ class ScreenService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
-        if (watching) unregisterReceiver(receiver)
+        if (watching) {
+            unregisterReceiver(receiver)
+            stats.stop()
+        }
         uses?.close()
         scope.cancel()
         if (awake.isHeld) awake.release()
@@ -234,7 +243,7 @@ class ScreenService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_ac_unit)
-            .setContentTitle(getString(if (ready) waiting else titleOf(state)))
+            .setContentTitle(getString(if (ready) waiting else titleOf(settings?.access ?: AccessKind.SHIZUKU, state)))
             .setContentText(getString(if (ready) R.string.waiting_text else R.string.waiting_no_access_text))
             .setContentIntent(open)
             .setOngoing(true)

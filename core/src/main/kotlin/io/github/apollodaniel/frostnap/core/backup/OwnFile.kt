@@ -49,8 +49,8 @@ internal object OwnFile {
         }
         if (!isValid(settings)) damaged()
         return Backup(BackupSource.FROSTNAP, settings.profiles) {
-            // A file never lets an app in. Only the person does that, on this phone.
-            settings.copy(version = it.version, profiles = it.profiles, automation = it.automation, firstUse = false)
+            // A file never lets an app in, nor changes the access: what is frozen may need the one in use. The person does both here.
+            settings.copy(version = it.version, profiles = it.profiles, automation = it.automation, access = it.access, firstUse = false)
         }
     }
 
@@ -59,11 +59,14 @@ internal object OwnFile {
         settings.updateTime in TIMES &&
         settings.profiles.map { it.id }.let { it.size == it.toSet().size } &&
         settings.profiles.all { it.id.isShort() && it.name.isShort() && it.apps.all(PackageNames::isValid) } &&
-        settings.profiles.all { it.belowBattery == null || it.belowBattery in 1..99 }
+        settings.profiles.all { it.belowBattery == null || it.belowBattery in 1..99 } &&
+        settings.silentInDoze.all(PackageNames::isValid)
 }
 
-/** Not empty, and not so long that Android cannot hand it from one app to another. */
-internal fun String.isShort(): Boolean = isNotBlank() && length <= 200
+/** The longest name of a profile. Android cannot hand a very long text from one app to another. */
+const val MAX_TEXT = 200
+
+internal fun String.isShort(): Boolean = isNotBlank() && length <= MAX_TEXT
 
 /** The text of a file with all the [settings]. */
 fun backupOf(settings: Settings): String = OwnFile.write(settings)

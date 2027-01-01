@@ -20,7 +20,7 @@ import org.junit.Before
 import org.junit.Test
 
 /** The update window, with a small app in the place of Droid-ify. */
-class UpdateTest : E2eTest() {
+open class UpdateTest : E2eTest() {
     private val app = Sleeper(1)
     private val store = Sleeper.store
 

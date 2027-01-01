@@ -2,12 +2,14 @@ package io.github.apollodaniel.frostnap.privileged
 
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.telecom.TelecomManager
 import android.util.Log
+import android.view.inputmethod.InputMethodManager
 import androidx.core.net.toUri
 import io.github.apollodaniel.frostnap.BuildConfig
 import io.github.apollodaniel.frostnap.core.freeze.PackageFacts
@@ -16,9 +18,12 @@ import io.github.apollodaniel.frostnap.core.freeze.SystemRoles
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** Finds out which apps the phone cannot do without at this moment. When the answer is not clear, it protects more. */
-class RoleReader(private val system: SystemCalls) {
-    private val packages get() = system.packages
+/**
+ * Finds out which apps the phone cannot do without at this moment. When the answer is not clear, it protects more.
+ * With [asApp] it runs in the process of the app, which may not use the commands but can ask the same in another way.
+ */
+class RoleReader(private val context: Context, private val asApp: Boolean = false) {
+    private val packages: PackageManager = context.packageManager
     private val modules: Set<String> by lazy { packages.getInstalledModules(0).mapNotNull { it.packageName }.toSet() }
 
     fun protectedApps(): ProtectedApps = ProtectedApps(
@@ -26,11 +31,11 @@ class RoleReader(private val system: SystemCalls) {
             frostnap = BuildConfig.APPLICATION_ID,
             shizuku = shizuku(),
             launchers = launchers(),
-            keyboards = componentsOf("ime", "list", "-s") ?: servicesFor("android.view.InputMethod"),
+            keyboards = (if (asApp) enabledKeyboards() else componentsOf("ime", "list", "-s")) ?: servicesFor("android.view.InputMethod"),
             phones = phones(),
-            accessibility = componentsOf("settings", "get", "secure", Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            accessibility = (if (asApp) enabledAccessibility() else accessibilityFromCommand())
                 ?: servicesFor("android.accessibilityservice.AccessibilityService"),
-            deviceAdmins = system.context.getSystemService(DevicePolicyManager::class.java).activeAdmins.orEmpty().packageNames(),
+            deviceAdmins = context.getSystemService(DevicePolicyManager::class.java).activeAdmins.orEmpty().packageNames(),
             essential = essential()
         )
     )
@@ -61,7 +66,7 @@ class RoleReader(private val system: SystemCalls) {
 
     private fun phones(): Set<String> {
         val dial = Intent(Intent.ACTION_DIAL, "tel:".toUri())
-        val chosen = system.context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage
+        val chosen = context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage
         return if (chosen != null) setOf(chosen) else packages.queryIntentActivities(dial, 0).map { it.activityInfo.packageName }.toSet()
     }
 
@@ -81,6 +86,16 @@ class RoleReader(private val system: SystemCalls) {
 
     private fun servicesFor(action: String): Set<String> =
         packages.queryIntentServices(Intent(action), 0).map { it.serviceInfo.packageName }.toSet()
+
+    private fun accessibilityFromCommand() = componentsOf("settings", "get", "secure", Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+
+    /** There is always one. An empty list means that Android did not tell. */
+    private fun enabledKeyboards(): Set<String>? =
+        context.getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName }.toSet().ifEmpty { null }
+
+    private fun enabledAccessibility(): Set<String> =
+        Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            .split(':').mapNotNull(ComponentName::unflattenFromString).packageNames()
 
     /**
      * The apps in the answer of a command that lists components. The commands are fixed, and nothing from outside goes into them.

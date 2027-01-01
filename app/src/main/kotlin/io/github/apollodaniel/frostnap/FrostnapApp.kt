@@ -3,17 +3,28 @@ package io.github.apollodaniel.frostnap
 import android.app.Application
 import android.util.Log
 import androidx.datastore.dataStoreFile
+import io.github.apollodaniel.frostnap.access.Access
+import io.github.apollodaniel.frostnap.access.AccessActions
+import io.github.apollodaniel.frostnap.access.ChosenAccess
+import io.github.apollodaniel.frostnap.access.RootAccess
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
 import io.github.apollodaniel.frostnap.automation.Automation
 import io.github.apollodaniel.frostnap.automation.Callers
 import io.github.apollodaniel.frostnap.backup.Backups
+import io.github.apollodaniel.frostnap.core.access.AccessKind
+import io.github.apollodaniel.frostnap.doze.DozeParts
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.InstalledApps
 import io.github.apollodaniel.frostnap.freeze.RecordStore
+import io.github.apollodaniel.frostnap.owner.DhizukuAccess
+import io.github.apollodaniel.frostnap.owner.OwnerAccess
+import io.github.apollodaniel.frostnap.owner.OwnerActions
+import io.github.apollodaniel.frostnap.owner.Ownership
 import io.github.apollodaniel.frostnap.screen.AndroidPhone
 import io.github.apollodaniel.frostnap.screen.HistoryStore
 import io.github.apollodaniel.frostnap.screen.ScreenOff
+import io.github.apollodaniel.frostnap.screen.Switches
 import io.github.apollodaniel.frostnap.settings.SettingsStore
 import io.github.apollodaniel.frostnap.triggers.PowerStore
 import io.github.apollodaniel.frostnap.triggers.PowerTriggers
@@ -35,8 +46,8 @@ import kotlinx.coroutines.launch
 /** Holds the few objects that live as long as the app does. */
 class FrostnapApp : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    val access by lazy { ShizukuAccess(this, scope) }
     val settings by lazy { SettingsStore(dataStoreFile("settings.json"), usedBefore = dataStoreFile("frozen.json").exists()) }
+    val access by lazy { ChosenAccess(settings, scope, ::accessOf) }
     private val installed by lazy { InstalledApps(this) }
     val freezer by lazy {
         Freezer(RecordStore(dataStoreFile("frozen.json")), settings, access.service, installed::read).also { freezer ->
@@ -48,8 +59,18 @@ class FrostnapApp : Application() {
         }
     }
     val history by lazy { HistoryStore(dataStoreFile("history.json")) }
-    val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this)) }
+    val switches by lazy { Switches(dataStoreFile("switches.json"), access.service) }
+    val doze by lazy { DozeParts(this, settings, access) }
+    val screenOff by lazy { ScreenOff(settings, freezer, history, access.service, AndroidPhone(this), switches, listOf(doze.silence)) }
     val reminder by lazy { UpdateReminder(this) }
+    val accessActions by lazy {
+        AccessActions(freezer, scope) {
+            doze.silence.end()
+            switches.giveBack()
+            switches.confirm()
+            !switches.pending.first()
+        }
+    }
     val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
     val profileSwitch by lazy { ProfileSwitch(settings, freezeActions, access::await) }
     val powerTriggers by lazy { PowerTriggers(settings, freezer, PowerStore(dataStoreFile("power.json")), access::await) }
@@ -59,8 +80,19 @@ class FrostnapApp : Application() {
 
     val backups by lazy { Backups(contentResolver, settings, freezer, { installed.read().map { it.name }.toSet() }, scope) }
 
+    val ownership by lazy { Ownership(this) }
+    val ownerActions by lazy { OwnerActions(freezer, settings.settings, ownership::leave, scope) }
+
+    private fun accessOf(kind: AccessKind): Access = when (kind) {
+        AccessKind.SHIZUKU -> ShizukuAccess(this, scope)
+        AccessKind.ROOT -> RootAccess(this, scope)
+        AccessKind.DHIZUKU -> DhizukuAccess(this, scope, ownership)
+        AccessKind.OWNER -> OwnerAccess(ownership)
+    }
+
     override fun onCreate() {
         super.onCreate()
+        scope.launch { doze.silence.watch() }
         scope.launch {
             try {
                 settings.settings.distinctUntilChangedBy { it.updateReminder to it.updateTime }.collect { reminder.update(it, freezer) }

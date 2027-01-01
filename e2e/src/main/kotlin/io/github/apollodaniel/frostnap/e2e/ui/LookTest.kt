@@ -9,6 +9,7 @@ import io.github.apollodaniel.frostnap.e2e.support.E2eTest
 import io.github.apollodaniel.frostnap.e2e.support.Files
 import io.github.apollodaniel.frostnap.e2e.support.Frostnap
 import io.github.apollodaniel.frostnap.e2e.support.Output
+import io.github.apollodaniel.frostnap.e2e.support.Radio
 import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Sleeper
 import io.github.apollodaniel.frostnap.e2e.support.Status
@@ -30,7 +31,7 @@ import org.junit.runners.Parameterized
 class LookTest(private val language: String, private val night: Boolean, private val fontScale: String, private val mirrored: Boolean) :
     E2eTest() {
     /** All the screens in one test, and with large text each of them is long. */
-    override val limitMinutes get() = 6L
+    override val limitMinutes get() = 10L
 
     private val free = Sleeper(1)
     private val frozen = Sleeper(2)
@@ -61,6 +62,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         if (Frostnap.hasTag("noProfile")) {
             Frostnap.turnOnDoze()
             Frostnap.turnOnReminder()
+            Frostnap.turnOff(listOf(Radio.LOCATION))
             Frostnap.createProfile(PROFILE, listOf(free, frozen), listOf("onScreenOff", "untilScreenOn", "belowBattery"))
             turnScreenOffAndOn()
         }
@@ -111,6 +113,7 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.tap("back")
         Frostnap.tap("openSettings")
         Frostnap.tap("openHistory")
+        Frostnap.find("runTurnedOff")
         checkScreen("history", "runDoze")
         Frostnap.tap("back")
         Frostnap.tap("openAutomation")
@@ -121,6 +124,11 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.tap("confirm")
         checkScreen("automation", "copy_$PROFILE")
         Frostnap.tap("back")
+        for ((name, last) in listOf("exempt" to "systemApps", "silent" to "systemApps", "stats" to "statsNote")) {
+            Frostnap.tap("open${name.replaceFirstChar(Char::uppercase)}")
+            checkScreen(name, last)
+            Frostnap.tap("back")
+        }
         Frostnap.tap("openBackup")
         checkScreen("backup", "pasteBackup")
         Files.copy("""["${free.name}","com.example.gone"]""")
@@ -128,7 +136,16 @@ class LookTest(private val language: String, private val night: Boolean, private
         checkScreen("import", "notInstalled")
         Frostnap.tap("back")
         Frostnap.tap("back")
+        Frostnap.tap("openAccess")
+        checkScreen("access", "accessChange")
         Frostnap.tap("back")
+        Frostnap.tap("back")
+
+        Frostnap.tap("openSettings")
+        Frostnap.tap("openAccess")
+        Frostnap.tap("access_owner")
+        checkScreen("owner", "copyCommand")
+        repeat(3) { Frostnap.tap("back") }
 
         Frostnap.tap("openAbout")
         checkScreen("about", "author")
@@ -166,6 +183,8 @@ class LookTest(private val language: String, private val night: Boolean, private
         val apps = listOf(free, frozen)
         Doze.screenOff()
         Device.waitUntil("the apps to be frozen") { apps.all { it.isSuspended() } }
+        // It comes after the apps, and the screen would stop it.
+        Device.waitUntil("the location to be off") { Radio.LOCATION.isAsleep() }
         Doze.screenOn()
         Device.waitUntil("the apps to be free") { apps.none { it.isSuspended() } }
     }

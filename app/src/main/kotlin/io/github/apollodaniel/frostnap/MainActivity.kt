@@ -6,7 +6,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
+import io.github.apollodaniel.frostnap.screen.ScreenService
 import io.github.apollodaniel.frostnap.ui.FrostnapUi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -15,7 +18,19 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { FrostnapUi(app.access, app.settings, app.freezer, app.freezeActions, app.history, app.shortcuts, app.backups) }
+        setContent {
+            FrostnapUi(
+                app.access,
+                app.accessActions,
+                app.settings,
+                app.freezer,
+                app.freezeActions,
+                app.history,
+                app.shortcuts,
+                app.backups,
+                app.doze
+            )
+        }
     }
 
     override fun onResume() {
@@ -24,6 +39,10 @@ class MainActivity : ComponentActivity() {
         app.access.refresh()
         // And apps may have been frozen or unfrozen by something else.
         app.scope.launch { app.freezer.refresh() }
+        // The service gives back what was turned off, also when nothing else needs it any more.
+        lifecycleScope.launch {
+            if (app.settings.settings.first().changesSystem && app.switches.pending.first()) ScreenService.start(this@MainActivity)
+        }
     }
 
     companion object {

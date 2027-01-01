@@ -4,11 +4,15 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 ## Access
 
-**Shizuku comes first.** It gives the access of ADB on a phone without root, which is what most people have. Root and Dhizuku come later, behind the same interface.
+**Shizuku comes first.** It gives the access of ADB on a phone without root, which is what most people have. Root is the other choice, behind the same interface. The device owner, which is also what Dhizuku shares, can only freeze, but has nothing to start after a restart. The person chooses: Frostnap suggests one, but never changes it by itself, because a phone that quietly lost an access is a phone with apps that nobody can unfreeze.
+
+**As the device owner, Frostnap unfreezes before it leaves.** Nobody else can undo what an owner froze, so there is no way to skip it. The same happens before a change between the owner and Shizuku or root.
+
+**Dhizuku only gives a scope.** Its library can also run code in the process of the owner. Asking Android once for the scope to freeze is less access, and it goes on working when Dhizuku is closed.
 
 **Privileged work runs in a user service.** Shizuku can also start loose commands with `newProcess`, but plans to remove it. A service has typed calls, and each call returns an answer that the app checks.
 
-**One privileged call at a time.** They wait in one queue. Freezing and Doze depend on order, and two threads could undo each other's work.
+**One privileged call at a time.** They wait in one queue. Freezing and Doze depend on order, and two threads could undo each other's work. The exception is giving back the radios and the sensors, which do not depend on each other and have to return fast.
 
 **System calls before shell text.** When there is no equivalent call, a package name is checked in `:core` before it goes into a command.
 
@@ -24,7 +28,7 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **Android's exemption from suspension is respected until the person says otherwise.** Some apps have a mark that makes Android refuse to suspend them. Frostnap did not put it there, so it explains what is going on and offers a button that clears the mark.
 
-**Hiding waits for root.** The shell user cannot hide apps.
+**Hiding needs root.** The shell user cannot hide apps, so the choice only shows up where the access allows it.
 
 ## Screen off and Doze
 
@@ -53,6 +57,16 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 **Other apps come in through a provider or an activity, and not through a broadcast.** A receiver cannot tell who sent a broadcast: only since Android 14, and only if the sender agrees. For a provider, Android gives the user identifier of the caller, and for an activity it checks the package that started it, on every version from 12 on. Tasker and Automate can use the first, and MacroDroid the second.
 
 **An allowed app is its packages and its signature.** Apps that share a user identifier look the same to Android, so they are allowed together or not at all. A secret word in the request was left out, because whoever reads it once can use it.
+
+**The radios do not depend on Doze.** They turn off with the screen also while the phone charges, or with Doze not chosen. Each one is off by default.
+
+**What is off is noted until it is back.** Without Shizuku, as after a restart, the radios stay off until it starts, or until someone turns them on by hand. Shizuku without root needs Wi-Fi to start, so the person may have to turn it on first.
+
+**Silent in Doze means hidden, and not blocked.** Blocking loses the notifications that come in the meantime, and needs a permission of the app to be taken away. Android can hide them and show them later, and that is one number to give back.
+
+**The list of apps that escape Doze is the one of Android.** A second list could disagree with it. What came with the phone is not changed, because Android may need it awake.
+
+**A night counts for the day it ends on.** The statistics are by day, and the battery used in one time with the screen off cannot be split between two.
 
 ## Updates
 

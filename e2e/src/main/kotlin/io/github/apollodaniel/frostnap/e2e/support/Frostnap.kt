@@ -14,6 +14,7 @@ enum class Status(val tag: String) {
     NOT_INSTALLED("status_notInstalled"),
     NOT_RUNNING("status_notRunning"),
     NEEDS_PERMISSION("status_needsPermission"),
+    CONNECTING("status_connecting"),
     READY("status_ready")
 }
 
@@ -61,10 +62,13 @@ object Frostnap {
 
     /** Back to how it is right after the installation. */
     fun clearData() {
+        val allowed = Shizuku.isAllowed()
         val result = Device.run("pm clear ${Device.target}").trim()
         check(result == "Success") { "pm clear: $result" }
         // Android stops the app once more a moment after it answers, and would close it if it were already open.
         SystemClock.sleep(2_000)
+        // Android took the permission away too. Shizuku goes on as if it had not, and forgets it only when it starts again.
+        if (allowed) Shizuku.grant()
     }
 
     fun pid(): String? = Device.processNamed(Device.target)?.pid
@@ -80,8 +84,9 @@ object Frostnap {
         }
     }
 
-    /** Opens the app with Shizuku running and the permission given. */
+    /** Opens the app with Shizuku running and the permission given, or with root in the tests that ask for it. */
     fun openConnected() {
+        if (Root.allowing) return openWithRoot()
         Shizuku.start()
         reopen()
         allowAccess()
@@ -96,6 +101,24 @@ object Frostnap {
             Shizuku.allow()
         }
         waitForStatus(Status.READY)
+    }
+
+    private fun openWithRoot() {
+        // It is one of the apps that are never frozen, so the tests of the list look for it.
+        Shizuku.install()
+        reopen()
+        chooseAccess("root")
+        waitForStatus(Status.READY)
+    }
+
+    /** From the home screen, and back to it. */
+    fun chooseAccess(name: String) {
+        tap("openSettings")
+        tap("openAccess")
+        if (!find("access_$name").let { it.isChecked || it.isSelected }) tap("access_$name")
+        waitUntilChosen("access_$name")
+        tap("back")
+        tap("back")
     }
 
     fun currentStatus(): String = retryWhenStale { Device.ui.findObject(By.res(Regex("$HOME.*").toPattern()))?.resourceName ?: "none" }
@@ -213,6 +236,16 @@ object Frostnap {
     fun turnOnDoze() {
         tap("openSettings")
         choose("doze")
+        tap("back")
+    }
+
+    /** What changes with the screen. */
+    fun turnOff(radios: List<Radio>) {
+        tap("openSettings")
+        for (radio in radios) {
+            tap("turnOff_${radio.tag}")
+            waitUntilChosen("turnOff_${radio.tag}")
+        }
         tap("back")
     }
 

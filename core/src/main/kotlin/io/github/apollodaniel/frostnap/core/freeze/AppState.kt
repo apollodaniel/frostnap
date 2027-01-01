@@ -1,12 +1,13 @@
 package io.github.apollodaniel.frostnap.core.freeze
 
 /** What the system says about one app right now. */
-data class SystemState(val suspended: Boolean, val disabled: Boolean) {
-    val frozen: Boolean get() = suspended || disabled
+data class SystemState(val suspended: Boolean, val disabled: Boolean, val hidden: Boolean = false) {
+    val frozen: Boolean get() = suspended || disabled || hidden
 
     fun isFrozenBy(mode: FreezeMode): Boolean = when (mode) {
         FreezeMode.SUSPEND -> suspended
         FreezeMode.DISABLE -> disabled
+        FreezeMode.HIDE -> hidden
     }
 }
 

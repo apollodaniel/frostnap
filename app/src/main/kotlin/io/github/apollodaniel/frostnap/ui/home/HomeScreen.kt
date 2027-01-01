@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.access.ShizukuAccess
 import io.github.apollodaniel.frostnap.access.titleOf
+import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.access.AccessState
 import io.github.apollodaniel.frostnap.core.access.Privilege
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
@@ -84,6 +85,8 @@ class HomeActions(
     val onNewProfile: () -> Unit = {},
     val onRequestPermission: () -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onChooseAccess: () -> Unit = {},
+    val onOpenOwner: () -> Unit = {},
     val onFreezeAgain: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onOpenAbout: () -> Unit = {}
@@ -92,6 +95,7 @@ class HomeActions(
 /** With access, the profiles and the apps. Without it, the one step that is missing. */
 @Composable
 fun HomeScreen(
+    access: AccessKind,
     state: AccessState,
     profiles: List<ProfileItem>?,
     apps: List<AppItem>?,
@@ -113,7 +117,7 @@ fun HomeScreen(
         }
     }
     if (state !is AccessState.Ready) {
-        Page(title, modifier, actions = actions) { AccessCard(state, on.onRequestPermission, on.onRetry) }
+        Page(title, modifier, actions = actions) { AccessCard(access, state, on) }
         return
     }
 
@@ -141,7 +145,7 @@ fun HomeScreen(
                 bottomBar = tabs,
                 mainAction = { if (!profiles.isNullOrEmpty()) NewProfileButton(on.onNewProfile) }
             ) {
-                item(key = "status") { if (windowOpen) WindowLine(on.onFreezeAgain) else ReadyLine(state) }
+                item(key = "status") { if (windowOpen) WindowLine(on.onFreezeAgain) else ReadyLine(access, state) }
                 profileList(profiles, busy, on)
             }
 
@@ -150,7 +154,7 @@ fun HomeScreen(
                 var withSystem by rememberSaveable { mutableStateOf(false) }
                 val shown = remember(apps, query, withSystem) { apps?.matching(query, withSystem) }
                 ListPage(title, snackbar, modifier, actions = actions, bottomBar = tabs) {
-                    item(key = "status") { if (windowOpen) WindowLine(on.onFreezeAgain) else ReadyLine(state) }
+                    item(key = "status") { if (windowOpen) WindowLine(on.onFreezeAgain) else ReadyLine(access, state) }
                     item(key = "filters") { AppFilters(query, { query = it }, withSystem, { withSystem = it }) }
                     when {
                         shown == null -> item(key = "loading") { Loading() }
@@ -186,8 +190,8 @@ private fun WindowLine(onFreezeAgain: () -> Unit) {
 }
 
 @Composable
-private fun ReadyLine(state: AccessState.Ready) {
-    val look = lookOf(state, {}, {})
+private fun ReadyLine(access: AccessKind, state: AccessState.Ready) {
+    val look = lookOf(access, state, HomeActions())
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         shape = MaterialTheme.shapes.large,
@@ -202,7 +206,7 @@ private fun ReadyLine(state: AccessState.Ready) {
         ) {
             Icon(painterResource(look.icon), contentDescription = null)
             Column {
-                Text(stringResource(titleOf(state)), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(titleOf(access, state)), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(look.text), style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -210,18 +214,71 @@ private fun ReadyLine(state: AccessState.Ready) {
 }
 
 /** How one state looks: what is going on, and the only button that helps. */
-private class Look(
+internal class Look(
     val tag: String,
     @param:DrawableRes val icon: Int,
+    @param:StringRes val title: Int,
     @param:StringRes val text: Int,
     @param:StringRes val action: Int? = null,
     val onAction: (Context) -> Unit = {}
 )
 
-private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry: () -> Unit): Look = when (state) {
+internal fun lookOf(access: AccessKind, state: AccessState, on: HomeActions): Look = when (access) {
+    AccessKind.SHIZUKU -> lookOfShizuku(state, on.onRequestPermission, on.onRetry)
+    AccessKind.ROOT -> lookOfRoot(state, on.onRetry)
+    AccessKind.DHIZUKU -> lookOfDhizuku(state, on)
+    AccessKind.OWNER -> lookOfOwner(state, on)
+}
+
+/** The tags are the same as for Shizuku, because each one means the same. */
+private fun lookOfRoot(state: AccessState, onRetry: () -> Unit): Look = when (state) {
     AccessState.NotInstalled -> Look(
         tag = "status_notInstalled",
         icon = R.drawable.ic_error_outline,
+        title = R.string.root_missing_title,
+        text = R.string.root_missing_text,
+        action = R.string.try_again,
+        onAction = { onRetry() }
+    )
+
+    AccessState.NeedsPermission, AccessState.Blocked -> Look(
+        tag = "status_blocked",
+        icon = R.drawable.ic_lock_open,
+        title = R.string.root_refused_title,
+        text = R.string.root_refused_text,
+        action = R.string.try_again,
+        onAction = { onRetry() }
+    )
+
+    AccessState.Connecting -> Look(
+        tag = "status_connecting",
+        icon = R.drawable.ic_ac_unit,
+        title = R.string.connecting_title,
+        text = R.string.root_connecting_text
+    )
+
+    AccessState.NotRunning, AccessState.Outdated, AccessState.Failed -> Look(
+        tag = "status_failed",
+        icon = R.drawable.ic_error_outline,
+        title = R.string.failed_title,
+        text = R.string.root_failed_text,
+        action = R.string.try_again,
+        onAction = { onRetry() }
+    )
+
+    is AccessState.Ready -> Look(
+        tag = "status_ready",
+        icon = R.drawable.ic_check_circle,
+        title = R.string.ready_title,
+        text = R.string.root_ready_text
+    )
+}
+
+private fun lookOfShizuku(state: AccessState, onRequestPermission: () -> Unit, onRetry: () -> Unit): Look = when (state) {
+    AccessState.NotInstalled -> Look(
+        tag = "status_notInstalled",
+        icon = R.drawable.ic_error_outline,
+        title = R.string.not_installed_title,
         text = R.string.not_installed_text,
         action = R.string.get_shizuku,
         onAction = { it.openLink(SHIZUKU_DOWNLOAD) }
@@ -230,6 +287,7 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     AccessState.NotRunning -> Look(
         tag = "status_notRunning",
         icon = R.drawable.ic_error_outline,
+        title = R.string.not_running_title,
         text = R.string.not_running_text,
         action = R.string.open_shizuku,
         onAction = { it.openShizuku() }
@@ -238,6 +296,7 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     AccessState.Outdated -> Look(
         tag = "status_outdated",
         icon = R.drawable.ic_error_outline,
+        title = R.string.outdated_title,
         text = R.string.outdated_text,
         action = R.string.get_shizuku,
         onAction = { it.openLink(SHIZUKU_DOWNLOAD) }
@@ -246,6 +305,7 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     AccessState.NeedsPermission -> Look(
         tag = "status_needsPermission",
         icon = R.drawable.ic_lock_open,
+        title = R.string.needs_permission_title,
         text = R.string.needs_permission_text,
         action = R.string.allow_access,
         onAction = { onRequestPermission() }
@@ -254,6 +314,7 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     AccessState.Blocked -> Look(
         tag = "status_blocked",
         icon = R.drawable.ic_lock_open,
+        title = R.string.blocked_title,
         text = R.string.blocked_text,
         action = R.string.open_shizuku,
         onAction = { it.openShizuku() }
@@ -262,12 +323,14 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     AccessState.Connecting -> Look(
         tag = "status_connecting",
         icon = R.drawable.ic_ac_unit,
+        title = R.string.connecting_title,
         text = R.string.connecting_text
     )
 
     AccessState.Failed -> Look(
         tag = "status_failed",
         icon = R.drawable.ic_error_outline,
+        title = R.string.failed_title,
         text = R.string.failed_text,
         action = R.string.try_again,
         onAction = { onRetry() }
@@ -276,13 +339,14 @@ private fun lookOf(state: AccessState, onRequestPermission: () -> Unit, onRetry:
     is AccessState.Ready -> Look(
         tag = "status_ready",
         icon = R.drawable.ic_check_circle,
+        title = R.string.ready_title,
         text = if (state.privilege == Privilege.ROOT) R.string.ready_root_text else R.string.ready_adb_text
     )
 }
 
 @Composable
-fun AccessCard(state: AccessState, onRequestPermission: () -> Unit, onRetry: () -> Unit) {
-    val look = lookOf(state, onRequestPermission, onRetry)
+fun AccessCard(access: AccessKind, state: AccessState, on: HomeActions) {
+    val look = lookOf(access, state, on)
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
 
@@ -305,7 +369,7 @@ fun AccessCard(state: AccessState, onRequestPermission: () -> Unit, onRetry: () 
                 }
             }
             Text(
-                text = stringResource(titleOf(state)),
+                text = stringResource(look.title),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { heading() }
@@ -314,6 +378,11 @@ fun AccessCard(state: AccessState, onRequestPermission: () -> Unit, onRetry: () 
             if (look.action != null) {
                 Button(onClick = { look.onAction(context) }, modifier = Modifier.padding(top = 8.dp).testTag("primaryAction")) {
                     Text(stringResource(look.action))
+                }
+            }
+            if (state != AccessState.Connecting) {
+                TextButton(onClick = on.onChooseAccess, modifier = Modifier.testTag("chooseAccess")) {
+                    Text(stringResource(R.string.access_other))
                 }
             }
         }
@@ -330,5 +399,14 @@ private fun Context.openShizuku() {
 private fun HomePreview() = FrostnapTheme {
     val game = AppItem("com.example.game", "Game", system = false, state = AppState.Frozen(FreezeMode.SUSPEND, 0))
     val profile = ProfileItem(Profile("1", "Games", ProfileColor.PURPLE, apps = setOf(game.name)), active = true, listOf(game))
-    HomeScreen(AccessState.Ready(Privilege.ADB), listOf(profile), listOf(game), emptySet(), true, SnackbarHostState(), HomeActions())
+    HomeScreen(
+        AccessKind.SHIZUKU,
+        AccessState.Ready(Privilege.ADB),
+        listOf(profile),
+        listOf(game),
+        emptySet(),
+        true,
+        SnackbarHostState(),
+        HomeActions()
+    )
 }

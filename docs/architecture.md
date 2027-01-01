@@ -29,6 +29,32 @@ Frostnap (normal app)                     Privileged process (ADB or root)
 - `ConnectionRequest` asks Shizuku for its connection when the app comes back to the screen, and, while `ScreenService` runs, each time the screen turns on or off. On Android 17, Shizuku 13.6.0 does not tell the apps that are already open that it started ([RikkaApps/Shizuku#1988](https://github.com/RikkaApps/Shizuku/issues/1988)).
 - `AccessSnapshot.toState()`, in `:core`, turns what is known about Shizuku into the one state the home screen shows.
 
+## Access through root
+
+`ChosenAccess` holds the access that the settings name, and the rest of the app talks only to it. `AccessKind`, in `:core`, says what each one can do, and the screens ask for the ability and not for the name. When the access fails, the home screen says so, and nothing else takes its place.
+
+```text
+RootAccess ─► su ─► app_process ─► RootMain ─► PrivilegedService
+     ▲                                │
+     └───────── RootProvider ◄────────┘  the connection, taken only from root
+```
+
+- `RootAccess` starts `su` and writes one command into it. `RootCommand`, in `:core`, builds it from the path of the APK and the name of the app, and refuses anything that a shell could understand. The command first says who the shell runs as, which tells a refusal from a service that did not start.
+- `RootMain` does what Shizuku does for its services: it makes the same `PrivilegedService`, with the same calls, and hands it over. It ends when the app does.
+- `RootProvider` can be reached from outside, so it checks the user that Android gives for the caller. It takes a service only from the user 0, and only while root is the chosen access.
+- After a refusal, `RootAccess` waits for the button to try again, because each `su` may open a window. It asks once more when the app starts, which is how it comes back after a restart.
+- Android changes the apps in the name of the shell for both Shizuku and root, so each one can unfreeze what the other froze. Only root can hide an app and bring it back. `Freezer.changeAccess` unfreezes what the new access could not, in the same turn in which it writes the choice. If some app stays frozen, the access does not change, and the person decides.
+
+## Access as the device owner
+
+The device owner is the one app that Android lets manage the phone. Frostnap can be it, or get the scope to freeze apps from Dhizuku. Android keeps both after a restart, so there is nothing to start.
+
+- `OwnerService` answers the same `IPrivilegedService`, but inside the process of the app, with `DevicePolicyManager`. An owner can suspend and hide apps, and cannot disable, restrict or close them. `FreezeMode.with`, in `:core`, hides what a profile asks to disable.
+- It cannot force Doze. `Ability` says so, the settings show why in the place of the switch, and `ScreenOff` does not try.
+- `DhizukuAccess` talks to Dhizuku only to ask for permission and for the scope. From then on Android obeys Frostnap directly.
+- `AppsInUse` finds the open app with the usage access of Android, which the person has to allow. Without it, or while something plays audio, the screen turning off freezes nothing.
+- `OwnerActions` is the only way out. It unfreezes everything, `OwnerService.leave` looks for anything that is still held, and only then Frostnap stops being the owner.
+
 ## Freezing an app
 
 ```text
@@ -39,7 +65,7 @@ tap ─► FreezeActions ─► Freezer ─► RecordStore: what the app was lik
 - `Freezer` makes one change at a time, and a whole profile is one change. It writes the record **before** it asks the service to freeze, and removes the entry of each app that the service refuses.
 - All the apps of a change go in one call, and each one has its own answer. If Android refuses the call because of one app, the service tries them one by one.
 - `PrivilegedService` trusts nothing it receives. It checks the package name, reads again who is protected, and confirms the result with the system. If a step fails, it gives back what it had changed.
-- To suspend, it restricts the apps in the background, suspends all of them in one call, and then closes them, which is the slow part. To disable, it closes the app and changes its enabled state.
+- To suspend, it restricts the apps in the background, suspends all of them in one call, and then closes them, which is the slow part. To disable, it closes the app and changes its enabled state. To hide, which only root can, it closes the app and marks it as hidden.
 - `RoleReader` finds the launcher, the keyboards, the phone app and the others that are never frozen, and `ProtectedApps`, in `:core`, says why. When it cannot tell which keyboards are in use, it protects all of them.
 - When the app opens, or when any package changes, `Freezer.refresh` compares the record with the system. An app unfrozen by something else gets back its background setting, and leaves the record.
 - `SystemCalls` has every call that is not public. They are found by name, and the arguments of the suspend call are filled by type, because their number changed in Android 15.
@@ -77,6 +103,30 @@ screen on  ─►       └────────► ScreenOff: end Doze ─�
 - `UseReader` reads all of it without a permission and without Shizuku: the audio mode tells about calls, also the ones made through the internet, and a notice that Android keeps tells about the shared connection.
 - While it waits, nothing runs. Android tells `ScreenService` when something changes, and the sequence goes on after 10 seconds without a reason to wait, so that the silence between two songs is not taken for the end. It goes on from where it stopped, in the same line of the history.
 - `switchesToKeep`, in `:core`, names the radios that have to stay on while the connection is shared or an app plays.
+
+### Radios, sensors and battery saver
+
+```text
+screen off ─► profiles are frozen ─► Switches: note on the disk ─► change ─► read it back ─► Doze
+screen on  ─► Switches: the last one first ─► change ─► read it back ─► remove the note ─► end Doze
+```
+
+- `Switches` keeps what it changed in `switches.json`. Something that was already off never enters that file, so it stays off. One that Android does not change is given back at once, and the history says so.
+- A note leaves the file only after the system says that the switch is back. Without Shizuku it waits, and `ScreenService` runs for as long as a note is there, even if nothing is chosen any more. It starts with the phone and with the app.
+- To give back, `Switches` asks for all of them at once and waits later, so a slow Bluetooth does not hold the Wi-Fi.
+- If someone turns a switch on by hand in the meantime, that choice stays.
+- `SwitchCommands`, in the privileged process, has the command of each one. The sensors have no command, and use the call behind the "Sensors off" tile of the developer options.
+- With the charger connected, the battery saver is left alone, because Android refuses it. `Switches.turnOff` receives what to leave alone, and when to stop.
+
+
+## Apps in Doze, and what it did
+
+- `Exemptions` shows the list of Android (`deviceidle whitelist`) and keeps no copy. Every change reads the list again. The apps that Android marks as `system` are shown and cannot be changed. The ones marked only as `system-excidle` still sleep in deep Doze, so they are not in the list.
+- `Silence` hides the notifications of the chosen apps with the restriction that Android has for apps that distract (`setDistractingPackageRestrictions`). Android keeps the notifications, without a sound, and shows them when the restriction ends. The app is not closed and keeps its permission.
+- The restriction outlives a restart, so the number of each app is in `silence.json` before it changes, and leaves the file only when Android says that it was given back. That happens when Doze ends, when the screen turns on, and when access returns with the screen on, also if nothing else needs Frostnap by then.
+- `DozeWork` is what `ScreenOff` calls right before Doze and when it ends. Anything that is changed only during Doze can be one.
+- `StatsWatcher` measures by what Android tells to every app, also when Frostnap did not ask for that Doze, and lives as long as `ScreenService`. `DozeStats`, in `:core`, adds it up by day and keeps 30 days in `doze-stats.json`. Maintenance windows are counted apart and are not time in Doze, as in the battery report of Android. If the process ends with the screen off, only what was seen until then counts.
+- The history is saved as text where the person chooses, in the window of Android for that. `toText`, in `:core`, writes package names, times and results, always in English, and leaves out the names of the profiles.
 
 ## Updating the apps
 
@@ -141,6 +191,7 @@ file or copied list ─► BackupReader: whose is it, is every value right ─�
 
 ## Behavior of Android and Shizuku to know about
 
+- **A hidden app is missing from every normal list**, also for the privileged process. It is only in the list that includes removed packages, where it still counts as installed.
 - **Only some exceptions cross from the privileged process to the app.** With any other, the app gets an empty answer, as if the call had worked. `PrivilegedService` turns them into one that crosses.
 - **The Shizuku library forgets its listeners** right after it reports that the service died. A new connection asked for inside that notice is lost, so `ShizukuAccess` waits for the next turn of the main thread.
 - **A service that dies while it is starting** stays registered in Shizuku for 30 seconds. Connecting again can take that long.
@@ -157,6 +208,12 @@ file or copied list ─► BackupReader: whose is it, is every value right ─�
 - **A tile that is unavailable takes no taps.** That is why the tile of Frostnap is only off when something is missing.
 - **Android gives up on a tile whose app dies several times in a row**, until the panel rests for a while. The tests of the tile close the app as few times as they can.
 - **Android repeats the last `ACTION_BATTERY_CHANGED`** to whoever registers for it, and only what was saved tells if it is a change.
+- **Each access has its own lock on an app.** What the device owner suspended or hid stays so for the ADB user, and the other way around, without an error. An owner that leaves does not take its locks away: an app that it suspended stays suspended, and on Android 12 a hidden one stays hidden.
+- **A suspended app is not closed.** As the ADB user, Frostnap closes it. A device owner cannot, so an app that was running ends when Android wants.
+- **The battery saver comes back after the charger.** Android turns it off while the phone charges and remembers to turn it on again (`low_power_sticky`). Meanwhile, the command to turn it off does nothing, so that memory has to be cleared too.
+- **Mobile data has a setting for each SIM card**, and its name changes with them. The phone service knows which one is in use.
+- **Android 12 and 12L have no `cmd bluetooth_manager`.** There, `svc bluetooth` does the same.
+- **The mode `POST_NOTIFICATION` of the app operations does not stop a notification**, neither on Android 12 nor on 16. Hiding it with the restriction for apps that distract works on both.
 - **Android takes a while to write the state of the packages to the storage.** The tests wait before they restart the device.
 
 ## Settings

@@ -2,6 +2,7 @@
 //
 //   bun run e2e:local freeze.FreezeTest#undo_unfreezes --on api-31,api-37
 //   bun run e2e:local lifecycle --on api-34 [--no-build]
+//   bun run e2e:local stress.SwitchCyclesTest --on api-34 --rounds 5
 //   bun run e2e:local --stop [api-34]
 //
 // The emulators stay on for the next run, and close by themselves after an hour. Their disks are in the temporary
@@ -127,7 +128,7 @@ async function must(command: string[]) {
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
-  options: { on: { type: 'string', default: 'api-31,api-34,api-36' }, stop: { type: 'boolean' }, 'no-build': { type: 'boolean' } },
+  options: { on: { type: 'string', default: 'api-31,api-34,api-36' }, stop: { type: 'boolean' }, 'no-build': { type: 'boolean' }, rounds: { type: 'string' } },
 });
 if (opt.stop) {
   for (const avd of positionals.length ? devicesNamed(positionals.join(',')).map(avdOf) : known()) await stop(avd);
@@ -163,7 +164,7 @@ const codes = await Promise.all(
       const files = ['--app', 'app/build/outputs/apk/preview/app-preview.apk', '--tests', 'e2e/build/outputs/apk/preview/e2e-preview.apk', '--shizuku', shizuku];
       const log = join(out, 'run.log');
       const file = openSync(log, 'w');
-      const test = Bun.spawn(['bun', 'tools/e2e/run.ts', ...what, '--device', device.device, '--serial', serials[i]!, ...files, '--target', TARGET, '--out', out], { detached: true, stdio: ['ignore', file, file] });
+      const test = Bun.spawn(['bun', 'tools/e2e/run.ts', ...what, '--device', device.device, '--serial', serials[i]!, ...files, '--target', TARGET, '--out', out, ...(opt.rounds ? ['--rounds', opt.rounds] : [])], { detached: true, stdio: ['ignore', file, file] });
       groups.add(test.pid);
       const code = await test.exited;
       groups.delete(test.pid);

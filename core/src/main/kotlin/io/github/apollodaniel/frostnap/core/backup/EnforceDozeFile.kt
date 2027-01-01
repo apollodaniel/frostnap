@@ -1,6 +1,8 @@
 package io.github.apollodaniel.frostnap.core.backup
 
+import io.github.apollodaniel.frostnap.core.freeze.PackageNames
 import io.github.apollodaniel.frostnap.core.profiles.Profile
+import io.github.apollodaniel.frostnap.core.screen.Switch
 import io.github.apollodaniel.frostnap.core.settings.Settings
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -36,7 +38,7 @@ internal object EnforceDozeFile {
 
     /**
      * Every option of EnforceDoze. When Frostnap gets one that it did not have, its line changes from [Lost] to [Becomes], as in
-     * `"turnOffWiFiInDoze" to becomes<Boolean> { settings, on -> settings.copy(wifiOff = on) }`.
+     * `"whitelistCurrentApp" to becomes<Boolean> { settings, on -> settings.copy(keepOpenApp = on) }`.
      */
     private fun meanings(newId: () -> String): Map<String, Meaning> = mapOf(
         // Frostnap keeps the phone awake while it waits, so it waits less than EnforceDoze can.
@@ -45,19 +47,22 @@ internal object EnforceDozeFile {
         },
         "dozeAppBlockList" to Frozen { apps -> Profile(newId(), NAME, apps = apps, onScreenOff = true, untilScreenOn = true) },
 
-        "turnOffWiFiInDoze" to Lost(Missing.WIFI),
-        "turnOffDataInDoze" to Lost(Missing.MOBILE_DATA),
+        "turnOffWiFiInDoze" to becomes<Boolean> { settings, on -> settings.turning(Switch.WIFI, on) },
+        "turnOffDataInDoze" to becomes<Boolean> { settings, on -> settings.turning(Switch.MOBILE_DATA, on) },
         "turnOnAirplaneInDoze" to Lost(Missing.AIRPLANE),
-        "turnOffBluetoothInDoze" to Lost(Missing.BLUETOOTH),
-        "turnOffGPSInDoze" to Lost(Missing.LOCATION),
-        "turnOffAllSensorsInDoze" to Lost(Missing.SENSORS),
-        "sensorWhitelistPackage" to Lost(Missing.SENSORS, harmless = ""),
+        "turnOffBluetoothInDoze" to becomes<Boolean> { settings, on -> settings.turning(Switch.BLUETOOTH, on) },
+        "turnOffGPSInDoze" to becomes<Boolean> { settings, on -> settings.turning(Switch.LOCATION, on) },
+        "turnOffAllSensorsInDoze" to becomes<Boolean> { settings, on -> settings.turning(Switch.SENSORS, on) },
+        "sensorWhitelistPackage" to Lost(Missing.SENSOR_APP, harmless = ""),
         "disableMotionSensors" to Lost(Missing.MOTION_SENSORS),
         "turnOffBiometricsInDoze" to Lost(Missing.BIOMETRICS),
-        "turnOnBatterySaverInDoze" to Lost(Missing.BATTERY_SAVER),
-        "ignoreIfHotspot" to Lost(Missing.HOTSPOT, harmless = true),
-        "whitelistMusicAppNetwork" to Lost(Missing.MUSIC_NETWORK),
-        "notificationBlockList" to Lost(Missing.NOTIFICATIONS, harmless = emptySet<String>()),
+        "turnOnBatterySaverInDoze" to becomes<Boolean> { settings, on -> settings.turning(Switch.BATTERY_SAVER, on) },
+        // Frostnap always leaves the networks on for a hotspot and for music.
+        "ignoreIfHotspot" to Own,
+        "whitelistMusicAppNetwork" to Own,
+        "notificationBlockList" to becomes<Set<String>>({ it.all(PackageNames::isValid) }) { settings, apps ->
+            settings.copy(silentInDoze = settings.silentInDoze + apps)
+        },
         "customDozePeriods" to Lost(Missing.PERIODS, harmless = emptySet<String>()),
         "disableWhenCharging" to becomes<Boolean>(missing = { on -> Missing.WHILE_CHARGING.takeIf { !on } }) { settings, on ->
             settings.copy(waitForCharger = on)
@@ -106,6 +111,8 @@ internal object EnforceDozeFile {
         "sms_temp_app_whitelist_duration" to "20000",
         "notification_whitelist_duration" to "20000"
     )
+
+    private fun Settings.turning(switch: Switch, off: Boolean) = copy(turnOff = if (off) turnOff + switch.id else turnOff - switch.id)
 
     private inline fun <reified T : Any> becomes(
         crossinline valid: (T) -> Boolean = { true },

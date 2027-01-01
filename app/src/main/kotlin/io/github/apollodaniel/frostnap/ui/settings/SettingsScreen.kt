@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.apollodaniel.frostnap.R
+import io.github.apollodaniel.frostnap.core.access.Ability
 import io.github.apollodaniel.frostnap.core.settings.Settings
 import io.github.apollodaniel.frostnap.core.settings.ThemeMode
 import io.github.apollodaniel.frostnap.ui.automation.AutomationItem
@@ -26,6 +27,9 @@ import io.github.apollodaniel.frostnap.ui.backup.delayText
 import io.github.apollodaniel.frostnap.ui.common.Heading
 import io.github.apollodaniel.frostnap.ui.common.Page
 import io.github.apollodaniel.frostnap.ui.common.SwitchItem
+import io.github.apollodaniel.frostnap.ui.doze.DozeLinks
+import io.github.apollodaniel.frostnap.ui.doze.DozePage
+import io.github.apollodaniel.frostnap.ui.owner.DozeUnavailable
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import io.github.apollodaniel.frostnap.updates.Store
 
@@ -45,15 +49,20 @@ fun SettingsScreen(
     onOpenHistory: () -> Unit,
     onOpenAutomation: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenAccess: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenDoze: (DozePage) -> Unit = {}
 ) {
     Page(title = stringResource(R.string.settings), modifier = modifier, onBack = onBack) {
         ScreenOffSettings(settings, onChange, onOpenHistory)
+        if (settings.changesSystem) SwitchSettings(settings, onChange)
         if (settings.watchesScreen) ExceptionSettings(settings, onChange)
+        if (settings.changesSystem) DozeLinks(onOpenDoze)
         UpdateSettings(settings, stores, onChange, onUpdate)
         TileSettings(settings) { id -> onChange { it.copy(tileProfile = id) } }
         AutomationItem(onOpenAutomation)
+        AccessSettings(settings.access, onOpenAccess)
         Heading(stringResource(R.string.theme))
         Column(Modifier.selectableGroup()) {
             ThemeMode.entries.forEach { mode ->
@@ -84,8 +93,12 @@ fun SettingsScreen(
 private fun ScreenOffSettings(settings: Settings, onChange: ((Settings) -> Settings) -> Unit, onOpenHistory: () -> Unit) {
     Column {
         Heading(stringResource(R.string.screen_off))
-        SwitchItem(stringResource(R.string.enter_doze), stringResource(R.string.enter_doze_text), settings.doze, "doze") { on ->
-            onChange { it.copy(doze = on) }
+        if (Ability.DOZE in settings.access.abilities) {
+            SwitchItem(stringResource(R.string.enter_doze), stringResource(R.string.enter_doze_text), settings.doze, "doze") { on ->
+                onChange { it.copy(doze = on) }
+            }
+        } else {
+            DozeUnavailable()
         }
         ListItem(
             supportingContent = { Text(stringResource(R.string.history_text)) },
@@ -154,5 +167,5 @@ private val DELAYS = listOf(0 to R.string.delay_none, 30 to R.string.delay_30s, 
 @Preview
 @Composable
 private fun SettingsPreview() = FrostnapTheme {
-    SettingsScreen(Settings(doze = true, updateReminder = true), Store.entries, {}, {}, {}, {}, {}, {})
+    SettingsScreen(Settings(doze = true, updateReminder = true), Store.entries, {}, {}, {}, {}, {}, {}, {})
 }

@@ -4,9 +4,12 @@ import android.app.AppOpsManager
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.IBinder
+import android.os.RemoteException
 import android.system.Os
 import android.util.Log
 import androidx.annotation.Keep
+import io.github.apollodaniel.frostnap.core.doze.Distractions
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.freeze.PackageNames
 import io.github.apollodaniel.frostnap.core.screen.SkipReason
@@ -14,7 +17,7 @@ import java.io.IOException
 import kotlin.system.exitProcess
 
 /**
- * Runs in a process of its own, started by Shizuku as the ADB or root user.
+ * Runs in a process of its own, started by Shizuku as the ADB or root user, or by [RootMain].
  * It is not an Android service. Shizuku creates it by name, with a [Context] that can do little by itself.
  *
  * Calls arrive on several threads. The ones that change something take turns.
@@ -22,14 +25,28 @@ import kotlin.system.exitProcess
 @Keep
 class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
     private val system by lazy { SystemCalls(context) }
-    private val roles by lazy { RoleReader(system) }
+    private val roles by lazy { RoleReader(system.context) }
     private val idle = DeviceIdle()
+    private val switches by lazy { SwitchCommands(system) }
+    private val dozeApps by lazy { DozeApps(system) }
 
     override fun destroy() {
         exitProcess(0)
     }
 
     override fun uid(): Int = Os.getuid()
+
+    /** Has to be held. Android drops the notice that a process ended when nothing points to its binder anymore. */
+    private var life: IBinder? = null
+
+    override fun endWith(life: IBinder) {
+        this.life = life
+        try {
+            life.linkToDeath({ exitProcess(0) }, 0)
+        } catch (_: RemoteException) {
+            exitProcess(0)
+        }
+    }
 
     override fun protectedApps(): Map<String, String> {
         val protectedApps = roles.protectedApps()
@@ -116,6 +133,61 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
         UsageCalls().lastUses(packageNames, System.currentTimeMillis())
     }
 
+    @Synchronized
+    override fun hide(packageNames: Array<String>): IntArray = answers("hide", packageNames) { apps ->
+        val protectedApps = roles.protectedApps()
+        apps.associateWith { app ->
+            attempt("hide ${app.packageName}") {
+                if (protectedApps.reasonFor(roles.factsOf(app)) != null) {
+                    FreezeResult.PROTECTED
+                } else {
+                    system.forceStop(app.packageName)
+                    setHidden(app, true)
+                }
+            }
+        }
+    }
+
+    @Synchronized
+    override fun unhide(packageNames: Array<String>): IntArray = answers("unhide", packageNames, system::hiddenAppInfo) { apps ->
+        apps.associateWith { app -> attempt("unhide ${app.packageName}") { setHidden(app, false) } }
+    }
+
+    private fun setHidden(app: ApplicationInfo, hidden: Boolean): FreezeResult {
+        system.setHidden(app.packageName, hidden)
+        return doneWhen(system.isHidden(app.packageName) == hidden)
+    }
+
+    override fun switchState(id: String): Int = answering { switches.state(id) }
+
+    /** Without a turn, because they return at the same time, and do not depend on each other. */
+    override fun setSwitch(id: String, on: Boolean, limitMs: Int): Int = answering { switches.set(id, on, limitMs) }.also {
+        Log.i(TAG, "turn $id ${if (on) "on" else "off"}: $it")
+    }
+
+    override fun dozeExemptions(): Map<String, String> = answering { dozeApps.exemptions().mapValues { it.value.name } }
+
+    @Synchronized
+    override fun setDozeExemption(packageName: String, exempt: Boolean): Map<String, String> =
+        answering { dozeApps.setExempt(packageName, exempt).mapValues { it.value.name } }
+
+    override fun distractions(packageNames: Array<String>): IntArray = answering { dozeApps.distractions(packageNames) }
+
+    @Synchronized
+    override fun hideNotifications(packageNames: Array<String>): IntArray = answering {
+        val now = packageNames.zip(dozeApps.distractions(packageNames).toList()).toMap()
+        dozeApps.setDistractions(now.filterValues { it != Distractions.UNKNOWN }.mapValues { it.value or Distractions.HIDE_NOTIFICATIONS })
+        dozeApps.distractions(packageNames)
+    }
+
+    @Synchronized
+    override fun showNotifications(packageNames: Array<String>, before: IntArray): IntArray = answering {
+        val now = packageNames.zip(dozeApps.distractions(packageNames).toList()).toMap()
+        // Something else may have shown them in the meantime, and may have set another restriction.
+        dozeApps.setDistractions(packageNames.zip(before.toList()).toMap().filterKeys { Distractions.hides(now.getValue(it)) })
+        dozeApps.distractions(packageNames)
+    }
+
     /** Only some exceptions reach the app. With any other, it would get an empty answer, as if everything had gone well. */
     private fun <T> answering(call: () -> T): T = try {
         call()
@@ -190,13 +262,14 @@ class PrivilegedService(context: Context) : IPrivilegedService.Stub() {
 
     private fun doneWhen(done: Boolean) = if (done) FreezeResult.DONE else FreezeResult.REFUSED
 
-    /** The code of each answer, in the order of [packageNames]. [action] gets the apps that are installed. */
+    /** The code of each answer, in the order of [packageNames]. [action] gets the apps that [find] knows. */
     private fun answers(
         what: String,
         packageNames: Array<String>,
+        find: (String) -> ApplicationInfo? = system::appInfo,
         action: (List<ApplicationInfo>) -> Map<ApplicationInfo, FreezeResult>
     ): IntArray {
-        val apps = packageNames.distinct().mapNotNull(::installed)
+        val apps = packageNames.distinct().filter(PackageNames::isValid).mapNotNull(find)
         val results = mutableMapOf<String, FreezeResult>()
         attempt("$what ${apps.size} apps") {
             action(apps).forEach { (app, result) -> results[app.packageName] = result }

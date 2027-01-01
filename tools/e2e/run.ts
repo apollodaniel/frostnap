@@ -16,7 +16,7 @@ import { PACKAGE, STEPS, type Step } from './suites';
 
 const text = { type: 'string' } as const;
 const { values: opt } = parseArgs({
-  options: { suite: text, device: text, app: text, tests: text, shizuku: text, target: text, out: text, baseline: text, others: text, serial: text, only: text },
+  options: { suite: text, device: text, app: text, tests: text, shizuku: text, target: text, out: text, baseline: text, others: text, serial: text, only: text, rounds: text },
 });
 function need(name: keyof typeof opt): string {
   const value = opt[name];
@@ -69,11 +69,11 @@ const packages = async () => (await adb.shell('pm list packages -3')).split(/\r?
 const install = (path: string) => adb.run(['install', '-r', '-t', path], 180_000);
 
 /** Longer than all the tests of a suite at their own limits, so that a slow test does not cut the next one. */
-const INSTRUMENT_LIMIT_MS = ({ stress: 47, screen: 132 }[suite as string] ?? 25) * 60_000;
+const INSTRUMENT_LIMIT_MS = ({ stress: 47, screen: 132, switches: 45, ui: 50 }[suite as string] ?? 25) * 60_000;
 
 async function instrument(tests: string[], extra: string[] = []): Promise<TestCase[]> {
   const classes = tests.map((t) => `${PACKAGE}.${t}`).join(',');
-  const args = ['-e', 'class', classes, '-e', 'target', target, ...extra].map((a) => `'${a.replaceAll("'", '')}'`).join(' ');
+  const args = ['-e', 'class', classes, '-e', 'target', target, ...(opt.rounds ? ['-e', 'rounds', opt.rounds] : []), ...extra].map((a) => `'${a.replaceAll("'", '')}'`).join(' ');
   const { out: raw } = await adb.try(['shell', `am instrument -r -w ${args} ${PACKAGE}/androidx.test.runner.AndroidJUnitRunner`], INSTRUMENT_LIMIT_MS);
   const result = parseInstrumentation(raw);
   if (result.crash) {

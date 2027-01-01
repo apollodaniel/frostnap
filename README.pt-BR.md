@@ -31,12 +31,14 @@ O Frostnap é um app Android livre que junta duas tarefas em um lugar só: conge
 | Congelar e descongelar um app | Pronta |
 | Perfis: congelar vários apps de uma vez, cada perfil com o seu modo | Prontos |
 | Tela apagada: congelar e depois entrar em Doze profundo | Pronta |
+| Apps que escapam do Doze ou ficam em silêncio nele, e estatísticas | Pronta |
 | Atalho rápido, atalhos na tela inicial, gatilhos de carregador e bateria | Pronta |
 | Janela diária de atualização: um toque descongela e abre a loja, e depois tudo congela de novo | Pronta |
-| Desligar rádios e sensores durante o Doze e devolver só o que estava ligado | Prevista para a 0.2 |
+| Desligar rádios e sensores durante o Doze e devolver só o que estava ligado | Pronta |
 | Importar do Hail e do EnforceDoze | Pronta |
 | Iniciar um perfil pelo [Tasker, MacroDroid e Automate](docs/automation.md), só dos apps que você permitir | Pronta |
-| Root e Dhizuku | Prevista para a 1.0 |
+| Root, como outra escolha ao lado do Shizuku, e ocultar apps com ele | Pronta |
+| Dhizuku, ou o Frostnap como dono do dispositivo: congelar apps sem iniciar nada depois de reiniciar | Pronta |
 
 O [roadmap](docs/roadmap.md), em inglês, tem os detalhes de cada um.
 
@@ -47,7 +49,7 @@ O [roadmap](docs/roadmap.md), em inglês, tem os detalhes de cada um.
 | Congela apps | Sim, com um modo por perfil | Sim, com um modo para o app todo | Uma lista suspensa durante o Doze |
 | Força o Doze | Sim | Não | Sim |
 | Janela de atualização para apps congelados | Sim | Não | Não |
-| Funciona sem root | Sim, com o Shizuku | Sim, com Shizuku ou Dhizuku | Em parte, com Shizuku ou ADB |
+| Funciona sem root | Sim, com o Shizuku, o Dhizuku ou como dono do dispositivo | Sim, com Shizuku ou Dhizuku | Em parte, com Shizuku ou ADB |
 | Android mais antigo | 12 | 6 | 6 |
 | Maduro e em uso hoje | Ainda não | Sim | Sim |
 

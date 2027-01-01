@@ -2,6 +2,9 @@ package io.github.apollodaniel.frostnap.freeze
 
 import android.os.RemoteException
 import android.util.Log
+import io.github.apollodaniel.frostnap.core.access.AccessKind
+import io.github.apollodaniel.frostnap.core.access.cannotUndo
+import io.github.apollodaniel.frostnap.core.access.with
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.Before
 import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
@@ -224,6 +227,17 @@ class Freezer(
         settings.update { change(it, active) }
     }
 
+    /**
+     * Chooses another access, after unfreezing what the new one could not. Returns what stayed frozen, and then the access
+     * is the same as before, unless it is [anyway]: the record keeps those apps for when the old access is back.
+     */
+    suspend fun changeAccess(to: AccessKind, anyway: Boolean = false): Results = inTurn {
+        val stays = cannotUndo(settings.settings.first().access, to)
+        val stuck = giveBack(store.record.first().apps.filterValues { it.mode in stays }).filterValues { !it.isFree }
+        if (stuck.isEmpty() || anyway) settings.update { it.copy(access = to) }
+        stuck
+    }
+
     private suspend fun <T> inTurn(action: suspend () -> T): T = turn.withLock {
         withContext(io) {
             readInstalled()
@@ -259,7 +273,8 @@ class Freezer(
         return giveBack(record.apps.filterKeys { it in held })
     }
 
-    private suspend fun freezeNow(names: Set<String>, mode: FreezeMode, byHand: Boolean, stop: () -> Boolean = { false }): Results {
+    private suspend fun freezeNow(names: Set<String>, asked: FreezeMode, byHand: Boolean, stop: () -> Boolean = { false }): Results {
+        val mode = asked.with(settings.settings.first().access.abilities)
         val system = readInstalled()
         // Already frozen, by Frostnap or not. Freezing again would lose what it was like before, or take what is not ours.
         val refused = names.filter { system[it]?.frozen != false }
@@ -288,7 +303,7 @@ class Freezer(
             return emptyMap()
         }
         // Without an answer, the apps may be frozen. The entries stay until refresh compares them with the system.
-        val results = resultsOf("freeze", names) { it.freeze(names.toTypedArray(), mode == FreezeMode.DISABLE) } ?: return refused
+        val results = resultsOf("freeze", names) { it.freeze(names.toTypedArray(), mode) } ?: return refused
         val failed = results.filterValues { it != FreezeResult.DONE }.keys
         if (failed.isNotEmpty()) store.update { it - failed }
         return results
@@ -298,7 +313,7 @@ class Freezer(
         val results = apps.entries.groupBy { it.value.mode }.flatMap { (mode, entries) ->
             val names = entries.map { it.key }
             val before = entries.flatMap { listOf(it.value.before.background, it.value.before.enabled) }.toIntArray()
-            val answer = resultsOf("unfreeze", names) { it.unfreeze(names.toTypedArray(), mode == FreezeMode.DISABLE, before) }
+            val answer = resultsOf("unfreeze", names) { it.unfreeze(names.toTypedArray(), mode, before) }
             (answer ?: names.associateWith { FreezeResult.REFUSED }).toList()
         }.toMap()
         val free = results.filterValues { it.isFree }.keys
@@ -332,6 +347,12 @@ class Freezer(
         Log.w(TAG, "The service failed to $what", e)
         null
     }
+
+    private fun IPrivilegedService.freeze(names: Array<String>, mode: FreezeMode): IntArray? =
+        if (mode == FreezeMode.HIDE) hide(names) else freeze(names, mode == FreezeMode.DISABLE)
+
+    private fun IPrivilegedService.unfreeze(names: Array<String>, mode: FreezeMode, before: IntArray): IntArray? =
+        if (mode == FreezeMode.HIDE) unhide(names) else unfreeze(names, mode == FreezeMode.DISABLE, before)
 
     private companion object {
         const val TAG = "FrostnapFreeze"

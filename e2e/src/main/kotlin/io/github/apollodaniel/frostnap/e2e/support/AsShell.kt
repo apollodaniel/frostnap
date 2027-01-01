@@ -45,6 +45,12 @@ object AsShell {
 
     fun stopHotspot(): String = start("stopHotspot")
 
+    /** All the sensors, with the camera and the microphone. No command changes them. Answers "on" or "off" as they are after it. */
+    fun sensors(on: Boolean? = null): String = start("sensors ${on ?: ""}")
+
+    /** Sets the restrictions that Android has for apps that distract. Answers with the names it refused, or with the error. */
+    fun distract(flags: Int, names: List<String>): String = start("distract $flags ${names.joinToString(" ")}")
+
     private fun start(arguments: String): String {
         val apk = InstrumentationRegistry.getInstrumentation().context.applicationInfo.sourceDir
         return Device.run("app_process -Djava.class.path=$apk / ${AsShell::class.java.name} $arguments").trim()
@@ -72,6 +78,23 @@ object AsShell {
             attempt(arguments[0]) { changeHotspot(arguments[0] == "startHotspot") }
             // The system threads of this process would keep it open.
             exitProcess(0)
+        }
+        if (arguments[0] == "sensors") {
+            attempt("sensors") { printSensors(arguments.getOrNull(1)?.toBoolean()) }
+            return
+        }
+        if (arguments[0] == "distract") {
+            attempt("distract") {
+                val refused = call(
+                    service("package", "android.content.pm.IPackageManager"),
+                    "setDistractingPackageRestrictionsAsUser",
+                    arguments.drop(2).toTypedArray(),
+                    arguments[1].toInt(),
+                    0
+                )
+                println("refused=" + (refused as Array<*>).joinToString(","))
+            }
+            return
         }
         val names = arguments.drop(1)
         val packages = service("package", "android.content.pm.IPackageManager")
@@ -158,6 +181,12 @@ object AsShell {
         manager.javaClass.getMethod("startTethering", Int::class.javaPrimitiveType, Executor::class.java, type)
             .invoke(manager, wifi, Executor { it.run() }, callback)
         if (!answered.await(20, TimeUnit.SECONDS)) println("no answer")
+    }
+
+    private fun printSensors(on: Boolean?) {
+        val sensors = service("sensor_privacy", "android.hardware.ISensorPrivacyManager")
+        if (on != null) call(sensors, "setSensorPrivacy", !on)
+        println(if (call(sensors, "isSensorPrivacyEnabled") as Boolean) "off" else "on")
     }
 
     private fun timed(name: String, action: () -> Unit) = println("ms.$name=${measureNanoTime(action) / 1e6}")

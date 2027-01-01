@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.apollodaniel.frostnap.R
+import io.github.apollodaniel.frostnap.core.backup.MAX_TEXT
 import io.github.apollodaniel.frostnap.core.freeze.AppItem
 import io.github.apollodaniel.frostnap.core.freeze.AppState
 import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
@@ -80,7 +81,15 @@ val namesSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore 
 
 /** Creates a profile, or changes [profile]. Nothing happens to the apps until it is saved. */
 @Composable
-fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun ProfileEditor(
+    profile: Profile?,
+    apps: List<AppItem>?,
+    canHide: Boolean,
+    canDisable: Boolean,
+    onSave: (Profile) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val id = rememberSaveable { profile?.id ?: UUID.randomUUID().toString() }
     val original = remember(profile) { profile ?: Profile(id, name = "") }
     var name by rememberSaveable { mutableStateOf(original.name) }
@@ -124,14 +133,15 @@ fun ProfileEditor(profile: Profile?, apps: List<AppItem>?, onSave: (Profile) -> 
         item(key = "name") {
             TextField(
                 value = name,
-                onValueChange = { name = it },
+                // The longest that a backup takes back.
+                onValueChange = { name = it.take(MAX_TEXT) },
                 label = { Text(stringResource(R.string.profile_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("profileName")
             )
         }
         item(key = "color") { Colors(color) { color = it } }
-        item(key = "mode") { Modes(mode) { mode = it } }
+        item(key = "mode") { Modes(mode, canHide, canDisable) { mode = it } }
         item(key = "screen") {
             WithScreen(onScreenOff, untilScreenOn, onScreenOff = { onScreenOff = it }, onUntilScreenOn = { untilScreenOn = it })
         }
@@ -205,20 +215,35 @@ private fun Colors(chosen: ProfileColor, onChoose: (ProfileColor) -> Unit) {
     }
 }
 
+/** The name, and what it does. */
+private fun textsOf(mode: FreezeMode): Pair<Int, Int> = when (mode) {
+    FreezeMode.SUSPEND -> R.string.suspend to R.string.suspend_text
+    FreezeMode.DISABLE -> R.string.disable to R.string.disable_text
+    FreezeMode.HIDE -> R.string.hide to R.string.hide_text
+}
+
 @Composable
-private fun Modes(chosen: FreezeMode, onChoose: (FreezeMode) -> Unit) {
+private fun Modes(chosen: FreezeMode, canHide: Boolean, canDisable: Boolean, onChoose: (FreezeMode) -> Unit) {
     Column(Modifier.selectableGroup(), Arrangement.Top) {
         Heading(stringResource(R.string.profile_mode))
-        FreezeMode.entries.forEach { mode ->
-            val suspend = mode == FreezeMode.SUSPEND
+        // A profile that came from another access still shows what it has.
+        val offered = FreezeMode.entries.filter {
+            when (it) {
+                chosen, FreezeMode.SUSPEND -> true
+                FreezeMode.DISABLE -> canDisable
+                FreezeMode.HIDE -> canHide
+            }
+        }
+        offered.forEach { mode ->
+            val (name, text) = textsOf(mode)
             ListItem(
                 leadingContent = { RadioButton(selected = mode == chosen, onClick = null) },
-                supportingContent = { Text(stringResource(if (suspend) R.string.suspend_text else R.string.disable_text)) },
+                supportingContent = { Text(stringResource(text)) },
                 modifier = Modifier
                     .selectable(mode == chosen, role = Role.RadioButton) { onChoose(mode) }
                     .testTag("mode_${mode.name.lowercase()}")
             ) {
-                Text(stringResource(if (suspend) R.string.suspend else R.string.disable))
+                Text(stringResource(name))
             }
         }
     }
@@ -313,5 +338,5 @@ fun Choice(app: AppItem, chosen: Boolean, text: String? = null, onChange: (Boole
 @Composable
 private fun EditorPreview() = FrostnapTheme {
     val app = AppItem("com.example.game", "Game", system = false, state = AppState.Free)
-    ProfileEditor(Profile("1", "Games", apps = setOf(app.name)), listOf(app), {}, {})
+    ProfileEditor(Profile("1", "Games", apps = setOf(app.name)), listOf(app), canHide = true, canDisable = true, {}, {})
 }

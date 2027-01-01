@@ -8,6 +8,9 @@ interface IPrivilegedService {
     /** The Linux user the process runs as: 2000 for ADB, 0 for root. */
     int uid() = 1;
 
+    /** Ends the process when the app that made this ends. Shizuku does it too, but not when it stopped before the app. */
+    void endWith(IBinder life) = 13;
+
     /** Every installed app that is never frozen: the package name, and the name of its Protection. */
     Map<String, String> protectedApps() = 2;
 
@@ -37,4 +40,31 @@ interface IPrivilegedService {
 
     /** When Android began to remember the use of the apps, and then the last use of each one, or 0. In milliseconds. */
     long[] lastUses(in String[] packageNames) = 15;
+
+    /** Hides the apps, which only root can do. Returns the code of a FreezeResult for each one. */
+    int[] hide(in String[] packageNames) = 30;
+
+    /** Undoes hide. */
+    int[] unhide(in String[] packageNames) = 31;
+
+    /** What can turn off with the screen, by the id of a Switch: 1 when it is on, 0 when it is off, -1 when the phone does not have it. */
+    int switchState(String id) = 11;
+
+    /** Changes it, waits for the change for at most this long, and returns the state after it. */
+    int setSwitch(String id, boolean on, int limitMs) = 12;
+
+    /** The apps that escape Doze: the package name, and the name of its Exemption. */
+    Map<String, String> dozeExemptions() = 41;
+
+    /** Puts one app in that list or takes it out. Returns the list after it. */
+    Map<String, String> setDozeExemption(String packageName, boolean exempt) = 42;
+
+    /** What Android restricts in each app because it distracts, as the numbers of Distractions. */
+    int[] distractions(in String[] packageNames) = 43;
+
+    /** Hides the notifications of the apps, and keeps their other restrictions. Returns the numbers after it. */
+    int[] hideNotifications(in String[] packageNames) = 44;
+
+    /** Undoes it, with the numbers of before. It changes only the apps that are still hidden. Returns the numbers after it. */
+    int[] showNotifications(in String[] packageNames, in int[] before) = 45;
 }
