@@ -123,12 +123,12 @@ class LookTest(private val language: String, private val night: Boolean, private
         Frostnap.tap("allow_${free.name}")
         Frostnap.tap("confirm")
         checkScreen("automation", "copy_$PROFILE")
+        Frostnap.tap("back")
         for ((name, last) in listOf("exempt" to "systemApps", "silent" to "systemApps", "stats" to "statsNote")) {
             Frostnap.tap("open${name.replaceFirstChar(Char::uppercase)}")
             checkScreen(name, last)
             Frostnap.tap("back")
         }
-        Frostnap.tap("back")
         Frostnap.tap("openBackup")
         checkScreen("backup", "pasteBackup")
         Files.copy("""["${free.name}","com.example.gone"]""")
