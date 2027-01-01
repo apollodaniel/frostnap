@@ -30,6 +30,12 @@ android {
                 manifestPlaceholders["label"] = "Sleeper $n"
             }
         }
+        // Takes the place of a store, so that the tests do not need the real one.
+        create("droidify") {
+            dimension = "copy"
+            applicationId = "com.looker.droidify"
+            manifestPlaceholders["label"] = "Store"
+        }
     }
 
     buildTypes {

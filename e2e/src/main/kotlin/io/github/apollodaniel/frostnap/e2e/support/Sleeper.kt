@@ -7,10 +7,8 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
 /** One of the copies of the app that exists to be frozen. They are inside the APK of the tests: 1 to 3, and [crowd]. */
-class Sleeper(number: Int) {
-    private val file = "sleeper-n$number-debug.apk"
-    val name = "$PACKAGE.n$number"
-    val label = "Sleeper $number"
+class Sleeper private constructor(val name: String, val label: String, private val file: String) {
+    constructor(number: Int) : this("$PACKAGE.n$number", "Sleeper $number", "sleeper-n$number-debug.apk")
 
     fun install() {
         if ("package:" in Device.run("pm path $name")) return
@@ -111,6 +109,9 @@ class Sleeper(number: Int) {
     private fun userState(): String = Device.run("dumpsys package $name").lines().firstOrNull { it.trim().startsWith("User 0:") }.orEmpty()
 
     companion object {
+        /** It has the name and the screen of Droid-ify, and nothing else of it. */
+        val store get() = Sleeper("com.looker.droidify", "Store", "sleeper-droidify-debug.apk")
+
         /** Many apps at once, up to 200, with numbers from 100 on. */
         fun crowd(size: Int): List<Sleeper> = (0 until size).map { Sleeper(100 + it) }
 
