@@ -24,7 +24,7 @@ open class PowerRestartTest : E2eTest() {
         SystemClock.sleep(3_000)
         Device.run("dumpsys battery reset")
         Device.waitUntil("the app to be frozen") { app.isSuspended() }
-        Frostnap.tap("unfreezeProfile_Charger")
+        Frostnap.tap("chooseNone")
         Device.waitUntil("the app to be free") { !app.isSuspended() }
         // Android writes what it knows about the packages a while after it changes, and Shizuku its permissions after 10 s.
         SystemClock.sleep(15_000)

@@ -38,6 +38,7 @@ import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import io.github.apollodaniel.frostnap.core.profiles.ProfileItem
+import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.ui.apps.AppIcon
 import io.github.apollodaniel.frostnap.ui.apps.problemOf
 import io.github.apollodaniel.frostnap.ui.apps.textOf
@@ -54,8 +55,8 @@ fun ProfileScreen(
     problems: Map<String, FreezeResult>,
     busy: Set<String>,
     snackbar: SnackbarHostState,
-    onFreeze: () -> Unit,
-    onUnfreeze: () -> Unit,
+    onChoose: () -> Unit,
+    onChooseNone: () -> Unit,
     onOpenApp: (AppItem) -> Unit,
     onOpenForNow: (AppItem) -> Unit,
     onEdit: () -> Unit,
@@ -66,7 +67,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier
 ) {
     val profile = item.profile
-    val waiting = profile.id in busy
+    val waiting = profile.id in busy || FreezeActions.NO_PROFILE in busy
     var deleting by rememberSaveable { mutableStateOf(false) }
     ListPage(
         title = profile.name,
@@ -85,7 +86,7 @@ fun ProfileScreen(
             }
         }
     ) {
-        item(key = "profile") { Summary(item, waiting, onFreeze, onUnfreeze, onPin) }
+        item(key = "profile") { Summary(item, waiting, onChoose, onChooseNone, onPin) }
         items(item.apps, key = { it.name }) { app ->
             val problem = problems[app.name].takeIf { item.active }
             ProfileAppRow(app, problem, waiting || app.name in busy, { onOpenApp(app) }, { onOpenForNow(app) })
@@ -107,13 +108,13 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun Summary(item: ProfileItem, busy: Boolean, onFreeze: () -> Unit, onUnfreeze: () -> Unit, onPin: (() -> Unit)?) {
+private fun Summary(item: ProfileItem, busy: Boolean, onChoose: () -> Unit, onChooseNone: () -> Unit, onPin: (() -> Unit)?) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             ProfileBadge(item.profile, 56.dp)
             Column {
                 Text(
-                    text = if (item.active) stateOf(item) else stringResource(R.string.profile_not_active),
+                    text = if (item.active) stateOf(item) else stringResource(R.string.not_chosen),
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.testTag("profileState")
                 )
@@ -122,16 +123,16 @@ private fun Summary(item: ProfileItem, busy: Boolean, onFreeze: () -> Unit, onUn
         }
         if (item.active) {
             if (item.incomplete) {
-                Button(onClick = onFreeze, enabled = !busy, modifier = Modifier.testTag("freezeRest")) {
+                Button(onClick = onChoose, enabled = !busy, modifier = Modifier.testTag("freezeRest")) {
                     Text(stringResource(R.string.freeze_rest))
                 }
             }
-            OutlinedButton(onClick = onUnfreeze, enabled = !busy, modifier = Modifier.testTag("unfreezeProfile")) {
-                Text(stringResource(R.string.unfreeze))
+            OutlinedButton(onClick = onChooseNone, enabled = !busy, modifier = Modifier.testTag("chooseNone")) {
+                Text(stringResource(R.string.choose_none))
             }
         } else if (item.apps.isNotEmpty()) {
-            Button(onClick = onFreeze, enabled = !busy, modifier = Modifier.testTag("freezeProfile")) {
-                Text(stringResource(R.string.freeze))
+            Button(onClick = onChoose, enabled = !busy, modifier = Modifier.testTag("chooseProfile")) {
+                Text(stringResource(R.string.choose))
             }
         }
         if (onPin != null) {

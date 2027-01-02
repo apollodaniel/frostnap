@@ -54,9 +54,13 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 ## Starting a profile
 
+**One profile is chosen at a time.** Choosing another one changes only what is different: the apps that both have are not touched. Buttons to freeze and unfreeze each profile left the person to work out what two of them together would do. "None" is in the list with the others, and unfreezes what the profile froze. An app frozen by hand stays frozen.
+
+**With the screen off, profiles are added.** The ones that wait for the screen come on top of the chosen one, and leave when it turns on, so the phone is again as the person left it. The charger, the battery and other apps choose a profile, as a tap does.
+
 **Each change of the charger or the battery counts once.** What was last seen goes to the disk before anything is frozen. If the change cannot be answered, it is lost: an app frozen late, when nobody expects it, is worse.
 
-**Only a tap may close the app in use.** The charger and the battery leave it alone, as the screen does. The tile and the shortcut freeze everything, because the person has just asked for it.
+**Only a tap may close the app in use.** The charger and the battery leave it alone, as the screen does. The app, the tile and the shortcut freeze everything, because the person has just asked for it.
 
 **Other apps come in through a provider or an activity, and not through a broadcast.** A receiver cannot tell who sent a broadcast: only since Android 14, and only if the sender agrees. For a provider, Android gives the user identifier of the caller, and for an activity it checks the package that started it, on every version from 12 on. Tasker and Automate can use the first, and MacroDroid the second.
 
@@ -64,7 +68,7 @@ Why Frostnap works the way it does. [architecture.md](architecture.md) shows whe
 
 **The radios do not depend on Doze.** They turn off with the screen also while the phone charges, or with Doze not chosen. Each one is off by default.
 
-**A profile can also ask for Doze and the radios.** It adds to what is chosen for all, and never takes anything away, so the order and the way back are the same. What it turned off returns with the screen even if its apps stay frozen.
+**A profile can also ask for Doze and the radios.** It adds to what is chosen for all, and never takes anything away, so the order and the way back are the same. What it turned off returns with the screen even if its apps stay frozen. Doze comes with the sensors off, which is the strongest one, and no app is chosen for the person.
 
 **What is off is noted until it is back.** Without Shizuku, as after a restart, the radios stay off until it starts, or until someone turns them on by hand. Shizuku without root needs Wi-Fi to start, so the person may have to turn it on first.
 

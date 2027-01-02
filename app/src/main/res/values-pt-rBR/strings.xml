@@ -56,15 +56,28 @@
     <string name="edit_profile">Editar perfil</string>
     <string name="no_profile_title">Congele vários apps de uma vez</string>
     <string name="no_profile_text">Junte os apps que você usa nos mesmos momentos, como trabalho ou jogos, e congele todos com um toque.</string>
-    <string name="profile_active">Ativo, congelados: %1$d de %2$d</string>
-    <string name="profile_not_active">Inativo</string>
+    <string name="profile_active">Escolhido, congelados: %1$d de %2$d</string>
     <string name="profile_empty">Nenhum app ainda</string>
     <plurals name="profile_apps">
         <item quantity="one">%1$d app</item>
         <item quantity="many">%1$d de apps</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
-    <string name="freeze_rest">Congelar o resto</string>
+    <string name="choose">Escolher</string>
+    <string name="choose_this">Escolher %1$s</string>
+    <string name="choose_none">Escolher nenhum</string>
+    <string name="chosen">Escolhido</string>
+    <string name="not_chosen">Não escolhido</string>
+    <string name="none">Nenhum</string>
+    <string name="none_text">Descongela o que o perfil escolhido congelou</string>
+    <string name="notice_chosen">%1$s é o perfil escolhido</string>
+    <string name="notice_not_chosen">%1$s não está mais escolhido</string>
+    <plurals name="notice_not_chosen_kept">
+        <item quantity="one">%2$s não está mais escolhido, mas %1$d app continua congelado por outro motivo</item>
+        <item quantity="many">%2$s não está mais escolhido, mas %1$d de apps continuam congelados por outro motivo</item>
+        <item quantity="other">%2$s não está mais escolhido, mas %1$d apps continuam congelados por outro motivo</item>
+    </plurals>
+    <string name="freeze_rest">Aplicar o que falta</string>
     <string name="profile_name">Nome</string>
     <string name="profile_color">Cor</string>
     <string name="color_blue">Azul</string>
@@ -85,7 +98,7 @@
     <string name="duplicate_profile">Duplicar perfil</string>
     <string name="delete_profile">Excluir perfil</string>
     <string name="delete_profile_title">Excluir %1$s?</string>
-    <string name="delete_profile_text">Os apps que ele congelou são descongelados antes. Os que você congelou à mão, ou que outro perfil ativo congela, ficam como estão.</string>
+    <string name="delete_profile_text">Os apps que ele congelou são descongelados antes. Os que você congelou à mão ficam como estão.</string>
     <string name="discard_title">Descartar as mudanças?</string>
     <string name="discard">Descartar</string>
     <string name="problem_protected">É necessário agora, por isso não foi congelado</string>
@@ -108,12 +121,6 @@
     <string name="notice_protected">%1$s é necessário agora e não pode ser congelado</string>
     <string name="notice_exempt">O Android não deixa suspender %1$s</string>
     <string name="notice_not_installed">%1$s não está mais instalado</string>
-    <string name="notice_unfrozen">%1$s foi descongelado</string>
-    <plurals name="notice_unfrozen_kept">
-        <item quantity="one">%2$s foi descongelado, mas %1$d app continua congelado por outro motivo</item>
-        <item quantity="many">%2$s foi descongelado, mas %1$d de apps continuam congelados por outro motivo</item>
-        <item quantity="other">%2$s foi descongelado, mas %1$d apps continuam congelados por outro motivo</item>
-    </plurals>
     <string name="notice_not_frozen">Não foi possível congelar %1$s</string>
     <string name="notice_not_unfrozen">Não foi possível descongelar %1$s</string>
 
@@ -150,7 +157,7 @@
     <string name="freeze_on_screen_off">Congelar este perfil</string>
     <string name="freeze_on_screen_off_text">O app que está aberto e os que tocam áudio ficam de fora</string>
     <string name="until_screen_on">Descongelar quando ela acende</string>
-    <string name="until_screen_on_text">Sem isso, os apps continuam congelados até você descongelar</string>
+    <string name="until_screen_on_text">Sem isso, os apps continuam congelados até você escolher outro perfil, ou nenhum</string>
     <string name="history">Histórico</string>
     <string name="history_text">O que aconteceu cada vez que a tela apagou</string>
     <string name="history_empty">Nada ainda. Escolha o Doze nas configurações, ou um perfil para congelar quando a tela apaga.</string>
@@ -176,16 +183,15 @@
     <string name="waiting_no_access_text">Por enquanto, nada é feito sozinho. Toque para resolver.</string>
 
     <string name="power">Com o carregador e a bateria</string>
-    <string name="on_charger_connected">Congelar ao conectar o carregador</string>
-    <string name="on_charger_disconnected">Congelar ao desconectar o carregador</string>
-    <string name="below_battery">Congelar com a bateria fraca</string>
+    <string name="on_charger_connected">Escolher ao conectar o carregador</string>
+    <string name="on_charger_disconnected">Escolher ao desconectar o carregador</string>
+    <string name="below_battery">Escolher com a bateria fraca</string>
     <string name="below_battery_text">Uma vez, quando ela cai abaixo da porcentagem que você escolher</string>
     <string name="percentage">%1$d%%</string>
     <string name="tile">Bloco das configurações rápidas</string>
-    <string name="tile_text">Adicione o bloco do Frostnap às configurações rápidas do Android, e congele ou descongele um perfil por lá.</string>
+    <string name="tile_text">Adicione o bloco do Frostnap às configurações rápidas do Android, e escolha um perfil por lá. Um segundo toque volta para nenhum.</string>
     <string name="tile_none">Nenhum, só abrir o Frostnap</string>
     <string name="tile_choose">Escolha um perfil</string>
-    <string name="tile_frozen">Congelado</string>
     <string name="pin_profile">Adicionar à tela inicial</string>
     <string name="shortcut_gone">Este perfil foi excluído</string>
     <string name="switch_no_access">%1$s não mudou. %2$s.</string>
@@ -260,7 +266,7 @@
         <item quantity="other">Sem uso há mais de %1$d dias</item>
     </plurals>
     <string name="automation">Apps de automação</string>
-    <string name="automation_text">Deixa o Tasker, o MacroDroid, o Automate e outros congelarem e descongelarem seus perfis</string>
+    <string name="automation_text">Deixa o Tasker, o MacroDroid, o Automate e outros escolherem seus perfis</string>
     <string name="automation_on">Aceitar pedidos</string>
     <string name="automation_on_text">Só dos apps da lista abaixo</string>
     <string name="automation_allowed">Apps permitidos</string>
@@ -273,7 +279,7 @@
     <string name="automation_ids_text">O app de automação precisa de um destes para dizer qual perfil quer. Toque em um para copiar.</string>
     <string name="automation_copied">Copiado</string>
     <string name="automation_allow_title">Permitir %1$s?</string>
-    <string name="automation_allow_text">Ele pode congelar e descongelar seus perfis a qualquer momento, sem perguntar. Ele não vê quais apps estão neles.</string>
+    <string name="automation_allow_text">Ele pode escolher seus perfis a qualquer momento, sem perguntar, e isso congela e descongela apps. Ele não vê quais apps estão neles.</string>
     <string name="automation_allow_shared">O Android trata estes como um só app, por isso são permitidos juntos: %1$s.</string>
     <string name="automation_allow">Permitir</string>
     <string name="exceptions">Exceções</string>
@@ -315,10 +321,10 @@
     <string name="import_profile_new">Novo</string>
     <string name="import_on_screen_off">Congelar quando a tela apaga</string>
     <string name="import_until_screen_on">Descongelar quando a tela acende</string>
-    <string name="import_below_battery">Congelar quando a bateria fica abaixo de %1$d%%</string>
+    <string name="import_below_battery">Escolher quando a bateria fica abaixo de %1$d%%</string>
     <string name="import_profile_replaces">Fica no lugar do que você tem</string>
     <string name="import_profile_same">Você já tem</string>
-    <string name="import_profile_kept">Está ativo, então fica o que você tem. Para mudar, descongele e importe de novo.</string>
+    <string name="import_profile_kept">É o perfil escolhido, então fica o que você tem. Para mudar, escolha nenhum e importe de novo.</string>
     <string name="import_options">Ajustes que mudam</string>
     <string name="import_on">Ligado</string>
     <string name="import_off">Desligado</string>

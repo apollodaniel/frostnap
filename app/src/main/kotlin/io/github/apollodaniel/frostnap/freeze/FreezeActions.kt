@@ -20,11 +20,18 @@ sealed interface Notice {
     data class OfApp(val name: String, val froze: Boolean, val result: FreezeResult) : Notice
 
     /**
-     * [failed] is empty when all went well. Unfreezing the profile undoes the tap only when the tap [activated] it. [kept] are
-     * the apps that were not for this profile to unfreeze, because something else froze them.
+     * [failed] is empty when all went well. There is something to undo only when the tap [activated] it, and then [previous] is
+     * the one that was chosen before, or null for none. [kept] are the apps that were not for this profile to unfreeze, because
+     * something else froze them.
      */
-    data class OfProfile(val profile: Profile, val froze: Boolean, val failed: Results, val activated: Boolean = false, val kept: Int = 0) :
-        Notice
+    data class OfProfile(
+        val profile: Profile,
+        val froze: Boolean,
+        val failed: Results,
+        val activated: Boolean = false,
+        val kept: Int = 0,
+        val previous: Profile? = null
+    ) : Notice
 
     /** It was unfrozen, but there is nothing to open in it. */
     data class NoScreen(val name: String) : Notice
@@ -70,33 +77,38 @@ class FreezeActions(private val freezer: Freezer, private val scope: CoroutineSc
 
     fun clearExemption(app: AppItem) = run(app.name) { Notice.OfApp(app.name, froze = true, freezer.clearExemption(app.name)) }
 
-    fun freezeProfile(profile: Profile) = run(profile.id) {
-        Notice.OfProfile(profile, froze = true, failuresOf(freezer.freezeProfile(profile.id)), activated = true)
-    }
+    /**
+     * The only profile from now on, or none when it is null. Only what is different changes, so the one that is already chosen
+     * freezes again what was opened or failed before.
+     */
+    fun choose(profile: Profile?) = run(profile?.id ?: NO_PROFILE) { change(profile) }
 
-    /** The apps of an active profile that are free, because they were opened or failed before. */
-    fun freezeRest(profile: Profile) = run(profile.id) {
-        Notice.OfProfile(profile, froze = true, failuresOf(freezer.freezeProfile(profile.id)))
+    private suspend fun change(profile: Profile?, skip: Set<String> = emptySet(), keepScreen: Boolean = false): Notice.OfProfile? {
+        val activated = profile != null && profile.id !in freezer.active()
+        val (left, stuck, frozen) = freezer.choose(profile?.id, skip, keepScreen)
+        val kept = failuresOf(stuck)
+        // What the new one also has is told as its own, because it is not frozen as it asks.
+        val shared = kept.filterKeys { it in profile?.apps.orEmpty() }
+        val stays = left.firstOrNull { old -> old.apps.any { it in kept && it !in shared } }
+        if (stays != null) return Notice.OfProfile(stays, froze = false, kept)
+        return profile?.let { Notice.OfProfile(it, froze = true, failuresOf(frozen) + shared, activated, previous = left.firstOrNull()) }
     }
-
-    fun unfreezeProfile(profile: Profile) = run(profile.id) { failure(profile, froze = false, freezer.unfreezeProfile(profile.id)) }
 
     /**
-     * For a tap outside of the app, which has to tell by itself how it ended. Unfreezes the profile if it is active, and
-     * freezes it if it is not. Null when another change of it is on its way.
+     * For a tap outside of the app, which has to tell by itself how it ended. Chooses the profile, or none if it is already the
+     * chosen one. Null when another change of it is on its way.
      */
     suspend fun switchProfile(profile: Profile): Notice.OfProfile? = start(profile.id) {
-        val froze = profile.id !in freezer.active()
-        val results = if (froze) freezer.freezeProfile(profile.id) else freezer.unfreezeProfile(profile.id)
-        val failed = failuresOf(results)
-        val kept = if (froze) 0 else (freezer.frozenOf(profile.apps) - failed.keys).size
-        Notice.OfProfile(profile, froze, failed, activated = froze, kept)
+        if (profile.id !in freezer.active()) return@start change(profile)
+        val failed = failuresOf(freezer.unfreezeProfile(profile.id))
+        Notice.OfProfile(profile, froze = false, failed, kept = (freezer.frozenOf(profile.apps) - failed.keys).size)
     }?.await()
 
     /** For another app, which says what it wants and leaves the apps in [skip] alone. Null as in [switchProfile]. */
     suspend fun changeProfile(profile: Profile, freeze: Boolean, skip: Set<String>): Notice.OfProfile? = start(profile.id) {
-        val results = if (freeze) freezer.freezeProfile(profile.id, skip) else freezer.unfreezeProfile(profile.id)
-        Notice.OfProfile(profile, freeze, failuresOf(results))
+        // The screen may be off.
+        if (freeze) return@start change(profile, skip, keepScreen = true)
+        Notice.OfProfile(profile, froze = false, failuresOf(freezer.unfreezeProfile(profile.id)))
     }?.await()
 
     fun saveProfile(profile: Profile) = run(profile.id) {
@@ -126,5 +138,10 @@ class FreezeActions(private val freezer: Freezer, private val scope: CoroutineSc
                 mutableBusy.update { it - key }
             }
         }
+    }
+
+    companion object {
+        /** Where [busy] has the identifier of a profile, while none is being chosen. */
+        const val NO_PROFILE = ""
     }
 }

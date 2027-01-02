@@ -168,8 +168,7 @@ fun FrostnapUi(
                         onFreezeApp = { actions.freeze(it) },
                         onUnfreezeApp = { actions.unfreeze(it.name) },
                         onOpenApp = { open(Screen.APP, it.name) },
-                        onFreezeProfile = actions::freezeProfile,
-                        onUnfreezeProfile = actions::unfreezeProfile,
+                        onChooseProfile = actions::choose,
                         onOpenProfile = { open(Screen.PROFILE, it.id) },
                         onNewProfile = { open(Screen.EDITOR, null) },
                         onRequestPermission = access::requestPermission,
@@ -299,8 +298,8 @@ fun FrostnapUi(
                             problems = problems,
                             busy = busy,
                             snackbar = snackbar,
-                            onFreeze = { if (item.active) actions.freezeRest(item.profile) else actions.freezeProfile(item.profile) },
-                            onUnfreeze = { actions.unfreezeProfile(item.profile) },
+                            onChoose = { actions.choose(item.profile) },
+                            onChooseNone = { actions.choose(null) },
                             onOpenApp = { open(Screen.APP, it.name) },
                             onOpenForNow = actions::openForNow,
                             onEdit = { open(Screen.EDITOR, item.profile.id) },
@@ -405,8 +404,8 @@ private fun Notices(
         val profile = notice.profile
         val count = notice.failed.size
         if (count == 0) {
-            val text = resources.getString(R.string.notice_frozen, profile.name)
-            return if (notice.activated) Message(text, R.string.undo) { actions.unfreezeProfile(profile) } else Message(text)
+            val text = resources.getString(R.string.notice_chosen, profile.name)
+            return if (notice.activated) Message(text, R.string.undo) { actions.choose(notice.previous) } else Message(text)
         }
         val text = if (count == 1) {
             val (name, result) = notice.failed.entries.single()

@@ -39,12 +39,12 @@ class CrowdTest : E2eTest() {
         create(apps)
         return List(rounds) {
             val start = SystemClock.elapsedRealtime()
-            Frostnap.tap("freezeProfile_$NAME")
+            Frostnap.tap("chooseProfile_$NAME")
             Device.waitUntil("$size apps to be frozen") { frozen(apps) == size }
             val time = SystemClock.elapsedRealtime() - start
             Output.note("crowd.txt", "$size apps frozen in $time ms")
-            Frostnap.tap("unfreezeProfile_$NAME")
-            Frostnap.find("freezeProfile_$NAME")
+            Frostnap.tap("chooseNone")
+            Frostnap.find("chooseProfile_$NAME")
             assertEquals("Still frozen", 0, frozen(apps))
             time
         }

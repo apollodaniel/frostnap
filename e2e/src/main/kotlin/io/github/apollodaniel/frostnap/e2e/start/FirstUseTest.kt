@@ -49,9 +49,9 @@ class FirstUseTest : E2eTest() {
         assertTrue("It took $taps taps", taps <= 6)
 
         // The profile works, and the first use does not come back without it.
-        Frostnap.tap("freezeProfile_$PROFILE")
+        Frostnap.tap("chooseProfile_$PROFILE")
         Device.waitUntil("the apps to be frozen") { used.isSuspended() && unused.isSuspended() }
-        Frostnap.tap("unfreezeProfile_$PROFILE")
+        Frostnap.tap("chooseNone")
         Device.waitUntil("the apps to be free") { !used.isSuspended() && !unused.isSuspended() }
         Frostnap.tap("profile_$PROFILE")
         Frostnap.tap("deleteProfile")

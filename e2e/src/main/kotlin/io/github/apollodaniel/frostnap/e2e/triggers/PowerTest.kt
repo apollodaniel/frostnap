@@ -121,7 +121,7 @@ open class PowerTest : E2eTest() {
     private fun waitUntilFrozen() = Device.waitUntil("the app to be frozen") { app.isSuspended() }
 
     private fun unfreeze() {
-        Frostnap.tap("unfreezeProfile_Power")
+        Frostnap.tap("chooseNone")
         Device.waitUntil("the app to be free") { !app.isSuspended() }
     }
 

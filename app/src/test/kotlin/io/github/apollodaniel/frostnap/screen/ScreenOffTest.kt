@@ -310,6 +310,29 @@ class ScreenOffTest {
     }
 
     @Test
+    fun `a profile of the screen is added to the chosen one, and only that one is left after it`() = runBlocking {
+        choose(games.copy(untilScreenOn = true), doze = false)
+        freezer.saveProfile(Profile("work", "Work", apps = setOf(MAIL)))
+        freezer.choose("work")
+        screenOff.turnedOff()
+        assertEquals(setOf(GAME, CHAT, MAIL), phone.frozen())
+        turnOn()
+        screenOff.turnedOn()
+        assertEquals(setOf(MAIL), phone.frozen())
+        assertEquals(setOf("work"), freezer.active())
+    }
+
+    @Test
+    fun `a profile of the screen that was chosen in the meantime stays`() = runBlocking {
+        choose(games.copy(untilScreenOn = true), doze = false)
+        screenOff.turnedOff()
+        freezer.choose(games.id)
+        turnOn()
+        screenOff.turnedOn()
+        assertEquals(setOf(GAME, CHAT), phone.frozen())
+    }
+
+    @Test
     fun `it goes on when shizuku comes back with the screen off, and only once`() = runBlocking {
         choose(games)
         service.value = null

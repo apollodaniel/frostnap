@@ -35,14 +35,16 @@ open class ProfileTest : E2eTest() {
     }
 
     @Test
-    fun appOfTwoActiveProfiles_staysFrozenUntilTheLastOne() {
+    fun anotherProfile_changesOnlyWhatIsDifferent() {
         Frostnap.createProfile("Games", listOf(game, chat))
         Frostnap.createProfile("Work", listOf(chat, mail))
+        Frostnap.find("chosenNone")
         freeze("Games", listOf(game, chat))
-        freeze("Work", listOf(mail))
-        unfreeze("Games", free = listOf(game))
-        assertTrue("The other profile still asks for it", chat.isSuspended())
-        unfreeze("Work", free = listOf(chat, mail))
+        freeze("Work", listOf(chat, mail))
+        Frostnap.find("chooseProfile_Games")
+        assertFalse("Only the first one asked for it", game.isSuspended())
+        unfreeze("Work", free = all)
+        Frostnap.find("chosenNone")
     }
 
     @Test
@@ -139,14 +141,14 @@ open class ProfileTest : E2eTest() {
     }
 
     private fun freeze(profile: String, apps: List<Sleeper>) {
-        Frostnap.tap("freezeProfile_$profile")
-        Frostnap.find("unfreezeProfile_$profile")
+        Frostnap.tap("chooseProfile_$profile")
+        Frostnap.find("chosenProfile_$profile")
         Device.waitUntil("the apps of $profile to be frozen") { apps.all { it.isSuspended() } }
     }
 
     private fun unfreeze(profile: String, free: List<Sleeper>) {
-        Frostnap.tap("unfreezeProfile_$profile")
-        Frostnap.find("freezeProfile_$profile")
+        Frostnap.tap("chooseNone")
+        Frostnap.find("chooseProfile_$profile")
         free.forEach { assertFalse("${it.name} is still suspended", it.isSuspended()) }
     }
 }

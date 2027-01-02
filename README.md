@@ -29,10 +29,12 @@ Frostnap is a free Android app that brings two jobs into one place: freezing app
 |---|---|
 | Connection to Shizuku, with a check that shows what is missing | Done |
 | Freeze and unfreeze one app | Done |
-| Profiles: freeze many apps at once, each profile with its own mode | Done |
+| Profiles: choose which group of apps is frozen, each one with its own mode, and change only what differs | Done |
 | Screen off: freeze, then enter deep Doze | Done |
 | Apps that escape Doze or stay silent in it, and statistics | Done |
 | Daily update window: one tap unfreezes and opens the store, then everything freezes again | Done |
+| A profile that saves battery: freezes, enters Doze and turns off radios with the screen | Done |
+| Open a frozen app only for now, and have it freeze again after you leave it | Done |
 | Quick tile, home screen shortcuts, charger and battery triggers | Done |
 | Turn off radios and sensors with the screen, and restore exactly what was on | Done |
 | Import from Hail and EnforceDoze | Done |

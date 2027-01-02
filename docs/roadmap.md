@@ -7,10 +7,12 @@ Frostnap grows in three versions. Each line links to the issue with the expected
 | Feature | What you can do with it |
 |---|---|
 | [Freeze a single app](https://github.com/apollodaniel/frostnap/issues/1) | Find an app and freeze or unfreeze it with one tap |
-| [Profiles](https://github.com/apollodaniel/frostnap/issues/2) | Freeze a whole group of apps at once |
+| [Profiles](https://github.com/apollodaniel/frostnap/issues/2) | Choose which group of apps is frozen, and change to another with one tap |
 | [Screen off](https://github.com/apollodaniel/frostnap/issues/3) | Have profiles frozen and the phone in Doze when the screen turns off |
 | [Quick tile, shortcuts and triggers](https://github.com/apollodaniel/frostnap/issues/4) | Start a profile without opening the app, or with the charger and the battery |
 | [Daily update window](https://github.com/apollodaniel/frostnap/issues/5) | Unfreeze, update your apps, and have them freeze again |
+| [Saver profile](https://github.com/apollodaniel/frostnap/issues/35) | Freeze, enter Doze and turn the radios off with one profile, and get everything back with the screen |
+| [Open for now](https://github.com/apollodaniel/frostnap/issues/36) | Use a frozen app once, and it freezes again after you leave it |
 | [Release 0.1.0](https://github.com/apollodaniel/frostnap/issues/6) | |
 
 ## 0.2: complete Doze and an easy move
@@ -22,8 +24,6 @@ Frostnap grows in three versions. Each line links to the issue with the expected
 | [Doze exemptions and statistics](https://github.com/apollodaniel/frostnap/issues/9) | Choose who escapes Doze and see how long it lasted |
 | [Import](https://github.com/apollodaniel/frostnap/issues/10) | Bring your settings from Hail and EnforceDoze |
 | [Automation apps](https://github.com/apollodaniel/frostnap/issues/11) | Start a profile from Tasker and similar apps |
-| [Saver profile](https://github.com/apollodaniel/frostnap/issues/35) | Freeze, enter Doze and turn the radios off with one profile, and get everything back with the screen |
-| [Open for now](https://github.com/apollodaniel/frostnap/issues/36) | Use a frozen app once, and it freezes again after you leave it |
 | [Release 0.2.0](https://github.com/apollodaniel/frostnap/issues/12) | |
 
 ## 1.0: ready for everyone

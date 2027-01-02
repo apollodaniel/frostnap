@@ -5,7 +5,8 @@ Funciona sem root, pelo Shizuku, que precisa estar instalado e rodando. Também 
 Congelar
 
 * Congele ou descongele um app com um toque, e desfaça se quiser
-* Junte apps em perfis e congele o grupo todo de uma vez
+* Junte apps em perfis e escolha um: só muda o que é diferente do anterior
+* Abra um app congelado só desta vez, e ele congela de novo depois que você sai
 * Suspenda um app, que mantém o lugar e os dados dele, ou desative. Com root, também dá para ocultar
 * Inicie um perfil por um bloco das configurações rápidas, um atalho na tela inicial, o carregador ou o nível da bateria
 * Deixe o Tasker, o MacroDroid ou o Automate iniciar um perfil. Só os apps que você permitir são aceitos
@@ -16,6 +17,7 @@ Quando a tela apaga
 * Os perfis que você escolher são congelados, e depois o celular entra em Doze profundo, a não ser que esteja carregando
 * Apps em uso ou tocando áudio ficam de fora, e nada acontece durante uma ligação. Ele também pode esperar a música, a conexão compartilhada ou o carregador
 * Wi-Fi, dados móveis, Bluetooth, localização e sensores também podem desligar, e cada um volta a ficar como estava
+* Um perfil pode economizar bateria sozinho, com o Doze e os rádios, e tudo volta quando a tela acende
 * Você escolhe quanto tempo esperar, e se um perfil é descongelado ao acender a tela
 * Você escolhe os apps que escapam do Doze e os que ficam em silêncio nele
 * Um histórico diz o que aconteceu cada vez, e as estatísticas mostram o tempo em Doze e a bateria gasta

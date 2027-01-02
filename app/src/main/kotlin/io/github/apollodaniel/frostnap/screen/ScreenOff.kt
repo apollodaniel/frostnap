@@ -131,7 +131,9 @@ class ScreenOff(
             // Only its own Doze. Another app may have asked for one too.
             if (open.any { it.askedForDoze } && ask("leave Doze") { it.leaveDoze() } == null) return
             val profiles = settings.settings.first().profiles.filter { it.untilScreenOn }.map { it.id }
-            open.flatMap { it.activated }.distinct().filter { it in profiles }.forEach { freezer.unfreezeProfile(it) }
+            // The person may have chosen one of them since.
+            val until = freezer.byScreen()
+            open.flatMap { it.activated }.distinct().filter { it in profiles && it in until }.forEach { freezer.unfreezeProfile(it) }
         }
         inDoze.forEach { it.end() }
         open.forEach { history.save(if (it.at == seen) it.end(now()) else it.endUnseen(now())) }
@@ -194,7 +196,7 @@ class ScreenOff(
                 run = run.copy(activated = run.activated + profile.id)
                 history.save(run)
             }
-            val results = freezer.freezeProfile(profile.id, skip = inUse.keys, stop = on)
+            val results = freezer.freezeProfile(profile.id, skip = inUse.keys, untilScreenOn = profile.untilScreenOn, stop = on)
             val failed = results.filterValues { it != FreezeResult.DONE && it != FreezeResult.NOT_INSTALLED }
             run = run.copy(
                 frozen = run.frozen + results.filterValues { it == FreezeResult.DONE }.keys,

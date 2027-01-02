@@ -39,8 +39,8 @@ fun Context.say(notice: Notice.OfProfile) {
     val count = notice.failed.size
     say(
         when {
-            count == 0 && notice.kept > 0 -> resources.getQuantityString(R.plurals.notice_unfrozen_kept, notice.kept, notice.kept, name)
-            count == 0 -> getString(if (notice.froze) R.string.notice_frozen else R.string.notice_unfrozen, name)
+            count == 0 && notice.kept > 0 -> resources.getQuantityString(R.plurals.notice_not_chosen_kept, notice.kept, notice.kept, name)
+            count == 0 -> getString(if (notice.froze) R.string.notice_chosen else R.string.notice_not_chosen, name)
             notice.froze -> resources.getQuantityString(R.plurals.notice_profile_not_frozen, count, count, name)
             else -> resources.getQuantityString(R.plurals.notice_profile_not_unfrozen, count, count, name)
         }

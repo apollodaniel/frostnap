@@ -50,7 +50,7 @@ class BackupTest : E2eTest() {
         Frostnap.tap("pasteBackup")
         import()
         Frostnap.find("profile_Hail")
-        Frostnap.find("freezeProfile_Hail")
+        Frostnap.find("chooseProfile_Hail")
         assertFalse(one.isSuspended() || two.isSuspended())
     }
 
@@ -69,7 +69,7 @@ class BackupTest : E2eTest() {
         Frostnap.find("option_DELAY")
         Frostnap.find("option_TURN_OFF")
         import()
-        Frostnap.find("freezeProfile_EnforceDoze")
+        Frostnap.find("chooseProfile_EnforceDoze")
         assertFalse(one.isSuspended())
         Frostnap.tap("openSettings")
         Frostnap.waitUntilChosen("doze")

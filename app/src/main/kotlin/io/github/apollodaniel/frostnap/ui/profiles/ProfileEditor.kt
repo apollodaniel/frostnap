@@ -304,7 +304,8 @@ private fun Saver(doze: Boolean, turnOff: Set<String>, onChange: (doze: Boolean,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
         SwitchItem(stringResource(R.string.enter_doze), stringResource(R.string.enter_doze_text), doze, "profileDoze") { on ->
-            onChange(on, if (on) turnOff else turnOff - sensors)
+            // The strongest one, and the next switch makes it lighter.
+            onChange(on, if (on) turnOff + sensors else turnOff - sensors)
         }
         SwitchItem(
             stringResource(R.string.aggressive_doze),

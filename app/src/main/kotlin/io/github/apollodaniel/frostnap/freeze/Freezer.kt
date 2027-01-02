@@ -50,6 +50,12 @@ typealias Results = Map<String, FreezeResult>
 /** What happened to the apps when a profile was saved: [stuck] should have been unfrozen, and [frozen] should be frozen now. */
 data class Saved(val stuck: Results, val frozen: Results = emptyMap())
 
+/**
+ * What happened when another profile was chosen: the ones it [left], what should be free now and is [stuck], and the answers of
+ * what had to be [frozen].
+ */
+data class Chosen(val left: List<Profile> = emptyList(), val stuck: Results = emptyMap(), val frozen: Results = emptyMap())
+
 /** An app that is not installed anymore has nothing left to give back. */
 private val FreezeResult.isFree get() = this == FreezeResult.DONE || this == FreezeResult.NOT_INSTALLED
 
@@ -108,12 +114,12 @@ class Freezer(
         stuck.takeIf { ask("open the window") { it.protectedApps() } != null }
     }
 
-    /** While the window is open, these profiles only become active, and their apps freeze when it closes. False when it is closed. */
-    suspend fun holdForWindow(ids: Set<String>): Boolean = inTurn {
+    /** While the window is open, the profile is only chosen, and its apps freeze when it closes. False when it is closed. */
+    suspend fun holdForWindow(id: String): Boolean = inTurn {
         if (store.record.first().window == null) return@inTurn false
-        for (profile in profiles().filter { it.id in ids }) {
+        profiles().firstOrNull { it.id == id }?.let { profile ->
             pause(profile)
-            store.update { it.copy(active = it.active + profile.id) }
+            store.update { it.copy(active = it.byScreen + id, byScreen = it.byScreen - id) }
         }
         true
     }
@@ -122,6 +128,8 @@ class Freezer(
     suspend fun closeWindow(skip: Set<String> = emptySet()): Results? = inTurn {
         val record = store.record.first()
         val window = record.window ?: return@inTurn emptyMap()
+        // Another profile may have been chosen while one of these could not be unfrozen.
+        giveBack(record.toRelease(next = null, stay = profiles().filter { it.id in record.active }))
         val system = system()
         val again = record.toFreezeAgain(profiles()).filterKeys { system[it]?.frozen == false }
         val results = freezeAgain(again.filterKeys { it !in skip }) ?: return@inTurn null
@@ -191,21 +199,70 @@ class Freezer(
 
     suspend fun active(): Set<String> = activeProfiles.first()
 
+    /** The ones that are only active until the screen turns on. */
+    suspend fun byScreen(): Set<String> = store.record.first().byScreen
+
     /** The apps on the screen and the ones that play audio, or null when the system does not say. */
     suspend fun inUse(): Set<String>? = withContext(io) { ask("find the apps in use") { it.inUse() }?.keys }
 
     /**
-     * Freezes what is still free in the profile, so it also completes one that is already active. Leaves out the apps in [skip].
-     * It may have to wait for its turn, so it asks [stop] again right before it changes anything.
+     * Makes this the only profile, or none when [id] is null, and changes only what is different: it unfreezes what the one
+     * before froze and this one does not ask for, and freezes what is missing. An app that both freeze in the same way is not
+     * touched, and neither is one that was frozen by hand. Leaves out the apps in [skip].
+     *
+     * With [keepScreen], the profiles that are there until the screen turns on stay until then.
      */
-    suspend fun freezeProfile(id: String, skip: Set<String> = emptySet(), stop: () -> Boolean = { false }): Results = inTurn {
+    suspend fun choose(id: String?, skip: Set<String> = emptySet(), keepScreen: Boolean = false): Chosen = inTurn {
+        val all = profiles()
+        val next = all.firstOrNull { it.id == id }
+        if (id != null && next == null) return@inTurn Chosen()
+        val record = store.record.first()
+        val stay = if (keepScreen) record.byScreen else emptySet()
+        val left = all.filter { it.id in record.active && it.id != id && it.id !in stay }
+        if (next != null && service.value == null) {
+            return@inTurn Chosen(left, frozen = next.apps.associateWith { FreezeResult.REFUSED })
+        }
+
+        val stuck = giveBack(record.toRelease(next, all.filter { it.id in stay })).filterValues { !it.isFree }
+        // While something is still frozen because of it, a profile can be asked to unfreeze again.
+        val gone = left.filter { profile -> profile.apps.none { it in stuck && it !in next?.apps.orEmpty() } }.map { it.id }.toSet()
+        store.update { now ->
+            val rest = now.without(gone + setOfNotNull(next?.id))
+            if (next == null) rest else rest.copy(active = rest.active + next.id)
+        }
+        Chosen(left, stuck, next?.let { freezeAppsOf(it.copy(apps = it.apps - skip)) }.orEmpty())
+    }
+
+    /** What a profile froze and neither [next] nor the ones in [stay] ask for, and what [next] asks to freeze in another way. */
+    private suspend fun FreezeRecord.toRelease(next: Profile?, stay: List<Profile>): Map<String, FrozenApp> {
+        val mode = next?.mode?.with(settings.settings.first().access.abilities)
+        return apps.filter { (name, app) ->
+            when {
+                app.byHand -> false
+                next != null && name in next.apps -> app.mode != mode
+                else -> stay.none { name in it.apps }
+            }
+        }
+    }
+
+    /**
+     * Freezes the profile next to the one that the person chose, and also what is still free in one that is already active. With
+     * [untilScreenOn], it is only there until the screen turns on. Leaves out the apps in [skip]. It may have to wait for its
+     * turn, so it asks [stop] again right before it changes anything.
+     */
+    suspend fun freezeProfile(
+        id: String,
+        skip: Set<String> = emptySet(),
+        untilScreenOn: Boolean = false,
+        stop: () -> Boolean = { false }
+    ): Results = inTurn {
         val profile = profiles().firstOrNull { it.id == id } ?: return@inTurn emptyMap()
         if (stop()) return@inTurn emptyMap()
         if (service.value == null) return@inTurn profile.apps.associateWith { FreezeResult.REFUSED }
         val wasActive = id in store.record.first().active
-        store.update { it.copy(active = it.active + id) }
+        store.update { it.copy(active = it.active + id, byScreen = if (untilScreenOn && !wasActive) it.byScreen + id else it.byScreen) }
         freezeAppsOf(profile.copy(apps = profile.apps - skip), stop).also { results ->
-            if (!wasActive && results.isEmpty() && stop()) store.update { it.copy(active = it.active - id) }
+            if (!wasActive && results.isEmpty() && stop()) store.update { it.without(setOf(id)) }
         }
     }
 
@@ -214,7 +271,7 @@ class Freezer(
         val profile = profiles().firstOrNull { it.id == id } ?: return@inTurn emptyMap()
         release(profile, profile.apps).also { results ->
             // While something is still frozen because of it, the profile can be asked to unfreeze again.
-            if (results.values.all { it.isFree }) store.update { it.copy(active = it.active - id) }
+            if (results.values.all { it.isFree }) store.update { it.without(setOf(id)) }
         }
     }
 
@@ -260,7 +317,7 @@ class Freezer(
         release(profile, profile.apps).also { results ->
             if (results.values.all { it.isFree }) {
                 settings.update { settings -> settings.copy(profiles = settings.profiles.filter { it.id != id }) }
-                store.update { it.copy(active = it.active - id) }
+                store.update { it.without(setOf(id)) }
             }
         }
     }

@@ -79,7 +79,7 @@ class SwitchTile : TileService() {
         tile.subtitle = when (state) {
             TileState.NoProfile -> getString(R.string.tile_choose)
             is TileState.NoAccess -> getString(titleOf(access, state.access))
-            is TileState.Ready -> getString(if (state.active) R.string.tile_frozen else R.string.state_free)
+            is TileState.Ready -> getString(if (state.active) R.string.chosen else R.string.not_chosen)
         }
         tile.updateTile()
     }

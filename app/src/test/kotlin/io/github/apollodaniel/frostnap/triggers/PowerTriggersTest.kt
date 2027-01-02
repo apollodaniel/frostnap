@@ -54,6 +54,15 @@ class PowerTriggersTest {
     }
 
     @Test
+    fun `the one that starts takes the place of the one before, and the first of two wins`() = test {
+        settings.update { Settings(profiles = listOf(low, charging, charging.copy(id = "3", apps = setOf(MAIL)))) }
+        freezer.choose("2")
+        triggers.read(PowerReading(true, 50))
+        assertEquals(setOf("1"), freezer.active())
+        assertEquals(setOf(GAME, CHAT), phone.frozen())
+    }
+
+    @Test
     fun `apps in use are left alone`() = test {
         phone.inUse = mapOf(GAME to "IN_USE")
         triggers.read(PowerReading(true, 50))

@@ -40,11 +40,11 @@ open class ShortcutTest : E2eTest() {
     fun shortcut_switchesTheProfileWithTheAppClosed() {
         Device.ui.pressHome()
         closeApp()
-        assertEquals("Night is frozen", tap("Night"))
+        assertEquals("Night is the chosen profile", tap("Night"))
         Device.waitUntil("the apps to be frozen") { apps.all { it.isSuspended() } }
 
         closeApp()
-        assertEquals("Night is unfrozen", tap("Night"))
+        assertEquals("Night is not chosen anymore", tap("Night"))
         Device.waitUntil("the apps to be free") { apps.none { it.isSuspended() } }
         // Nothing of Frostnap covers the home screen.
         HomeScreen.find("Night")
@@ -60,11 +60,11 @@ open class ShortcutTest : E2eTest() {
         Frostnap.tap("saveProfile")
         Frostnap.find("editProfile")
         closeApp()
-        assertEquals("Night is frozen", tap("Night"))
+        assertEquals("Night is the chosen profile", tap("Night"))
         Device.waitUntil("the apps to be disabled") { apps.all { it.enabledState() == DISABLED } }
         Device.waitUntil("the apps to leave the launcher") { HomeScreen.apps().none { it in names } }
 
-        assertEquals("Night is unfrozen", tap("Night"))
+        assertEquals("Night is not chosen anymore", tap("Night"))
         Device.waitUntil("the apps to be enabled") { apps.none { it.enabledState() == DISABLED } }
         Device.waitUntil("the apps to be back in the launcher") { HomeScreen.apps().containsAll(names) }
     }

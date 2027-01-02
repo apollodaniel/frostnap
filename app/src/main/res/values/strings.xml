@@ -58,14 +58,28 @@
     <string name="edit_profile">Edit profile</string>
     <string name="no_profile_title">Freeze several apps at once</string>
     <string name="no_profile_text">Put together the apps you use at the same moments, such as work or games, and freeze them all with one tap.</string>
-    <string name="profile_active">Active, frozen: %1$d of %2$d</string>
-    <string name="profile_not_active">Not active</string>
+    <string name="profile_active">Chosen, frozen: %1$d of %2$d</string>
     <string name="profile_empty">No apps yet</string>
     <plurals name="profile_apps">
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
-    <string name="freeze_rest">Freeze the rest</string>
+    <string name="choose">Choose</string>
+    <string name="choose_this">Choose %1$s</string>
+    <string name="choose_none">Choose none</string>
+    <string name="chosen">Chosen</string>
+    <string name="not_chosen">Not chosen</string>
+    <!-- In the list of profiles, for no profile at all. -->
+    <string name="none">None</string>
+    <string name="none_text">Unfreezes what the chosen profile froze</string>
+    <string name="notice_chosen">%1$s is the chosen profile</string>
+    <string name="notice_not_chosen">%1$s is not chosen anymore</string>
+    <!-- The person, or another app, froze them. -->
+    <plurals name="notice_not_chosen_kept">
+        <item quantity="one">%2$s is not chosen anymore, but %1$d app stays frozen by something else</item>
+        <item quantity="other">%2$s is not chosen anymore, but %1$d apps stay frozen by something else</item>
+    </plurals>
+    <string name="freeze_rest">Apply what is missing</string>
     <string name="profile_name">Name</string>
     <string name="profile_color">Color</string>
     <string name="color_blue">Blue</string>
@@ -85,7 +99,7 @@
     <string name="duplicate_profile">Duplicate profile</string>
     <string name="delete_profile">Delete profile</string>
     <string name="delete_profile_title">Delete %1$s?</string>
-    <string name="delete_profile_text">The apps it froze are unfrozen first. The ones that you froze by hand, or that another active profile freezes, stay as they are.</string>
+    <string name="delete_profile_text">The apps it froze are unfrozen first. The ones that you froze by hand stay as they are.</string>
     <string name="discard_title">Discard the changes?</string>
     <string name="discard">Discard</string>
     <string name="problem_protected">Needed right now, so it was not frozen</string>
@@ -106,12 +120,6 @@
     <string name="notice_protected">%1$s is needed right now and cannot be frozen</string>
     <string name="notice_exempt">Android does not let %1$s be suspended</string>
     <string name="notice_not_installed">%1$s is not installed anymore</string>
-    <string name="notice_unfrozen">%1$s is unfrozen</string>
-    <!-- Another active profile, the person, or another app froze them. -->
-    <plurals name="notice_unfrozen_kept">
-        <item quantity="one">%2$s is unfrozen, but %1$d app stays frozen by something else</item>
-        <item quantity="other">%2$s is unfrozen, but %1$d apps stay frozen by something else</item>
-    </plurals>
     <string name="notice_not_frozen">Could not freeze %1$s</string>
     <string name="notice_not_unfrozen">Could not unfreeze %1$s</string>
 
@@ -148,7 +156,7 @@
     <string name="freeze_on_screen_off">Freeze this profile</string>
     <string name="freeze_on_screen_off_text">The app that is open and the ones that play audio are left alone</string>
     <string name="until_screen_on">Unfreeze when it turns on</string>
-    <string name="until_screen_on_text">Without it, the apps stay frozen until you unfreeze them</string>
+    <string name="until_screen_on_text">Without it, the apps stay frozen until you choose another profile, or none</string>
     <string name="history">History</string>
     <string name="history_text">What happened each time the screen turned off</string>
     <string name="history_empty">Nothing yet. Choose Doze in the settings, or a profile to freeze when the screen turns off.</string>
@@ -174,16 +182,15 @@
     <string name="waiting_no_access_text">Nothing is done by itself for now. Tap to fix it.</string>
 
     <string name="power">With the charger and the battery</string>
-    <string name="on_charger_connected">Freeze when the charger is connected</string>
-    <string name="on_charger_disconnected">Freeze when the charger is disconnected</string>
-    <string name="below_battery">Freeze when the battery is low</string>
+    <string name="on_charger_connected">Choose it when the charger is connected</string>
+    <string name="on_charger_disconnected">Choose it when the charger is disconnected</string>
+    <string name="below_battery">Choose it when the battery is low</string>
     <string name="below_battery_text">Once, when it falls below the percentage you choose</string>
     <string name="percentage">%1$d%%</string>
     <string name="tile">Quick settings tile</string>
-    <string name="tile_text">Add the Frostnap tile to the quick settings of Android, and freeze or unfreeze a profile from there.</string>
+    <string name="tile_text">Add the Frostnap tile to the quick settings of Android, and choose a profile from there. A second tap goes back to none.</string>
     <string name="tile_none">None, only open Frostnap</string>
     <string name="tile_choose">Choose a profile</string>
-    <string name="tile_frozen">Frozen</string>
     <string name="pin_profile">Add to the home screen</string>
     <string name="shortcut_gone">This profile was deleted</string>
     <string name="switch_no_access">%1$s did not change. %2$s.</string>
@@ -258,7 +265,7 @@
         <item quantity="other">Not used for more than %1$d days</item>
     </plurals>
     <string name="automation">Automation apps</string>
-    <string name="automation_text">Let Tasker, MacroDroid, Automate and others freeze and unfreeze your profiles</string>
+    <string name="automation_text">Let Tasker, MacroDroid, Automate and others choose your profiles</string>
     <string name="automation_on">Accept requests</string>
     <string name="automation_on_text">Only from the apps in the list below</string>
     <string name="automation_allowed">Allowed apps</string>
@@ -271,7 +278,7 @@
     <string name="automation_ids_text">The automation app needs one of these to say which profile it wants. Tap one to copy it.</string>
     <string name="automation_copied">Copied</string>
     <string name="automation_allow_title">Allow %1$s?</string>
-    <string name="automation_allow_text">It can freeze and unfreeze your profiles at any time, without asking. It does not see which apps are in them.</string>
+    <string name="automation_allow_text">It can choose your profiles at any time, without asking, and that freezes and unfreezes apps. It does not see which apps are in them.</string>
     <string name="automation_allow_shared">Android treats these as a single app, so they are allowed together: %1$s.</string>
     <string name="automation_allow">Allow</string>
     <string name="exceptions">Exceptions</string>
@@ -313,10 +320,10 @@
     <string name="import_profile_new">New</string>
     <string name="import_on_screen_off">Freeze when the screen turns off</string>
     <string name="import_until_screen_on">Unfreeze when the screen turns on</string>
-    <string name="import_below_battery">Freeze when the battery falls below %1$d%%</string>
+    <string name="import_below_battery">Choose it when the battery falls below %1$d%%</string>
     <string name="import_profile_replaces">Takes the place of the one you have</string>
     <string name="import_profile_same">You already have it</string>
-    <string name="import_profile_kept">It is active, so the one you have stays. Unfreeze it and import again to change it.</string>
+    <string name="import_profile_kept">It is the chosen one, so the one you have stays. To change it, choose none and import again.</string>
     <string name="import_options">Settings that change</string>
     <string name="import_on">On</string>
     <string name="import_off">Off</string>

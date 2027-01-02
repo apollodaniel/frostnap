@@ -79,8 +79,8 @@ class HomeActions(
     val onFreezeApp: (AppItem) -> Unit = {},
     val onUnfreezeApp: (AppItem) -> Unit = {},
     val onOpenApp: (AppItem) -> Unit = {},
-    val onFreezeProfile: (Profile) -> Unit = {},
-    val onUnfreezeProfile: (Profile) -> Unit = {},
+    /** Null for none of them. */
+    val onChooseProfile: (Profile?) -> Unit = {},
     val onOpenProfile: (Profile) -> Unit = {},
     val onNewProfile: () -> Unit = {},
     val onRequestPermission: () -> Unit = {},

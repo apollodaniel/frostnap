@@ -1,6 +1,6 @@
 # Automation apps
 
-Tasker, MacroDroid, Automate and other apps can freeze and unfreeze your profiles, and read whether one is frozen. Nothing is accepted until you allow it.
+Tasker, MacroDroid, Automate and other apps can choose one of your profiles, or leave it, and read whether one is chosen. Nothing is accepted until you allow it.
 
 ## Allow an app
 
@@ -17,8 +17,8 @@ An allowed app can start your profiles at any time. If it runs requests that it 
 
 | Action | What it does |
 |---|---|
-| `freeze` | Freezes the profile. The app on the screen and the ones that play audio are left alone |
-| `unfreeze` | Unfreezes the profile |
+| `freeze` | Chooses the profile, in place of the one before. Only what is different between them changes. The app on the screen and the ones that play audio are left alone |
+| `unfreeze` | Leaves the profile, and unfreezes what it froze |
 | `state` | Changes nothing, and tells whether the profile is active |
 | `update` | Shows the notification that opens the update window. It takes no identifier. Android does not let an app open a store from the background, so the window opens with a tap |
 
