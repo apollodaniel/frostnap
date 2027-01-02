@@ -4,7 +4,9 @@ What changes for people who use Frostnap. The format follows [Keep a Changelog](
 
 ## [Unreleased]
 
-Nothing has been released yet.
+## [0.1.0] - 2027-01-02
+
+The first version.
 
 ### Added
 
@@ -35,4 +37,5 @@ Nothing has been released yet.
 - Light and dark themes, with the colors of the wallpaper.
 - English and Brazilian Portuguese.
 
-[Unreleased]: https://github.com/apollodaniel/frostnap/commits/main
+[Unreleased]: https://github.com/apollodaniel/frostnap/compare/v0.1.0...main
+[0.1.0]: https://github.com/apollodaniel/frostnap/releases/tag/v0.1.0

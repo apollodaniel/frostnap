@@ -15,7 +15,7 @@
 Frostnap is a free Android app that brings two jobs into one place: freezing apps by profile, as [Hail](https://github.com/aistra0528/Hail) does, and forcing Doze, as [EnforceDoze](https://github.com/Akylas/EnforceDoze) does. Because one app does both, they happen in the right order and neither undoes the other. It works without root, through [Shizuku](https://shizuku.rikka.app/).
 
 > [!IMPORTANT]
-> Frostnap is in early development and has no release yet. The table below says what works today.
+> Frostnap 0.1.0 is the first version. Keep a copy of your settings, and [report](https://github.com/apollodaniel/frostnap/issues/new/choose) what goes wrong.
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_home.png" width="220" alt="Home screen: None and three profiles, with one of them chosen and its four apps frozen">

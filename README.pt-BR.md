@@ -15,10 +15,10 @@
 O Frostnap é um app Android livre que junta duas tarefas em um lugar só: congelar apps por perfil, como o [Hail](https://github.com/aistra0528/Hail), e forçar o Doze, como o [EnforceDoze](https://github.com/Akylas/EnforceDoze). Com um app só fazendo as duas coisas, elas acontecem na ordem certa e uma não desfaz a outra. Funciona sem root, pelo [Shizuku](https://shizuku.rikka.app/).
 
 > [!IMPORTANT]
-> O Frostnap está no começo do desenvolvimento e ainda não tem versão publicada. A tabela abaixo diz o que já funciona.
+> A 0.1.0 é a primeira versão do Frostnap. Guarde uma cópia dos seus ajustes e [relate](https://github.com/apollodaniel/frostnap/issues/new/choose) o que der errado.
 
 <p align="center">
-  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/1_home.png" width="220" alt="Tela inicial: três perfis, um deles ativo com os quatro apps congelados">
+  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/1_home.png" width="220" alt="Tela inicial: Nenhum e três perfis, com um deles escolhido e seus quatro apps congelados">
   <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/2_profile.png" width="220" alt="Um perfil com os quatro apps suspensos, e um botão para abrir cada um só desta vez">
   <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/3_settings.png" width="220" alt="Ajustes no tema escuro: o Doze, a espera antes dele e o que desliga com a tela">
 </p>
@@ -29,9 +29,11 @@ O Frostnap é um app Android livre que junta duas tarefas em um lugar só: conge
 |---|---|
 | Conexão com o Shizuku, com uma verificação que mostra o que falta | Pronta |
 | Congelar e descongelar um app | Pronta |
-| Perfis: congelar vários apps de uma vez, cada perfil com o seu modo | Prontos |
+| Perfis: escolher qual grupo de apps fica congelado, cada um com o seu modo, mudando só o que é diferente | Pronta |
 | Tela apagada: congelar e depois entrar em Doze profundo | Pronta |
 | Apps que escapam do Doze ou ficam em silêncio nele, e estatísticas | Pronta |
+| Um perfil que economiza bateria: congela, entra em Doze e desliga os rádios com a tela | Pronta |
+| Abrir um app congelado só desta vez, e ele congela de novo depois que você sai | Pronta |
 | Atalho rápido, atalhos na tela inicial, gatilhos de carregador e bateria | Pronta |
 | Janela diária de atualização: um toque descongela e abre a loja, e depois tudo congela de novo | Pronta |
 | Desligar rádios e sensores com a tela e devolver só o que estava ligado | Pronta |
