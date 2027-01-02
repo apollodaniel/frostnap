@@ -36,10 +36,14 @@ import io.github.apollodaniel.frostnap.core.access.AccessKind
 import io.github.apollodaniel.frostnap.core.access.AccessState
 import io.github.apollodaniel.frostnap.core.access.suggestedAccess
 import io.github.apollodaniel.frostnap.core.freeze.FreezeResult
+import io.github.apollodaniel.frostnap.core.profiles.Profile
+import io.github.apollodaniel.frostnap.core.profiles.duplicate
 import io.github.apollodaniel.frostnap.doze.DozeParts
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.Notice
+import io.github.apollodaniel.frostnap.freeze.OpenedService
+import io.github.apollodaniel.frostnap.owner.AppsInUse
 import io.github.apollodaniel.frostnap.screen.HistoryStore
 import io.github.apollodaniel.frostnap.screen.ScreenService
 import io.github.apollodaniel.frostnap.settings.SettingsStore
@@ -69,7 +73,7 @@ import io.github.apollodaniel.frostnap.updates.UpdateService
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
-private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, HISTORY, AUTOMATION, ALLOW, BACKUP, ACCESS, OWNER, DOZE }
+private enum class Screen { HOME, SETTINGS, ABOUT, APP, PROFILE, EDITOR, COPY, HISTORY, AUTOMATION, ALLOW, BACKUP, ACCESS, OWNER, DOZE }
 
 /** A screen, and the app or the profile it is about. */
 private data class Place(val screen: Screen, val about: String? = null)
@@ -101,6 +105,7 @@ fun FrostnapUi(
     val problems by freezer.problems.collectAsStateWithLifecycle()
     val busy by actions.busy.collectAsStateWithLifecycle()
     val windowOpen by freezer.windowOpen.collectAsStateWithLifecycle(false)
+    val opened by freezer.opened.collectAsStateWithLifecycle(emptySet())
     val own by freezer.own.collectAsStateWithLifecycle(emptySet())
     val context = LocalContext.current
     val canPin = remember(shortcuts) { shortcuts.areSupported }
@@ -117,6 +122,7 @@ fun FrostnapUi(
 
     // Also when Android closed the service and did not let it come back.
     LaunchedEffect(windowOpen) { if (windowOpen) UpdateService.start(context) }
+    LaunchedEffect(opened.isNotEmpty()) { if (opened.isNotEmpty()) OpenedService.start(context) }
     AskToNotify(settings.updateReminder)
     RunService(settings.needsService)
     FrostnapTheme(settings) {
@@ -162,8 +168,7 @@ fun FrostnapUi(
                         onFreezeApp = { actions.freeze(it) },
                         onUnfreezeApp = { actions.unfreeze(it.name) },
                         onOpenApp = { open(Screen.APP, it.name) },
-                        onFreezeProfile = actions::freezeProfile,
-                        onUnfreezeProfile = actions::unfreezeProfile,
+                        onChooseProfile = actions::choose,
                         onOpenProfile = { open(Screen.PROFILE, it.id) },
                         onNewProfile = { open(Screen.EDITOR, null) },
                         onRequestPermission = access::requestPermission,
@@ -270,10 +275,14 @@ fun FrostnapUi(
                         snackbar = snackbar,
                         onFreeze = { mode -> actions.freeze(app, mode) },
                         onUnfreeze = { actions.unfreeze(app.name) },
-                        onUnfreezeAndOpen = { actions.unfreezeAndOpen(app) },
+                        onOpenForNow = { actions.openForNow(app) },
                         onClearExemption = { actions.clearExemption(app) },
                         onBack = back,
-                        modifier = root
+                        modifier = root,
+                        opened = app.name in opened,
+                        knowsOpenApp = settings.changesSystem || AppsInUse.isAllowed(context),
+                        onKeepOpen = { actions.keepOpen(app.name) },
+                        onPin = { shortcuts.pin(app) }.takeIf { canPin }
                     )
                 }
             }
@@ -289,11 +298,12 @@ fun FrostnapUi(
                             problems = problems,
                             busy = busy,
                             snackbar = snackbar,
-                            onFreeze = { if (item.active) actions.freezeRest(item.profile) else actions.freezeProfile(item.profile) },
-                            onUnfreeze = { actions.unfreezeProfile(item.profile) },
+                            onChoose = { actions.choose(item.profile) },
+                            onChooseNone = { actions.choose(null) },
                             onOpenApp = { open(Screen.APP, it.name) },
-                            onUnfreezeAndOpen = actions::unfreezeAndOpen,
+                            onOpenForNow = actions::openForNow,
                             onEdit = { open(Screen.EDITOR, item.profile.id) },
+                            onDuplicate = { open(Screen.COPY, item.profile.id) },
                             onPin = { shortcuts.pin(item.profile) }.takeIf { canPin },
                             onDelete = { actions.deleteProfile(item.profile) },
                             onBack = back,
@@ -303,17 +313,24 @@ fun FrostnapUi(
                 }
             }
 
-            Screen.EDITOR -> ProfileEditor(
-                profile = settings.profiles.firstOrNull { it.id == place.about },
+            Screen.EDITOR, Screen.COPY -> ProfileEditor(
+                profile = settings.profiles.firstOrNull { it.id == place.about && place.screen == Screen.EDITOR },
                 apps = apps,
                 canHide = canHide,
                 canDisable = canDisable,
                 onSave = { profile ->
                     actions.saveProfile(profile)
                     back()
+                    // To the list, where the copy is next to the first one.
+                    if (place.screen == Screen.COPY) back()
                 },
                 onBack = back,
-                modifier = root
+                modifier = root,
+                changesSystem = settings.changesSystem,
+                start = { id ->
+                    val source = settings.profiles.firstOrNull { it.id == place.about }
+                    source?.duplicate(id, settings.profiles.map { it.name }.toSet()) ?: Profile(id, name = "")
+                }
             )
         }
     }
@@ -387,8 +404,8 @@ private fun Notices(
         val profile = notice.profile
         val count = notice.failed.size
         if (count == 0) {
-            val text = resources.getString(R.string.notice_frozen, profile.name)
-            return if (notice.activated) Message(text, R.string.undo) { actions.unfreezeProfile(profile) } else Message(text)
+            val text = resources.getString(R.string.notice_chosen, profile.name)
+            return if (notice.activated) Message(text, R.string.undo) { actions.choose(notice.previous) } else Message(text)
         }
         val text = if (count == 1) {
             val (name, result) = notice.failed.entries.single()

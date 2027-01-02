@@ -27,7 +27,7 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['access.WithoutShizukuTest'] },
     { do: 'test', tests: ['access.PermissionTest', 'access.ConnectionTest'] },
     { do: 'test', tests: ['triggers.TileTest', 'triggers.ShortcutTest'] },
-    { do: 'test', tests: ['freeze.FreezeTest', 'profiles.ProfileTest', 'start.FirstUseTest'] },
+    { do: 'test', tests: ['freeze.FreezeTest', 'freeze.OpenedTest', 'profiles.ProfileTest', 'start.FirstUseTest'] },
     { do: 'test', tests: ['automation.AutomationTest'] },
     // They skip themselves where the image has no su.
     { do: 'test', tests: ['root.RootTest', 'root.RootFreezeTest', 'root.RootProfileTest'] },
@@ -81,7 +81,7 @@ export const STEPS: Record<Suite, Step[]> = {
   // What the suite "access" does not repeat with root in a pull request.
   root: [
     { do: 'test', tests: ['root.RootScreenOffTest', 'root.RootExceptionTest'] },
-    { do: 'test', tests: ['root.RootSwitchTest', 'root.RootDozeAppsTest'] },
+    { do: 'test', tests: ['root.RootSwitchTest', 'root.RootDozeAppsTest', 'root.RootOpenedTest'] },
     { do: 'test', tests: ['root.RootPowerTest', 'root.RootUpdateTest'] },
     { do: 'test', tests: ['root.RootTileTest', 'root.RootShortcutTest', 'root.RootAutomationTest'] },
   ],
@@ -107,6 +107,9 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['screen.SwitchRestartTest#before_turnsEverythingOff'] },
     { do: 'reboot' },
     { do: 'test', tests: ['screen.SwitchRestartTest#after_everythingReturnsWithoutOpeningTheApp'] },
+    { do: 'test', tests: ['freeze.OpenedRestartTest#before_opens'] },
+    { do: 'reboot' },
+    { do: 'test', tests: ['freeze.OpenedRestartTest#after_freezesByItself'] },
   ],
   upgrade: [
     { do: 'installBaseline' },

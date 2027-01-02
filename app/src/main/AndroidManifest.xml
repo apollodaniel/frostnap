@@ -105,6 +105,15 @@
                 android:value="Freezes the apps that the person chose, and then enters Doze, each time the screen turns off. Also freezes them when the charger or the battery changes" />
         </service>
 
+        <service
+            android:name=".freeze.OpenedService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Waits until the person leaves an app that was opened only for now, and then freezes it again" />
+        </service>
+
         <receiver
             android:name=".screen.StartReceiver"
             android:exported="false">

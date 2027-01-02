@@ -36,17 +36,17 @@ open class TileTest : E2eTest() {
     fun tile_switchesTheChosenProfileAndShowsItsState() {
         choose("tile_Night")
         QuickTile.open()
-        QuickTile.waitFor(Look("Night", "Not frozen", on = false))
+        QuickTile.waitFor(Look("Night", "Not chosen", on = false))
         click(frozen = true)
         click(frozen = false)
 
         // What is done in the app shows in the tile too.
         QuickTile.close()
         Frostnap.open()
-        Frostnap.tap("freezeProfile_Night")
+        Frostnap.tap("chooseProfile_Night")
         Device.waitUntil("the apps to be frozen") { apps.all { it.isSuspended() } }
         QuickTile.open()
-        QuickTile.waitFor(Look("Night", "Frozen", on = true))
+        QuickTile.waitFor(Look("Night", "Chosen", on = true))
         click(frozen = false)
     }
 
@@ -85,7 +85,7 @@ open class TileTest : E2eTest() {
     private fun click(frozen: Boolean) {
         QuickTile.click()
         Device.waitUntil("the apps to be ${if (frozen) "frozen" else "free"}") { apps.all { it.isSuspended() == frozen } }
-        QuickTile.waitFor(Look("Night", if (frozen) "Frozen" else "Not frozen", on = frozen))
+        QuickTile.waitFor(Look("Night", if (frozen) "Chosen" else "Not chosen", on = frozen))
     }
 
     private fun choose(tag: String) {

@@ -23,16 +23,20 @@ class FakePhone : IPrivilegedService {
     var protection: String? = null
     var answers = true
     var freezes = 0
+    var readings = 0
     var onBefore = {}
     var onFreeze = {}
     var afterFreeze = {}
+    var afterUnfreeze = {}
 
     fun frozen() = apps.filterValues { it.hidden || it.suspended || it.enabled == DISABLED }.keys
 
-    fun read() = apps.filterValues { it.installed }
-        .map { (name, app) ->
-            InstalledApp(name, name, system = false, state = SystemState(app.suspended, app.enabled == DISABLED, app.hidden))
+    fun read(): List<InstalledApp> {
+        readings++
+        return apps.filterValues { it.installed }.map { (name, app) ->
+            InstalledApp(name, place = null, system = false, state = SystemState(app.suspended, app.enabled == DISABLED, app.hidden))
         }
+    }
 
     override fun endWith(life: IBinder) = Unit
 
@@ -90,7 +94,7 @@ class FakePhone : IPrivilegedService {
                 FreezeResult.DONE
             }
         }.code
-    }.toIntArray()
+    }.toIntArray().also { afterUnfreeze() }
 
     /** What the phone did, in order. */
     val events = mutableListOf<String>()

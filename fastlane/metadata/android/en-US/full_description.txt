@@ -5,7 +5,8 @@ It works without root, through Shizuku, which has to be installed and running. I
 Freezing
 
 * Freeze or unfreeze an app with one tap, and undo it
-* Join apps in profiles and freeze the whole group at once
+* Join apps in profiles and choose one: only what is different from the one before changes
+* Open a frozen app only for now, and it freezes again after you leave it
 * Suspend an app, which keeps its place and its data, or disable it. With root, you can also hide it
 * Start a profile from a quick settings tile, a shortcut on the home screen, the charger or the battery level
 * Let Tasker, MacroDroid or Automate start a profile. Only the apps you allow are accepted
@@ -16,6 +17,7 @@ When the screen turns off
 * The profiles you choose are frozen, and then the phone enters deep Doze, unless it is charging
 * Apps in use or playing audio are left out, and nothing happens during a call. It can also wait for the music, a shared connection or the charger
 * Wi-Fi, mobile data, Bluetooth, location and the sensors can turn off too, and each one goes back to how it was
+* A profile can save battery by itself, with Doze and the radios, and everything comes back with the screen
 * You choose how long to wait, and whether a profile is unfrozen with the screen
 * You choose the apps that escape Doze and the ones that stay silent in it
 * A history says what happened each time, and the statistics show the time in Doze and the battery used

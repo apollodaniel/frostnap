@@ -91,7 +91,7 @@ class RootTest : E2eTest() {
         assumeTrue("This device has no su", Root.isAvailable())
         Frostnap.openConnected()
         Frostnap.createProfile("Games", listOf(app))
-        Frostnap.tap("freezeProfile_Games")
+        Frostnap.tap("chooseProfile_Games")
         Device.waitUntil("${app.name} to be suspended") { app.isSuspended() }
 
         connect()

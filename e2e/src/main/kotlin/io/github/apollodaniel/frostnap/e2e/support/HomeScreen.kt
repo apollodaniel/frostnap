@@ -16,9 +16,20 @@ object HomeScreen {
         Device.ui.pressHome()
     }
 
-    /** Says yes to the window that asks where a new shortcut goes. */
-    fun accept() {
-        Device.waitFor("the window of the shortcut") { Device.ui.findObject(By.pkg(launcher).text(ADD)) }.click()
+    /** Asks for a shortcut with the button [tag], and says yes to the window that asks where it goes. */
+    fun pin(tag: String) {
+        Frostnap.tap(tag)
+        // A launcher that has just started again can lose the request.
+        var askAgainAt = SystemClock.uptimeMillis() + 8_000
+        Device.waitFor("the window of the shortcut", 40_000) {
+            Device.ui.findObject(By.pkg(launcher).text(ADD)) ?: run {
+                if (SystemClock.uptimeMillis() > askAgainAt && Frostnap.hasTag(tag)) {
+                    askAgainAt = Long.MAX_VALUE
+                    Frostnap.tap(tag)
+                }
+                null
+            }
+        }.click()
         Device.waitUntil("the window to close") { !Device.ui.hasObject(By.pkg(launcher).text(ADD)) }
     }
 
@@ -39,6 +50,11 @@ object HomeScreen {
             }
         }
     }
+
+    /** The packages that Android offers to the list of all apps. Opening the list needs another gesture on each version. */
+    fun apps(): Set<String> =
+        Device.run("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER")
+            .lines().filter { '/' in it }.map { it.trim().substringBefore('/') }.toSet()
 
     private val ADD = Regex("(?i)add to home screen|add automatically").toPattern()
 }

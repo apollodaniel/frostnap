@@ -1,11 +1,13 @@
 package io.github.apollodaniel.frostnap.e2e.support
 
+import android.content.ComponentName
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 
 /** The tile of Frostnap in the quick settings. */
 object QuickTile {
-    private val component = "${Device.target}/io.github.apollodaniel.frostnap.triggers.SwitchTile"
+    /** Short, as Android writes it in its report: the release has the package of its classes, and the preview has not. */
+    private val component = ComponentName(Device.target, "io.github.apollodaniel.frostnap.triggers.SwitchTile").flattenToShortString()
 
     /** What the tile shows, as the system keeps it. */
     data class Look(val label: String, val subtitle: String, val on: Boolean)

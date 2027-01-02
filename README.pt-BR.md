@@ -19,7 +19,7 @@ O Frostnap é um app Android livre que junta duas tarefas em um lugar só: conge
 
 <p align="center">
   <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/1_home.png" width="220" alt="Tela inicial: três perfis, um deles ativo com os quatro apps congelados">
-  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/2_profile.png" width="220" alt="Um perfil com os quatro apps suspensos, e um botão para descongelar e abrir cada um">
+  <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/2_profile.png" width="220" alt="Um perfil com os quatro apps suspensos, e um botão para abrir cada um só desta vez">
   <img src="fastlane/metadata/android/pt-BR/images/phoneScreenshots/3_settings.png" width="220" alt="Ajustes no tema escuro: o Doze, a espera antes dele e o que desliga com a tela">
 </p>
 

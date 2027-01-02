@@ -56,6 +56,7 @@ import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
 import io.github.apollodaniel.frostnap.core.freeze.matching
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import io.github.apollodaniel.frostnap.core.profiles.ProfileColor
+import io.github.apollodaniel.frostnap.core.screen.Switch
 import io.github.apollodaniel.frostnap.ui.apps.AppFilters
 import io.github.apollodaniel.frostnap.ui.apps.AppIcon
 import io.github.apollodaniel.frostnap.ui.apps.Loading
@@ -63,6 +64,7 @@ import io.github.apollodaniel.frostnap.ui.apps.NoAppFound
 import io.github.apollodaniel.frostnap.ui.common.Heading
 import io.github.apollodaniel.frostnap.ui.common.ListPage
 import io.github.apollodaniel.frostnap.ui.common.SwitchItem
+import io.github.apollodaniel.frostnap.ui.settings.SwitchChoices
 import io.github.apollodaniel.frostnap.ui.theme.FrostnapTheme
 import java.util.UUID
 
@@ -88,16 +90,22 @@ fun ProfileEditor(
     canDisable: Boolean,
     onSave: (Profile) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The access in use can also force Doze and turn off the radios. */
+    changesSystem: Boolean = true,
+    /** What a new profile begins with. It gets the identifier that is given. */
+    start: (String) -> Profile = { Profile(it, name = "") }
 ) {
     val id = rememberSaveable { profile?.id ?: UUID.randomUUID().toString() }
-    val original = remember(profile) { profile ?: Profile(id, name = "") }
+    val original = remember(profile) { profile ?: start(id) }
     var name by rememberSaveable { mutableStateOf(original.name) }
     var color by rememberSaveable { mutableStateOf(original.color) }
     var mode by rememberSaveable { mutableStateOf(original.mode) }
     var chosen by rememberSaveable(stateSaver = namesSaver) { mutableStateOf(original.apps) }
     var onScreenOff by rememberSaveable { mutableStateOf(original.onScreenOff) }
     var untilScreenOn by rememberSaveable { mutableStateOf(original.untilScreenOn) }
+    var doze by rememberSaveable { mutableStateOf(original.doze) }
+    var turnOff by rememberSaveable(stateSaver = namesSaver) { mutableStateOf(original.turnOff) }
     var onConnected by rememberSaveable { mutableStateOf(original.onChargerConnected) }
     var onDisconnected by rememberSaveable { mutableStateOf(original.onChargerDisconnected) }
     var belowBattery by rememberSaveable { mutableStateOf(original.belowBattery) }
@@ -112,6 +120,8 @@ fun ProfileEditor(
         apps = chosen,
         onScreenOff = onScreenOff,
         untilScreenOn = untilScreenOn,
+        doze = doze,
+        turnOff = turnOff,
         onChargerConnected = onConnected,
         onChargerDisconnected = onDisconnected,
         belowBattery = belowBattery
@@ -144,6 +154,16 @@ fun ProfileEditor(
         item(key = "mode") { Modes(mode, canHide, canDisable) { mode = it } }
         item(key = "screen") {
             WithScreen(onScreenOff, untilScreenOn, onScreenOff = { onScreenOff = it }, onUntilScreenOn = { untilScreenOn = it })
+        }
+        if (onScreenOff && changesSystem) {
+            item(key = "saver") {
+                Saver(doze, turnOff) { newDoze, newTurnOff ->
+                    // Who saves the battery with the screen off wants the phone as it was with it on.
+                    if ((newDoze && !doze) || newTurnOff.size > turnOff.size) untilScreenOn = true
+                    doze = newDoze
+                    turnOff = newTurnOff
+                }
+            }
         }
         item(key = "power") {
             WithPower(onConnected, onDisconnected, belowBattery, { onConnected = it }, { onDisconnected = it }, { belowBattery = it })
@@ -268,6 +288,35 @@ private fun WithScreen(off: Boolean, untilOn: Boolean, onScreenOff: (Boolean) ->
                 "untilScreenOn",
                 onUntilScreenOn
             )
+        }
+    }
+}
+
+/** What the profile does to the phone, besides its apps. All of it ends when the screen turns on. */
+@Composable
+private fun Saver(doze: Boolean, turnOff: Set<String>, onChange: (doze: Boolean, turnOff: Set<String>) -> Unit) {
+    val sensors = Switch.SENSORS.id
+    Column {
+        Heading(stringResource(R.string.saver))
+        Text(
+            text = stringResource(R.string.saver_text),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+        SwitchItem(stringResource(R.string.enter_doze), stringResource(R.string.enter_doze_text), doze, "profileDoze") { on ->
+            // The strongest one, and the next switch makes it lighter.
+            onChange(on, if (on) turnOff + sensors else turnOff - sensors)
+        }
+        SwitchItem(
+            stringResource(R.string.aggressive_doze),
+            stringResource(R.string.aggressive_doze_text),
+            sensors in turnOff,
+            "aggressiveDoze"
+        ) { on ->
+            if (on) onChange(true, turnOff + sensors) else onChange(doze, turnOff - sensors)
+        }
+        SwitchChoices(turnOff, "profileTurnOff", leftOut = setOf(Switch.SENSORS)) { switch, on ->
+            onChange(doze, if (on) turnOff + switch.id else turnOff - switch.id)
         }
     }
 }

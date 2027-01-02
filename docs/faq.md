@@ -4,6 +4,10 @@
 
 Android stops the app from running and from showing notifications until you unfreeze it. Its data stays. There are three modes: **suspend**, the default, keeps the icon in gray; **disable** takes the app out of the launcher; **hide**, with root or as the device owner, does the same and the app looks as if it were not installed. The device owner cannot disable.
 
+## An icon is gone from my home screen after unfreezing. Where is it?
+
+In the list of all apps, from where you can put it back. When an app is disabled or hidden, the home screen takes its icon away for good, and no other app can put it back. Suspend keeps the icon where it is, so prefer it for what you have on the home screen. The details of each app in Frostnap can also put an icon there that stays, and opens the app while it is frozen.
+
 ## Why can some apps not be frozen?
 
 Without the launcher, the keyboard, the phone app, Shizuku or parts of Android, the phone could be left with no way to undo it. The list says the reason for each one.

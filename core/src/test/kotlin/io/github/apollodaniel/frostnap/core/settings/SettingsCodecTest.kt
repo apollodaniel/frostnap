@@ -5,7 +5,9 @@ import io.github.apollodaniel.frostnap.core.freeze.FreezeMode
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import io.github.apollodaniel.frostnap.core.profiles.ProfileColor
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class SettingsCodecTest {
@@ -58,6 +60,21 @@ class SettingsCodecTest {
         assertEquals(listOf(false, true, true), needs(profile.copy(onChargerConnected = true)))
         assertEquals(listOf(false, true, true), needs(profile.copy(onChargerDisconnected = true)))
         assertEquals(listOf(false, true, true), needs(profile.copy(belowBattery = 20)))
+    }
+
+    @Test
+    fun `a profile adds to what happens with the screen off`() {
+        val night = Profile("1", "Night", onScreenOff = true, doze = true, turnOff = setOf("wifi", "sensors"))
+        val settings = Settings(profiles = listOf(night), turnOff = setOf("bluetooth"))
+        assertTrue(settings.forcesDoze)
+        assertEquals(setOf("bluetooth", "wifi", "sensors"), settings.turnsOff)
+        assertEquals(settings, SettingsCodec.decode(SettingsCodec.encode(settings)))
+
+        // Without the screen, and with an access that only freezes, it counts for nothing.
+        for (other in listOf(settings.copy(profiles = listOf(night.copy(onScreenOff = false))), settings.copy(access = AccessKind.OWNER))) {
+            assertFalse(other.forcesDoze)
+            assertEquals(if (other.changesSystem) setOf("bluetooth") else emptySet(), other.turnsOff)
+        }
     }
 
     @Test

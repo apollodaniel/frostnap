@@ -16,6 +16,7 @@ import io.github.apollodaniel.frostnap.doze.DozeParts
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.InstalledApps
+import io.github.apollodaniel.frostnap.freeze.OpenedService
 import io.github.apollodaniel.frostnap.freeze.RecordStore
 import io.github.apollodaniel.frostnap.owner.DhizukuAccess
 import io.github.apollodaniel.frostnap.owner.OwnerAccess
@@ -26,6 +27,7 @@ import io.github.apollodaniel.frostnap.screen.HistoryStore
 import io.github.apollodaniel.frostnap.screen.ScreenOff
 import io.github.apollodaniel.frostnap.screen.Switches
 import io.github.apollodaniel.frostnap.settings.SettingsStore
+import io.github.apollodaniel.frostnap.triggers.AppOpening
 import io.github.apollodaniel.frostnap.triggers.PowerStore
 import io.github.apollodaniel.frostnap.triggers.PowerTriggers
 import io.github.apollodaniel.frostnap.triggers.ProfileShortcuts
@@ -50,7 +52,7 @@ class FrostnapApp : Application() {
     val access by lazy { ChosenAccess(settings, scope, ::accessOf) }
     private val installed by lazy { InstalledApps(this) }
     val freezer by lazy {
-        Freezer(RecordStore(dataStoreFile("frozen.json")), settings, access.service, installed::read).also { freezer ->
+        Freezer(RecordStore(dataStoreFile("frozen.json")), settings, access.service, installed::read, installed::labelOf).also { freezer ->
             // Many changes in a row, as when the store updates apps, ask for one more reading and not for one each.
             val changes = Channel<Unit>(Channel.CONFLATED)
             installed.watch { changes.trySend(Unit) }
@@ -71,7 +73,14 @@ class FrostnapApp : Application() {
             !switches.pending.first()
         }
     }
-    val freezeActions by lazy { FreezeActions(freezer, scope, installed::open) }
+    val freezeActions by lazy {
+        FreezeActions(freezer, scope) { name ->
+            // While Frostnap is still on the screen, because Android refuses it after that.
+            OpenedService.start(this)
+            installed.open(name)
+        }
+    }
+    val appOpening by lazy { AppOpening(freezer, freezeActions, access::await, installed::open) }
     val profileSwitch by lazy { ProfileSwitch(settings, freezeActions, access::await) }
     val powerTriggers by lazy { PowerTriggers(settings, freezer, PowerStore(dataStoreFile("power.json")), access::await) }
     val shortcuts by lazy { ProfileShortcuts(this) }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,7 +19,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +41,7 @@ import io.github.apollodaniel.frostnap.R
 import io.github.apollodaniel.frostnap.core.profiles.Profile
 import io.github.apollodaniel.frostnap.core.profiles.ProfileColor
 import io.github.apollodaniel.frostnap.core.profiles.ProfileItem
+import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.ui.apps.Loading
 import io.github.apollodaniel.frostnap.ui.home.HomeActions
 
@@ -52,11 +53,50 @@ fun LazyListScope.profileList(profiles: List<ProfileItem>?, busy: Set<String>, o
         profiles.isEmpty() -> item(key = "empty") { NoProfile(on.onNewProfile) }
 
         else -> {
-            items(profiles, key = { it.profile.id }) { ProfileRow(it, it.profile.id in busy, on) }
+            val waiting = FreezeActions.NO_PROFILE in busy
+            item(key = "none") { NoneRow(chosen = profiles.none { it.active }, waiting) { on.onChooseProfile(null) } }
+            items(profiles, key = { it.profile.id }) { ProfileRow(it, waiting || it.profile.id in busy, on) }
             // The button that floats over the list would hide the last one.
             item(key = "end") { Box(Modifier.padding(top = 88.dp)) }
         }
     }
+}
+
+/** The way back from any profile. */
+@Composable
+private fun NoneRow(chosen: Boolean, busy: Boolean, onChoose: () -> Unit) {
+    val name = stringResource(R.string.none)
+    ListItem(
+        leadingContent = {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(40.dp)) {
+                Icon(painterResource(R.drawable.ic_lock_open), contentDescription = null)
+            }
+        },
+        supportingContent = { Text(stringResource(R.string.none_text)) },
+        trailingContent = { if (chosen) ChosenMark(Modifier.testTag("chosenNone")) else ChooseButton(name, busy, "chooseNone", onChoose) },
+        modifier = Modifier.testTag("noneRow")
+    ) {
+        Text(name)
+    }
+}
+
+@Composable
+private fun ChosenMark(modifier: Modifier) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.chosen), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** With only "Choose", a screen reader would say the same for every button of the list. */
+@Composable
+private fun ChooseButton(name: String, busy: Boolean, tag: String, onClick: () -> Unit) {
+    val description = stringResource(R.string.choose_this, name)
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = !busy,
+        modifier = Modifier.testTag(tag).semantics { contentDescription = description }
+    ) { Text(stringResource(R.string.choose)) }
 }
 
 @Composable
@@ -66,21 +106,10 @@ private fun ProfileRow(item: ProfileItem, busy: Boolean, on: HomeActions) {
         leadingContent = { ProfileBadge(profile, 40.dp) },
         supportingContent = { Text(stateOf(item), Modifier.testTag("profileState_${profile.name}")) },
         trailingContent = {
-            // With only "Freeze", a screen reader would say the same for every button of the list.
             if (item.active) {
-                val description = stringResource(R.string.unfreeze_app, profile.name)
-                OutlinedButton(
-                    onClick = { on.onUnfreezeProfile(profile) },
-                    enabled = !busy,
-                    modifier = Modifier.testTag("unfreezeProfile_${profile.name}").semantics { contentDescription = description }
-                ) { Text(stringResource(R.string.unfreeze)) }
+                ChosenMark(Modifier.testTag("chosenProfile_${profile.name}"))
             } else if (item.apps.isNotEmpty()) {
-                val description = stringResource(R.string.freeze_app, profile.name)
-                FilledTonalButton(
-                    onClick = { on.onFreezeProfile(profile) },
-                    enabled = !busy,
-                    modifier = Modifier.testTag("freezeProfile_${profile.name}").semantics { contentDescription = description }
-                ) { Text(stringResource(R.string.freeze)) }
+                ChooseButton(profile.name, busy, "chooseProfile_${profile.name}") { on.onChooseProfile(profile) }
             }
         },
         modifier = Modifier.clickable { on.onOpenProfile(profile) }.testTag("profile_${profile.name}")

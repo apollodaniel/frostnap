@@ -86,5 +86,6 @@ jobs:
     steps:
       - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          cache-provider: basic
+          # It builds nothing and has no code, and the cache looks for the files of Gradle.
+          cache-disabled: true
           dependency-graph: download-and-submit

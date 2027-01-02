@@ -131,6 +131,9 @@ private fun Planned(planned: PlannedProfile) {
 private fun triggersOf(profile: Profile): List<String> = listOfNotNull(
     stringResource(R.string.import_on_screen_off).takeIf { profile.onScreenOff },
     stringResource(R.string.import_until_screen_on).takeIf { profile.onScreenOff && profile.untilScreenOn },
+    stringResource(R.string.enter_doze).takeIf { profile.onScreenOff && profile.doze },
+    Switch.of(profile.turnOff).takeIf { profile.onScreenOff && it.isNotEmpty() }
+        ?.let { stringResource(R.string.profile_turns_off, namesOf(it)) },
     stringResource(R.string.on_charger_connected).takeIf { profile.onChargerConnected },
     stringResource(R.string.on_charger_disconnected).takeIf { profile.onChargerDisconnected },
     profile.belowBattery?.let { stringResource(R.string.import_below_battery, it) }

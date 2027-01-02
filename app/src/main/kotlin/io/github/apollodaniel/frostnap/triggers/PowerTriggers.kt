@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /**
- * Freezes the profiles that wait for the charger or the battery. The reading goes to the disk before anything is frozen,
+ * Chooses the profile that waits for the charger or the battery. The reading goes to the disk before anything is frozen,
  * so a change that could not be answered is lost and never repeated.
  */
 class PowerTriggers(
@@ -21,7 +21,9 @@ class PowerTriggers(
 ) {
     suspend fun read(now: PowerReading) {
         val fired = store.next(now, settings.settings.first().profiles)
-        if (fired.isEmpty() || freezer.holdForWindow(fired.map { it.id }.toSet())) return
+        // Only one can be chosen, so the order of the list decides.
+        val next = fired.firstOrNull() ?: return
+        if (freezer.holdForWindow(next.id)) return
         val access = awaitAccess()
         if (access !is AccessState.Ready) {
             Log.w(TAG, "Nothing was frozen, because the access is $access")
@@ -34,7 +36,7 @@ class PowerTriggers(
             return
         }
         // To the end, also when the trigger is turned off in the middle.
-        withContext(NonCancellable) { fired.forEach { freezer.freezeProfile(it.id, skip = inUse) } }
+        withContext(NonCancellable) { freezer.choose(next.id, skip = inUse, keepScreen = true) }
     }
 
     suspend fun forget() = store.forget()

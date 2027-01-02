@@ -10,6 +10,7 @@ import io.github.apollodaniel.frostnap.freeze.FakePhone
 import io.github.apollodaniel.frostnap.freeze.FreezeActions
 import io.github.apollodaniel.frostnap.freeze.Freezer
 import io.github.apollodaniel.frostnap.freeze.GAME
+import io.github.apollodaniel.frostnap.freeze.MAIL
 import io.github.apollodaniel.frostnap.freeze.Notice
 import io.github.apollodaniel.frostnap.freeze.RecordStore
 import io.github.apollodaniel.frostnap.settings.SettingsStore
@@ -58,6 +59,25 @@ class ProfileSwitchTest {
     fun `what failed is told`() = test {
         phone.refusals[CHAT] = FreezeResult.EXEMPT
         assertEquals(done(froze = true, failed = mapOf(CHAT to FreezeResult.EXEMPT)), switch.switch("1"))
+    }
+
+    @Test
+    fun `what the person froze by hand stays frozen, and is told`() = test {
+        freezer.refresh()
+        freezer.freeze(CHAT)
+        switch.switch("1")
+        assertEquals(Switched.Done(Notice.OfProfile(games, froze = false, failed = emptyMap(), kept = 1)), switch.switch("1"))
+        assertEquals(setOf(CHAT), phone.frozen())
+    }
+
+    @Test
+    fun `another profile takes the place of the first one`() = test {
+        val work = Profile("2", "Work", apps = setOf(CHAT, MAIL))
+        settings.update { Settings(profiles = listOf(games, work)) }
+        switch.switch("1")
+        val notice = Notice.OfProfile(work, froze = true, failed = emptyMap(), activated = true, previous = games)
+        assertEquals(Switched.Done(notice), switch.switch("2"))
+        assertEquals(setOf(CHAT, MAIL), phone.frozen())
     }
 
     @Test

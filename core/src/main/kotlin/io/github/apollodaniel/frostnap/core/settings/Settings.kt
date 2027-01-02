@@ -58,17 +58,23 @@ data class Settings(
     /** The apps whose notifications wait for the end of Doze. */
     val silentInDoze: Set<String> = emptySet()
 ) {
-    /** The choice stays when the access changes to one that cannot force Doze, and counts again after it. */
-    val forcesDoze: Boolean get() = doze && changesSystem
+    /** The profiles that freeze with the screen. Each one can add to what happens to the phone. */
+    private val withScreen: List<Profile> get() = profiles.filter { it.onScreenOff }
 
-    /** The same, for the [turnOff] of the access in use. */
-    val turnsOff: Set<String> get() = if (changesSystem) turnOff else emptySet()
+    /**
+     * Chosen for all, or by a profile. The choice stays when the access changes to one that cannot force Doze, and counts again
+     * after it.
+     */
+    val forcesDoze: Boolean get() = changesSystem && (doze || withScreen.any { it.doze })
+
+    /** The same, for what turns off with the access in use. */
+    val turnsOff: Set<String> get() = if (changesSystem) turnOff + withScreen.flatMap { it.turnOff } else emptySet()
 
     /** The access in use can change more than the apps: Doze, the radios and the notifications. */
     val changesSystem: Boolean get() = Ability.DOZE in access.abilities
 
     /** Something has to happen when the screen turns off, so Frostnap has to be there to see it. */
-    val watchesScreen: Boolean get() = forcesDoze || turnsOff.isNotEmpty() || profiles.any { it.onScreenOff }
+    val watchesScreen: Boolean get() = forcesDoze || turnsOff.isNotEmpty() || withScreen.isNotEmpty()
 
     /** A profile waits for the charger or the battery. */
     val watchesPower: Boolean get() = profiles.any { it.watchesPower }

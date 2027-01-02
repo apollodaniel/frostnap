@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import io.github.apollodaniel.frostnap.FrostnapApp
+import io.github.apollodaniel.frostnap.freeze.OpenedService
 import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -19,6 +20,7 @@ class StartReceiver : BroadcastReceiver() {
             try {
                 val settings = app.settings.settings.first()
                 if (settings.needsService || (settings.changesSystem && app.switches.pending.first())) ScreenService.start(app)
+                if (app.freezer.opened.first().isNotEmpty()) OpenedService.start(app)
             } catch (e: IOException) {
                 Log.w("FrostnapScreen", "The settings could not be read", e)
             } finally {

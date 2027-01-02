@@ -39,10 +39,17 @@ fun AppScreen(
     snackbar: SnackbarHostState,
     onFreeze: (FreezeMode) -> Unit,
     onUnfreeze: () -> Unit,
-    onUnfreezeAndOpen: () -> Unit,
+    onOpenForNow: () -> Unit,
     onClearExemption: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Free only until the person leaves it. */
+    opened: Boolean = false,
+    /** Without it, nobody can tell when the person leaves the app. */
+    knowsOpenApp: Boolean = true,
+    onKeepOpen: () -> Unit = {},
+    /** Null when the home screen has no shortcuts. */
+    onPin: (() -> Unit)? = null
 ) {
     val state = app.state
     Page(title = app.label, modifier = modifier, onBack = onBack, snackbar = snackbar) {
@@ -57,6 +64,13 @@ fun AppScreen(
                         modifier = Modifier.testTag("appState")
                     )
                     if (state is AppState.Frozen) Text(since(state.since), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            if (state == AppState.Free && opened) {
+                Choice(if (knowsOpenApp) R.string.opened_text else R.string.opened_text_until_off) {
+                    Button(onClick = onKeepOpen, enabled = !busy, modifier = Modifier.testTag("keepOpen")) {
+                        Text(stringResource(R.string.keep_unfrozen))
+                    }
                 }
             }
             if (state == AppState.Free) {
@@ -84,10 +98,12 @@ fun AppScreen(
                 }
             }
             if (state is AppState.Frozen) {
-                Choice(R.string.unfreeze_text) {
-                    Button(onClick = onUnfreezeAndOpen, enabled = !busy, modifier = Modifier.testTag("unfreezeAndOpen")) {
-                        Text(stringResource(R.string.unfreeze_and_open))
+                Choice(if (knowsOpenApp) R.string.open_for_now_text else R.string.open_for_now_text_until_off) {
+                    Button(onClick = onOpenForNow, enabled = !busy, modifier = Modifier.testTag("openForNow")) {
+                        Text(stringResource(R.string.open_for_now))
                     }
+                }
+                Choice(R.string.unfreeze_text) {
                     OutlinedButton(onClick = onUnfreeze, enabled = !busy, modifier = Modifier.testTag("unfreeze")) {
                         Text(stringResource(R.string.unfreeze))
                     }
@@ -95,6 +111,11 @@ fun AppScreen(
             }
             if (state == AppState.FrozenElsewhere) Text(stringResource(R.string.elsewhere_text))
             if (state is AppState.Protected) Text(stringResource(R.string.protected_text))
+            if (onPin != null && (state == AppState.Free || state is AppState.Frozen)) {
+                Choice(R.string.pin_app_text) {
+                    OutlinedButton(onClick = onPin, modifier = Modifier.testTag("pinApp")) { Text(stringResource(R.string.pin_app)) }
+                }
+            }
         }
     }
 }

@@ -53,7 +53,7 @@ class Automation(
         if (!now.automation.allows(caller)) return REFUSED
         val profile = now.profiles.firstOrNull { it.id == request.profile } ?: return AutomationAnswer(AutomationResult.UNKNOWN_PROFILE)
         // The store may be updating these apps right now. They freeze when the window closes.
-        if (freeze && freezer.holdForWindow(setOf(profile.id))) return about(request, AutomationResult.OK)
+        if (freeze && freezer.holdForWindow(profile.id)) return about(request, AutomationResult.OK)
         val failed = actions.changeProfile(profile, freeze, skip = inUse)?.failed ?: return about(request, AutomationResult.BUSY)
         return about(request, if (failed.isEmpty()) AutomationResult.OK else AutomationResult.PARTIAL, failed.size)
     }

@@ -76,10 +76,28 @@ The record is `frozen.json`, separate from the settings. If it is damaged, a cop
 
 A profile is a name, a color, a mode and a list of apps, and lives in the settings. Whether it is active is in the record, next to what it froze, so both are always written together.
 
+- The person chooses one profile, or none. `Freezer.choose` compares it with what is frozen: it gives back what only the one before asked for, and freezes what is missing. An app that both freeze in the same way is not touched.
+- The ones that wait for the screen are added to it. `byScreen`, in the record, says which ones leave when the screen turns on. The charger, the battery and other apps may choose a profile with the screen off, and then those stay until it turns on.
+- While something that a profile froze cannot be unfrozen, the profile stays active, so it can be asked again.
 - Each entry of the record says if the app was frozen by hand or by a profile. `heldOnlyBy`, in `:core`, finds the apps that only one profile keeps frozen: those are the ones it gives back.
 - Changing an active profile unfreezes what leaves it and freezes what comes in. A new mode freezes the apps again. An app that two active profiles ask for keeps the mode it was first frozen with.
 - An app that cannot be unfrozen stays in the profile, and the profile cannot be deleted until it is free.
-- An app opened from an active profile stays free until the profile freezes again, and then it goes back to it.
+- An app unfrozen on its own stays free until its active profile freezes again, and then it goes back to it.
+- With `onScreenOff`, a profile can also ask for Doze and for the radios. `Settings.forcesDoze` and `Settings.turnsOff` add that to what is chosen for all, and the rest of the app only reads those two.
+
+## Opening an app only for now
+
+```text
+tap ─► Freezer.open: note on the disk ─► unfreeze ─► OpenedService ─► the app opens
+OpenedService ─► every 5 seconds: who is in use ─► left for 30 seconds ─► Freezer.closeOpened
+```
+
+- The note is `opened`, in the record, with the mode and the reason that the app had. It leaves when the system says that the app is frozen, when the person chooses to keep it free, or when the profile that froze it is not active any more. So the app is not forgotten when something stops in the middle.
+- `OpenedService` is a foreground service that only lives while there is a note. It starts again with the phone and with the app, and without access it waits.
+- `LastUse`, in `:core`, counts the time of each app. With the screen off, only the ones that play audio count as in use.
+- A device owner only knows which app is open with the usage access. Without it, the app freezes after the screen turns off.
+- The update window takes these apps too, and freezes them when it closes.
+- `ProfileShortcuts` also makes the icon of an app. `SwitchActivity` gets the tap, and `AppOpening` decides if the app has to be unfrozen first.
 
 ## When the screen turns off
 
@@ -93,7 +111,7 @@ screen on  ─►       └────────► ScreenOff: end Doze ─�
 - `DeviceIdle`, in the privileged process, forces Doze and lets go of it in the same call. With the screen off and no charger, the phone stays in Doze, and from then on Android ends it by itself when the screen turns on, even if Frostnap is gone.
 - With the charger connected, Android would wake up at once, so Doze is not asked for.
 - When the phone moves, Doze ends. `ScreenService` hears about it and asks again after 1, 5, 15, 30 and 30 minutes, and then no more until the screen turns on, so that a phone in a pocket does not spend its battery on trying. It leaves the maintenance moments of Android alone.
-- A profile that is unfrozen with the screen is only unfrozen if the screen froze it. One that was frozen by hand stays.
+- A profile that is unfrozen with the screen is only unfrozen if the screen froze it. One that the person chose stays, also when they chose it in the meantime.
 - The app on the screen and the ones that play audio are not frozen. If the system does not say which ones they are, nothing is frozen.
 - `HistoryStore` keeps the last 100 times in `history.json`. Each one is written before Doze is asked for, so if the app is closed in that instant, it knows that there may be a Doze to end. The time in Doze counts only what Frostnap saw.
 
@@ -147,7 +165,7 @@ tile ─► SwitchTile ─────────┐
 shortcut ─► SwitchActivity ─┴► ProfileSwitch: wait for the access ─► FreezeActions ─► Freezer
 ```
 
-- `PowerMemory`, in `:core`, compares each reading of the power with the last one and says which profiles start. The battery fires when it crosses the limit of a profile, and again only after it was above that limit.
+- `PowerMemory`, in `:core`, compares each reading of the power with the last one and says which profiles start. When there are several, the first of the list is chosen. The battery fires when it crosses the limit of a profile, and again only after it was above that limit.
 - The last reading is in `power.json`, and is written **before** anything is frozen. A restart of the app or of the phone does not repeat a change, and a change that came without access is lost instead of arriving late. When no profile waits for the power, the reading is forgotten, so the next one is where it starts.
 - `PowerWatch` only listens to `ACTION_BATTERY_CHANGED`, which has the charger and the level together. It is registered only while a profile needs it.
 - As with the screen, the app that is open and the ones that play audio are left alone, and nothing is frozen if the system does not say which ones they are.

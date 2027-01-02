@@ -29,15 +29,28 @@
     <string name="suspend">Suspend</string>
     <string name="suspend_text">Closes the app and does not let it open or work in the background. The icon stays in its place, in gray.</string>
     <string name="disable">Disable</string>
-    <string name="disable_text">Closes the app and takes it out of sight, as if it were not installed. Its data stays.</string>
+    <string name="disable_text">Closes the app and takes it out of sight, as if it were not installed. Its data stays, but its icon on the home screen does not come back by itself.</string>
     <string name="unfreeze_text">The app opens and works again, as it was before.</string>
     <string name="elsewhere_text">Frostnap only unfreezes what it froze. Use the app that froze this one, or the settings of Android.</string>
     <string name="protected_text">Without this app, the phone could be left with no way to undo the change. That is why it cannot be frozen.</string>
     <string name="exempt_title">Android does not let this app be suspended</string>
     <string name="exempt_text">The app has a mark that exempts it from suspension. Frostnap did not put it there. You can remove the mark, or disable the app instead.</string>
     <string name="clear_exemption">Remove the mark and suspend</string>
-    <string name="unfreeze_and_open">Unfreeze and open</string>
-    <string name="unfreeze_and_open_app">Unfreeze and open %1$s</string>
+    <string name="open_for_now">Open for now</string>
+    <string name="open_app_for_now">Open %1$s for now</string>
+    <string name="open_for_now_text">Opens the app, and freezes it again 30 seconds after you leave it. While it plays audio, it stays open.</string>
+    <string name="open_for_now_text_until_off">Opens the app, and freezes it again after the screen turns off. Allow the usage access in Device owner to freeze it as soon as you leave it.</string>
+    <string name="opened_text">It is open for now, and freezes again 30 seconds after you leave it.</string>
+    <string name="opened_text_until_off">It is open for now, and freezes again after the screen turns off.</string>
+    <string name="keep_unfrozen">Keep unfrozen</string>
+    <string name="pin_app">Icon on the home screen</string>
+    <string name="pin_app_text">One more icon for this app. It opens the app also while it is frozen, and stays on the home screen when the app is disabled.</string>
+    <!-- After a tap on that icon. -->
+    <string name="app_not_opened">%1$s could not be opened. It may have been removed.</string>
+    <string name="channel_opened">Apps open for now</string>
+    <string name="opened_title">An app is open for now</string>
+    <string name="opened_text_notice">It freezes again after you leave it.</string>
+    <string name="freeze_now">Freeze now</string>
 
     <string name="profiles">Profiles</string>
     <string name="apps">Apps</string>
@@ -45,14 +58,28 @@
     <string name="edit_profile">Edit profile</string>
     <string name="no_profile_title">Freeze several apps at once</string>
     <string name="no_profile_text">Put together the apps you use at the same moments, such as work or games, and freeze them all with one tap.</string>
-    <string name="profile_active">Active, frozen: %1$d of %2$d</string>
-    <string name="profile_not_active">Not active</string>
+    <string name="profile_active">Chosen, frozen: %1$d of %2$d</string>
     <string name="profile_empty">No apps yet</string>
     <plurals name="profile_apps">
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
-    <string name="freeze_rest">Freeze the rest</string>
+    <string name="choose">Choose</string>
+    <string name="choose_this">Choose %1$s</string>
+    <string name="choose_none">Choose none</string>
+    <string name="chosen">Chosen</string>
+    <string name="not_chosen">Not chosen</string>
+    <!-- In the list of profiles, for no profile at all. -->
+    <string name="none">None</string>
+    <string name="none_text">Unfreezes what the chosen profile froze</string>
+    <string name="notice_chosen">%1$s is the chosen profile</string>
+    <string name="notice_not_chosen">%1$s is not chosen anymore</string>
+    <!-- The person, or another app, froze them. -->
+    <plurals name="notice_not_chosen_kept">
+        <item quantity="one">%2$s is not chosen anymore, but %1$d app stays frozen by something else</item>
+        <item quantity="other">%2$s is not chosen anymore, but %1$d apps stay frozen by something else</item>
+    </plurals>
+    <string name="freeze_rest">Apply what is missing</string>
     <string name="profile_name">Name</string>
     <string name="profile_color">Color</string>
     <string name="color_blue">Blue</string>
@@ -69,9 +96,10 @@
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
+    <string name="duplicate_profile">Duplicate profile</string>
     <string name="delete_profile">Delete profile</string>
     <string name="delete_profile_title">Delete %1$s?</string>
-    <string name="delete_profile_text">The apps it froze are unfrozen first. The ones that you froze by hand, or that another active profile freezes, stay as they are.</string>
+    <string name="delete_profile_text">The apps it froze are unfrozen first. The ones that you froze by hand stay as they are.</string>
     <string name="discard_title">Discard the changes?</string>
     <string name="discard">Discard</string>
     <string name="problem_protected">Needed right now, so it was not frozen</string>
@@ -92,7 +120,6 @@
     <string name="notice_protected">%1$s is needed right now and cannot be frozen</string>
     <string name="notice_exempt">Android does not let %1$s be suspended</string>
     <string name="notice_not_installed">%1$s is not installed anymore</string>
-    <string name="notice_unfrozen">%1$s is unfrozen</string>
     <string name="notice_not_frozen">Could not freeze %1$s</string>
     <string name="notice_not_unfrozen">Could not unfreeze %1$s</string>
 
@@ -129,7 +156,7 @@
     <string name="freeze_on_screen_off">Freeze this profile</string>
     <string name="freeze_on_screen_off_text">The app that is open and the ones that play audio are left alone</string>
     <string name="until_screen_on">Unfreeze when it turns on</string>
-    <string name="until_screen_on_text">Without it, the apps stay frozen until you unfreeze them</string>
+    <string name="until_screen_on_text">Without it, the apps stay frozen until you choose another profile, or none</string>
     <string name="history">History</string>
     <string name="history_text">What happened each time the screen turned off</string>
     <string name="history_empty">Nothing yet. Choose Doze in the settings, or a profile to freeze when the screen turns off.</string>
@@ -155,16 +182,15 @@
     <string name="waiting_no_access_text">Nothing is done by itself for now. Tap to fix it.</string>
 
     <string name="power">With the charger and the battery</string>
-    <string name="on_charger_connected">Freeze when the charger is connected</string>
-    <string name="on_charger_disconnected">Freeze when the charger is disconnected</string>
-    <string name="below_battery">Freeze when the battery is low</string>
+    <string name="on_charger_connected">Choose it when the charger is connected</string>
+    <string name="on_charger_disconnected">Choose it when the charger is disconnected</string>
+    <string name="below_battery">Choose it when the battery is low</string>
     <string name="below_battery_text">Once, when it falls below the percentage you choose</string>
     <string name="percentage">%1$d%%</string>
     <string name="tile">Quick settings tile</string>
-    <string name="tile_text">Add the Frostnap tile to the quick settings of Android, and freeze or unfreeze a profile from there.</string>
+    <string name="tile_text">Add the Frostnap tile to the quick settings of Android, and choose a profile from there. A second tap goes back to none.</string>
     <string name="tile_none">None, only open Frostnap</string>
     <string name="tile_choose">Choose a profile</string>
-    <string name="tile_frozen">Frozen</string>
     <string name="pin_profile">Add to the home screen</string>
     <string name="shortcut_gone">This profile was deleted</string>
     <string name="switch_no_access">%1$s did not change. %2$s.</string>
@@ -239,7 +265,7 @@
         <item quantity="other">Not used for more than %1$d days</item>
     </plurals>
     <string name="automation">Automation apps</string>
-    <string name="automation_text">Let Tasker, MacroDroid, Automate and others freeze and unfreeze your profiles</string>
+    <string name="automation_text">Let Tasker, MacroDroid, Automate and others choose your profiles</string>
     <string name="automation_on">Accept requests</string>
     <string name="automation_on_text">Only from the apps in the list below</string>
     <string name="automation_allowed">Allowed apps</string>
@@ -252,7 +278,7 @@
     <string name="automation_ids_text">The automation app needs one of these to say which profile it wants. Tap one to copy it.</string>
     <string name="automation_copied">Copied</string>
     <string name="automation_allow_title">Allow %1$s?</string>
-    <string name="automation_allow_text">It can freeze and unfreeze your profiles at any time, without asking. It does not see which apps are in them.</string>
+    <string name="automation_allow_text">It can choose your profiles at any time, without asking, and that freezes and unfreezes apps. It does not see which apps are in them.</string>
     <string name="automation_allow_shared">Android treats these as a single app, so they are allowed together: %1$s.</string>
     <string name="automation_allow">Allow</string>
     <string name="exceptions">Exceptions</string>
@@ -294,10 +320,10 @@
     <string name="import_profile_new">New</string>
     <string name="import_on_screen_off">Freeze when the screen turns off</string>
     <string name="import_until_screen_on">Unfreeze when the screen turns on</string>
-    <string name="import_below_battery">Freeze when the battery falls below %1$d%%</string>
+    <string name="import_below_battery">Choose it when the battery falls below %1$d%%</string>
     <string name="import_profile_replaces">Takes the place of the one you have</string>
     <string name="import_profile_same">You already have it</string>
-    <string name="import_profile_kept">It is active, so the one you have stays. Unfreeze it and import again to change it.</string>
+    <string name="import_profile_kept">It is the chosen one, so the one you have stays. To change it, choose none and import again.</string>
     <string name="import_options">Settings that change</string>
     <string name="import_on">On</string>
     <string name="import_off">Off</string>
@@ -353,7 +379,7 @@
     <string name="root_failed_text">Root was allowed, but the service of Frostnap did not start. Try again. If it goes on, restart the phone.</string>
     <string name="root_ready_text">Connected with root access.</string>
     <string name="hide">Hide</string>
-    <string name="hide_text">Closes the app and hides it from the whole phone, as if it were not installed. Its data stays.</string>
+    <string name="hide_text">Closes the app and hides it from the whole phone, as if it were not installed. Its data stays, but its icon on the home screen does not come back by itself.</string>
     <string name="state_hidden">Hidden</string>
 
     <string name="access_dhizuku">Dhizuku</string>
@@ -394,6 +420,13 @@
     <string name="owner_stop_failed">Not all the apps could be unfrozen, so Frostnap is still the device owner. Try again.</string>
     <string name="doze_unavailable">Forcing Doze needs Shizuku or root. The access in use can only freeze apps.</string>
     <!-- What turns off with the screen. -->
+    <string name="saver">Save battery with the screen off</string>
+    <string name="saver_text">Only while the screen is off. Everything goes back to how it was when it turns on.</string>
+    <string name="aggressive_doze">Aggressive Doze</string>
+    <string name="aggressive_doze_text">Doze, with the sensors, the camera and the microphone off, so that moving the phone does not end it. Affects rotation, the step counter, face unlock, recordings and turning the screen on by lifting the phone.</string>
+    <!-- The names of one or more profiles. -->
+    <string name="also_by_profile">Also on in the profile: %1$s</string>
+    <string name="profile_turns_off">Turn off with the screen: %1$s</string>
     <string name="turn_off">Turn off with the screen</string>
     <string name="turn_off_wifi">Wi-Fi</string>
     <string name="turn_off_wifi_text">Apps and downloads lose this connection until the screen turns on.</string>
