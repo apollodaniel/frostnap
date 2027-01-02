@@ -40,7 +40,10 @@ class FakePhone : IPrivilegedService {
 
     override fun endWith(life: IBinder) = Unit
 
-    override fun uid() = 2000
+    override fun uid(): Int {
+        check(answers) { "Shizuku stopped" }
+        return 2000
+    }
 
     override fun destroy() = Unit
 
@@ -60,6 +63,7 @@ class FakePhone : IPrivilegedService {
         freezes++
         events += "freeze"
         onFreeze()
+        check(answers) { "Shizuku stopped" }
         val results = packageNames.map { name ->
             val app = apps.getValue(name)
             val result = if (app.installed) refusals[name] ?: FreezeResult.DONE else FreezeResult.NOT_INSTALLED
@@ -77,7 +81,11 @@ class FakePhone : IPrivilegedService {
         return results.toIntArray()
     }
 
+    var onUnfreeze = {}
+
     override fun unfreeze(packageNames: Array<String>, disabled: Boolean, before: IntArray) = packageNames.mapIndexed { index, name ->
+        if (index == 0) onUnfreeze()
+        check(answers) { "Shizuku stopped" }
         val app = apps.getValue(name)
         when {
             !app.installed -> FreezeResult.NOT_INSTALLED
@@ -103,15 +111,25 @@ class FakePhone : IPrivilegedService {
     var afterDoze = "IDLE"
     var onDoze = {}
 
-    override fun inUse() = inUse
+    var onInUse = {}
 
-    override fun dozeState() = doze
+    override fun inUse(): Map<String, String>? {
+        onInUse()
+        check(answers) { "Shizuku stopped" }
+        return inUse
+    }
+
+    override fun dozeState(): String {
+        check(answers) { "Shizuku stopped" }
+        return doze
+    }
 
     override fun lastUses(packageNames: Array<String>) = LongArray(packageNames.size + 1)
 
     override fun enterDoze(): String {
         events += "doze"
         onDoze()
+        check(answers) { "Shizuku stopped" }
         doze = afterDoze
         return doze
     }

@@ -15,6 +15,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -69,6 +70,9 @@ class ScreenService : Service() {
     private var tries = 0
     private var waiting: Job? = null
 
+    /** When the connection was last lost, since the phone started. Null while there is one, and when there never was. */
+    private var lostAt: Long? = null
+
     /** What the exceptions wait for. */
     private var uses: AutoCloseable? = null
     private var goingOn: Job? = null
@@ -120,7 +124,19 @@ class ScreenService : Service() {
 
         scope.launch { for (event in events) run(event) }
         // What the screen did before the connection was not handled yet.
-        scope.launch { app.access.service.collect { if (it != null) send(if (power.isInteractive) Event.ON else Event.OFF) } }
+        scope.launch {
+            var connected = false
+            app.access.service.collect {
+                if (it != null) {
+                    lostAt = null
+                    send(if (power.isInteractive) Event.ON else Event.OFF)
+                } else if (connected) {
+                    lostAt = SystemClock.elapsedRealtime()
+                    if (pending == 0) stayAwakeForAccess()
+                }
+                connected = it != null
+            }
+        }
         // While the apps were being updated, nothing was done about the screen.
         scope.launch {
             app.freezer.windowOpen.drop(1).collect { open ->
@@ -175,7 +191,7 @@ class ScreenService : Service() {
                 // Android says that the charger is gone a moment before the battery does.
                 delay(SETTLE_MS)
                 if (!app.screenOff.canGoOn()) {
-                    if (pending == 0 && awake.isHeld) awake.release()
+                    rest()
                     return@launch
                 }
             }
@@ -196,12 +212,14 @@ class ScreenService : Service() {
         try {
             when (event) {
                 Event.OFF -> {
-                    tries = 0
                     awake.acquire(app.settings.settings.first().screenOffDelay * 1_000L + STEPS_MS)
                     if (app.screenOff.turnedOff()) tryLater()
                 }
 
-                Event.ON -> if (power.isInteractive) app.screenOff.turnedOn()
+                Event.ON -> {
+                    tries = 0
+                    if (power.isInteractive) app.screenOff.turnedOn()
+                }
 
                 Event.WOKE -> if (app.screenOff.woke()) tryLater()
 
@@ -213,8 +231,24 @@ class ScreenService : Service() {
             // Such as a full disk. The next event has to find the service alive.
             Log.e(TAG, "Could not finish $event", e)
         } finally {
-            if (--pending == 0 && awake.isHeld) awake.release()
+            pending--
+            rest()
         }
+    }
+
+    /**
+     * Lets the phone sleep, unless the access was lost a moment ago with something left to do. Shizuku may be starting again by
+     * itself, and it cannot while the phone sleeps. Where it is not running at all, there is nothing to wait for.
+     */
+    private fun rest() {
+        if (pending == 0 && !stayAwakeForAccess() && awake.isHeld) awake.release()
+    }
+
+    private fun stayAwakeForAccess(): Boolean {
+        val left = lostAt?.let { it + ACCESS_MS - SystemClock.elapsedRealtime() } ?: 0
+        val stays = left > 0 && app.screenOff.waitsForAccess
+        if (stays) awake.acquire(left)
+        return stays
     }
 
     /**
@@ -257,6 +291,7 @@ class ScreenService : Service() {
         private const val NOTIFICATION = 1
         private const val STEPS_MS = 60_000L
         private const val SETTLE_MS = 2_000L
+        private const val ACCESS_MS = 35_000L
         private const val PAUSE_MS = 10_000L
         private val WAITS_MINUTES = listOf(1, 5, 15, 30, 30)
 

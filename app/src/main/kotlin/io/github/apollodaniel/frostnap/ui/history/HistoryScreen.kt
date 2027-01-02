@@ -64,7 +64,9 @@ private fun Run(run: ScreenOffRun, labels: Map<String, String>) {
             modifier = Modifier.semantics { heading() }
         )
         for (reason in run.held) Line(stringResource(textOf(reason)), "held_${reason.name.lowercase()}")
-        if (run.noAccess) Line(stringResource(R.string.history_no_access), "runNoAccess")
+        if (run.noAccess) {
+            Line(stringResource(if (run.didSomething) R.string.history_access_lost else R.string.history_no_access), "runNoAccess")
+        }
         if (run.useUnknown) Line(stringResource(R.string.history_use_unknown), "runUseUnknown")
         if (run.frozen.isNotEmpty()) {
             Line(stringResource(R.string.history_frozen, run.frozen.map(name).sorted().joinToString()), "runFrozen")
@@ -103,6 +105,7 @@ private fun textOf(reason: HoldReason): Int = when (reason) {
     HoldReason.PLAYING -> R.string.history_held_music
     HoldReason.SHARING -> R.string.history_held_sharing
     HoldReason.CHARGING -> R.string.history_held_charger
+    HoldReason.ACCESS -> R.string.history_held_access
 }
 
 @Composable

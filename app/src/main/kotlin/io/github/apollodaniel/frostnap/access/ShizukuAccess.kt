@@ -81,6 +81,8 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         mutableService.value = null
         link = ServiceLink.Idle
         publish()
+        // Something may start it again right away, as some versions of Shizuku do by themselves.
+        askForConnection()
     }
     private val onPermission = Shizuku.OnRequestPermissionResultListener { _, _ -> restart() }
 
@@ -96,7 +98,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         askForConnection()
     }
 
-    /** More than once, because Shizuku may still be starting when the person comes back from it. */
+    /** More than once, for about half a minute, because Shizuku may still be starting. */
     private fun askForConnection() {
         asking?.cancel()
         if (Shizuku.pingBinder() || !isManagerInstalled()) return
@@ -236,6 +238,6 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         private const val PERMISSION_REQUEST = 1
         private const val MIN_SERVER_VERSION = 13
         private const val CONNECT_TIMEOUT_MS = 15_000L
-        private val ASK_AFTER_MS = longArrayOf(500, 2_000, 5_000)
+        private val ASK_AFTER_MS = longArrayOf(500, 2_000, 5_000, 10_000, 15_000)
     }
 }

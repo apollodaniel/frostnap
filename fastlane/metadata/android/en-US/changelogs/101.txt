@@ -1,0 +1,3 @@
+* When Shizuku stops with the screen and starts again by itself, Frostnap finishes freezing the apps and entering Doze
+* Profiles that end when the screen turns on no longer stay frozen if Shizuku stops at that moment
+* The history has one line for each time, and says when it waited for the access

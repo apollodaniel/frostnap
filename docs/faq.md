@@ -46,6 +46,12 @@ To freeze apps, yes: as the device owner, or through Dhizuku. Both go on working
 
 No. Without root, Android stops it. See [the install guide](install.md#1-install-and-start-shizuku) for how to make it start again by itself.
 
+## Shizuku stops when the screen turns off. What can I do?
+
+Some phones change the USB mode when the screen locks, which restarts ADB and ends Shizuku. In the developer options of Android, set the default USB configuration to no data transfer.
+
+If something starts Shizuku again, as some versions of it do by themselves, Frostnap goes on from where it stopped, and the history says that it waited for the access. If Shizuku only comes back after you unlock the phone, nothing can be done with the screen off.
+
 ## Can Frostnap update my apps for me?
 
 Not entirely. Google Play has no public way for another app to say "update everything". What Frostnap has is a daily notification, if you want it: one tap unfreezes your apps and opens the store, and 5 minutes after the last installation everything freezes again.

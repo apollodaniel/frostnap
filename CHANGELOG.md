@@ -4,6 +4,19 @@ What changes for people who use Frostnap. The format follows [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-02
+
+### Fixed
+
+- When Shizuku stops as the screen turns off and starts again by itself, Frostnap now finishes its work: it freezes the apps and enters Doze as soon as the access is back. Before, it could do nothing until the next time.
+- When Shizuku stops as the screen turns on, the profiles that end with the screen are unfrozen as soon as it is back. Before, they could stay frozen.
+- A try at Doze that was waiting for its time is not forgotten when Shizuku starts again.
+- The history has one line for each time the screen turned off, also when the access was lost in between, and says that it waited.
+
+### Changed
+
+- The history saved as text also says what was waited for.
+
 ## [0.1.0] - 2027-01-02
 
 The first version.
@@ -37,5 +50,6 @@ The first version.
 - Light and dark themes, with the colors of the wallpaper.
 - English and Brazilian Portuguese.
 
-[Unreleased]: https://github.com/apollodaniel/frostnap/compare/v0.1.0...main
+[Unreleased]: https://github.com/apollodaniel/frostnap/compare/v0.1.1...main
+[0.1.1]: https://github.com/apollodaniel/frostnap/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/apollodaniel/frostnap/releases/tag/v0.1.0

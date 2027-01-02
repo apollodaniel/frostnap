@@ -50,7 +50,7 @@ export const STEPS: Record<Suite, Step[]> = {
     { do: 'test', tests: ['doze.SilenceRestartTest#before_hides'] },
     { do: 'reboot' },
     { do: 'test', tests: ['doze.SilenceRestartTest#after_comesBack'] },
-    { do: 'test', tests: ['screen.ScreenOffTest', 'screen.ExceptionTest'] },
+    { do: 'test', tests: ['screen.ScreenOffTest', 'screen.LostAccessTest', 'screen.ExceptionTest'] },
     { do: 'test', tests: ['updates.UpdateTest', 'triggers.PowerTest', 'doze.DozeAppsTest'] },
     { do: 'test', tests: ['backup.BackupTest'] },
     { do: 'test', tests: ['screen.SwitchTest'] },
