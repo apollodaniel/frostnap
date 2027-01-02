@@ -14,6 +14,7 @@ fun History.toText(zone: ZoneId): String {
         buildString {
             appendLine("off: ${time(run.at)}")
             run.ended?.let { appendLine("on: ${time(it)}") }
+            for (reason in run.held) appendLine("Waited ${reason.name}")
             if (run.noAccess) appendLine("NO_ACCESS")
             if (run.useUnknown) appendLine("USE_UNKNOWN")
             for (app in run.frozen.sorted()) appendLine("$app DONE")

@@ -162,6 +162,7 @@
     <string name="history_text">O que aconteceu cada vez que a tela apagou</string>
     <string name="history_empty">Nada ainda. Escolha o Doze nas configurações, ou um perfil para congelar quando a tela apaga.</string>
     <string name="history_no_access">Nada foi feito, porque não havia acesso</string>
+    <string name="history_access_lost">O resto não foi feito, porque o acesso foi perdido</string>
     <string name="history_frozen">Congelados: %1$s</string>
     <string name="history_in_use">Em uso, por isso ficou de fora: %1$s</string>
     <string name="history_playing">Tocando áudio, por isso ficou de fora: %1$s</string>
@@ -296,6 +297,7 @@
     <string name="history_held_music">Esperou por causa da música</string>
     <string name="history_held_sharing">Esperou porque a conexão estava sendo compartilhada</string>
     <string name="history_held_charger">Esperou porque o celular estava carregando</string>
+    <string name="history_held_access">Esperou o acesso voltar</string>
     <string name="backup">Cópia e importação</string>
     <string name="backup_text">Salve seus ajustes em um arquivo, ou traga os do Frostnap, do Hail ou do EnforceDoze</string>
     <string name="backup_save">Salvar uma cópia</string>

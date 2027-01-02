@@ -15,7 +15,8 @@ class HistoryTextTest {
         activated = setOf("my secret profile"),
         doze = DozeOutcome.ENTERED,
         dozeTime = 65_000,
-        ended = 1_790_000_100_000
+        ended = 1_790_000_100_000,
+        held = setOf(HoldReason.CALL, HoldReason.ACCESS)
     )
 
     @Test
@@ -23,6 +24,8 @@ class HistoryTextTest {
         val expected = """
             off: 2026-09-21T14:13:20Z
             on: 2026-09-21T14:15:00Z
+            Waited CALL
+            Waited ACCESS
             com.example.chat DONE
             com.example.game DONE
             com.example.music PLAYING

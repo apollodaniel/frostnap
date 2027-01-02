@@ -81,6 +81,8 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         mutableService.value = null
         link = ServiceLink.Idle
         publish()
+        // Something may start it again right away, as some versions of Shizuku do by themselves.
+        askForConnection()
     }
     private val onPermission = Shizuku.OnRequestPermissionResultListener { _, _ -> restart() }
 
@@ -96,7 +98,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         askForConnection()
     }
 
-    /** More than once, because Shizuku may still be starting when the person comes back from it. */
+    /** More than once, for about half a minute, because Shizuku may still be starting. */
     private fun askForConnection() {
         asking?.cancel()
         if (Shizuku.pingBinder() || !isManagerInstalled()) return
@@ -113,12 +115,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
 
     /** Shows the Shizuku window that asks for permission. */
     override fun requestPermission() {
-        try {
-            Shizuku.requestPermission(PERMISSION_REQUEST)
-        } catch (e: IllegalStateException) {
-            Log.w(TAG, "Shizuku stopped before the request", e)
-            publish()
-        }
+        if (!reachesShizuku("ask for the permission") { Shizuku.requestPermission(PERMISSION_REQUEST) }) publish()
     }
 
     override fun stop() {
@@ -144,14 +141,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         link = ServiceLink.Connecting
         publish()
         pending.replace {
-            try {
-                Shizuku.bindUserService(serviceArgs, connection)
-            } catch (e: IllegalStateException) {
-                Log.w(TAG, "Shizuku stopped before the connection", e)
-                onServiceLost()
-                return@replace
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Shizuku refused the connection", e)
+            if (!reachesShizuku("start the service") { Shizuku.bindUserService(serviceArgs, connection) }) {
                 onServiceLost()
                 return@replace
             }
@@ -236,6 +226,6 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         private const val PERMISSION_REQUEST = 1
         private const val MIN_SERVER_VERSION = 13
         private const val CONNECT_TIMEOUT_MS = 15_000L
-        private val ASK_AFTER_MS = longArrayOf(500, 2_000, 5_000)
+        private val ASK_AFTER_MS = longArrayOf(500, 2_000, 5_000, 10_000, 15_000)
     }
 }

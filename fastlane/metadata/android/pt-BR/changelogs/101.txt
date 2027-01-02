@@ -1,0 +1,3 @@
+* Quando o Shizuku para com a tela e volta sozinho, o Frostnap termina de congelar os apps e de entrar em Doze
+* Perfis que acabam quando a tela acende não ficam mais congelados se o Shizuku parar nesse momento
+* O histórico tem uma linha para cada vez, e diz quando esperou o acesso

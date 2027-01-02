@@ -36,7 +36,11 @@ enum class HoldReason {
     SHARING,
 
     @SerialName("charging")
-    CHARGING
+    CHARGING,
+
+    /** Shizuku, or another access, was gone. It is the only one that is not about the use of the phone. */
+    @SerialName("access")
+    ACCESS
 }
 
 /** The first thing to wait for, or null when nothing holds the sequence. A call always does, and the rest is a choice. */

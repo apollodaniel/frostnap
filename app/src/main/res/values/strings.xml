@@ -161,6 +161,7 @@
     <string name="history_text">What happened each time the screen turned off</string>
     <string name="history_empty">Nothing yet. Choose Doze in the settings, or a profile to freeze when the screen turns off.</string>
     <string name="history_no_access">Nothing was done, because there was no access</string>
+    <string name="history_access_lost">The rest was not done, because the access was lost</string>
     <string name="history_frozen">Frozen: %1$s</string>
     <string name="history_in_use">In use, so left alone: %1$s</string>
     <string name="history_playing">Playing audio, so left alone: %1$s</string>
@@ -295,6 +296,7 @@
     <string name="history_held_music">Waited because of the music</string>
     <string name="history_held_sharing">Waited because the connection was being shared</string>
     <string name="history_held_charger">Waited because the phone was charging</string>
+    <string name="history_held_access">Waited for the access to come back</string>
     <string name="backup">Backup and import</string>
     <string name="backup_text">Save your settings in a file, or bring them from Frostnap, Hail or EnforceDoze</string>
     <string name="backup_save">Save a copy</string>

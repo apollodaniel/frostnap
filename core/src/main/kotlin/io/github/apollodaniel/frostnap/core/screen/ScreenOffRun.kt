@@ -58,7 +58,7 @@ data class ScreenOffRun(
     val dozeTime: Long = 0,
     /** When the screen turned on, or null until then. */
     val ended: Long? = null,
-    /** Shizuku was not there, so nothing could be done. */
+    /** Shizuku was not there, or stopped in the middle, and what was missing could not be done. */
     val noAccess: Boolean = false,
     /** Android did not say which apps are in use, so none was frozen. */
     val useUnknown: Boolean = false,
@@ -76,6 +76,9 @@ data class ScreenOffRun(
         get() = isOpen && (activated.isNotEmpty() || askedForDoze)
 
     val askedForDoze: Boolean get() = doze == DozeOutcome.ASKED || doze == DozeOutcome.ENTERED
+
+    /** Before it ended, or before the access was lost. */
+    val didSomething: Boolean get() = frozen.isNotEmpty() || turnedOff.isNotEmpty()
 
     /** Nothing to tell, and nothing to undo. */
     val isEmpty: Boolean

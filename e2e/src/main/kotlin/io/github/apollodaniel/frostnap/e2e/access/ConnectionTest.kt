@@ -1,6 +1,5 @@
 package io.github.apollodaniel.frostnap.e2e.access
 
-import android.os.Build
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.apollodaniel.frostnap.e2e.support.Device
@@ -10,7 +9,6 @@ import io.github.apollodaniel.frostnap.e2e.support.Shizuku
 import io.github.apollodaniel.frostnap.e2e.support.Status
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -75,8 +73,6 @@ class ConnectionTest : E2eTest() {
 
     @Test
     fun shizukuStoppedAndStarted_connectsAgainWithoutATap() {
-        // On Android 17, Shizuku 13.6.0 does not tell the apps on the screen: RikkaApps/Shizuku issue 1988.
-        assumeTrue(Build.VERSION.SDK_INT < 37)
         Shizuku.stop()
         Frostnap.waitForStatus(Status.NOT_RUNNING)
         Shizuku.start()

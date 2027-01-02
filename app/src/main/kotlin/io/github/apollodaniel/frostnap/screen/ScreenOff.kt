@@ -63,6 +63,17 @@ class ScreenOff(
     /** The value of [timesOn] when a call, or another exception, stopped the work in the middle. */
     private var held: Int? = null
 
+    /** The value of [timesOn] when the access was lost before the work was done. */
+    private var cut: Int? = null
+
+    /** How many times it was lost since the screen turned off. The work itself may be what ends it, as when Shizuku needs the Wi-Fi. */
+    private var losses = 0
+    private var counted = 0
+    private val gaveUp: Boolean get() = losses > MOST_LOSSES
+
+    /** The access was lost with something left to do. When it is back, call [turnedOff] again. */
+    val waitsForAccess: Boolean get() = cut == timesOn.value
+
     /** The work waits for something to end. When it does, call [turnedOff] again. */
     val isHeld: Boolean get() = held == timesOn.value
 
@@ -74,17 +85,25 @@ class ScreenOff(
         timesOn.value++
     }
 
+    /** The first call after the screen turned on and off again. */
+    private fun countFrom(started: Int) {
+        if (counted != started) losses = 0
+        counted = started
+    }
+
     /** Also when Shizuku comes back with the screen off. True when it is worth to try Doze [again] later. */
     suspend fun turnedOff(): Boolean {
         val started = timesOn.value
-        if (done == started) return false
+        countFrom(started)
+        // All that can be missing is Doze, which Android refused or ended.
+        if (done == started) return !gaveUp && again()
         val settings = settings.settings.first()
         val profiles = settings.profiles.filter { it.onScreenOff }
         val toTurnOff = Switch.of(settings.turnsOff)
         if (profiles.isEmpty() && !settings.forcesDoze && toTurnOff.isEmpty()) return false
         // Doze would stop the downloads. When the window closes, this is called again.
         if (freezer.windowOpen.first()) return false
-        val goingOn = isHeld
+        val goingOn = isHeld || waitsForAccess
         if (!goingOn) withTimeoutOrNull(settings.screenOffDelay * 1_000L) { timesOn.first { it != started } }
         val on = { timesOn.value != started || phone.isScreenOn() }
         if (on()) return false
@@ -100,22 +119,28 @@ class ScreenOff(
             history.save(run.copy(held = run.held + it))
             return false
         }
-        if (service.value == null) {
-            history.save(run.copy(noAccess = true))
-            return false
-        }
+        val used = service.value ?: return cutOff(run, started)
 
         done = started
-        // It had already finished, and only waited to enter Doze once more.
-        if (run.doze == DozeOutcome.ENTERED || run.doze == DozeOutcome.FAILED) return again()
+        cut = null
+        if (run.noAccess) {
+            run = run.copy(noAccess = false, useUnknown = false, held = run.held + HoldReason.ACCESS)
+            history.save(run)
+        }
+        // It had already finished, and only waited to look at Doze, or to enter it, once more.
+        if (run.doze == DozeOutcome.ENTERED || run.doze == DozeOutcome.FAILED) return if (run.dozeSince == null) again() else woke()
         if (profiles.isNotEmpty()) run = freeze(settings, profiles, run, on)
+        if (!on() && isLost(used)) return cutOff(run, started)
         // It may have begun while the apps were being frozen.
         hold(settings, started)?.let {
             history.save(run.copy(held = run.held + it))
             return false
         }
         if (toTurnOff.isNotEmpty()) run = turnOff(toTurnOff, run, on)
+        if (!on() && isLost(used)) return cutOff(run, started)
         if (settings.forcesDoze) run = enterDoze(run, on)
+        // Android may have entered Doze without an answer, and then there is something to undo.
+        if (run.doze == DozeOutcome.FAILED && !on() && isLost(used)) return cutOff(run.copy(doze = DozeOutcome.ASKED), started)
         if (!run.isEmpty) history.save(run)
         // The phone may have been moved in that very moment, as when it goes into a pocket.
         return run.doze == DozeOutcome.FAILED
@@ -127,13 +152,15 @@ class ScreenOff(
         switches.giveBack()
         val open = openRuns()
         if (open.any { it.hasToUndo }) {
-            if (service.value == null) return
+            val used = service.value ?: return
             // Only its own Doze. Another app may have asked for one too.
             if (open.any { it.askedForDoze } && ask("leave Doze") { it.leaveDoze() } == null) return
             val profiles = settings.settings.first().profiles.filter { it.untilScreenOn }.map { it.id }
             // The person may have chosen one of them since.
             val until = freezer.byScreen()
             open.flatMap { it.activated }.distinct().filter { it in profiles && it in until }.forEach { freezer.unfreezeProfile(it) }
+            // The runs stay open, so that the rest is unfrozen when the access is back.
+            if (isLost(used)) return
         }
         inDoze.forEach { it.end() }
         open.forEach { history.save(if (it.at == seen) it.end(now()) else it.endUnseen(now())) }
@@ -146,7 +173,12 @@ class ScreenOff(
         val run = current()?.takeIf { it.dozeSince != null } ?: return false
         if (phone.isScreenOn()) return false
         // A maintenance moment ends by itself.
-        val state = ask("read Doze") { it.dozeState() }?.let { DozeState.of(it) } ?: return false
+        val used = service.value
+        val state = ask("read Doze") { it.dozeState() }?.let { DozeState.of(it) }
+        if (state == null) {
+            if (isLost(used)) waitForAccess(started)
+            return false
+        }
         if (state.isDeep) return false
         history.save(run.awake(now()))
         inDoze.forEach { it.end() }
@@ -160,9 +192,34 @@ class ScreenOff(
         val started = timesOn.value
         val run = current()?.takeIf { it.dozeSince == null } ?: return false
         if (phone.isScreenOn() || holdDoze(started) || phone.isCharging()) return false
+        val used = service.value
         val deep = sleep("enter Doze again")
         if (deep) history.save(run.copy(doze = DozeOutcome.ENTERED, dozeSince = now()))
-        return !deep
+        if (deep || !isLost(used)) return !deep
+        // Android may have entered Doze without an answer, and then there is something to undo.
+        if (run.doze == DozeOutcome.FAILED && run.dozeTime == 0L) history.save(run.copy(doze = DozeOutcome.ASKED))
+        waitForAccess(started)
+        return false
+    }
+
+    /**
+     * True when the service that did the work is not there anymore, although another one may already be. The notice that it
+     * ended can come later than the first call without an answer, so it is also asked.
+     */
+    private suspend fun isLost(used: IPrivilegedService?): Boolean =
+        used == null || service.value !== used || ask("say that it is there") { it.uid() } == null
+
+    private fun waitForAccess(started: Int) {
+        losses++
+        cut = if (gaveUp) null else started
+        done = if (gaveUp) started else null
+    }
+
+    /** Keeps what was done until now. The rest goes on in the same line of the history. */
+    private suspend fun cutOff(run: ScreenOffRun, started: Int): Boolean {
+        waitForAccess(started)
+        history.save(run.copy(noAccess = true, useUnknown = false))
+        return false
     }
 
     /** With nothing between reading and keeping it, so that the end of a call cannot be missed. */
@@ -185,10 +242,12 @@ class ScreenOff(
         openRuns().firstOrNull { it.at == seen && (it.doze == DozeOutcome.ENTERED || it.doze == DozeOutcome.FAILED) }
 
     private suspend fun freeze(settings: Settings, profiles: List<Profile>, before: ScreenOffRun, on: () -> Boolean): ScreenOffRun {
-        var run = before
+        // Of these, some may be frozen all the same: the access was lost before the answer.
+        val unsure = before.failed.keys
+        var run = before.copy(failed = emptyMap())
         // Without an answer, freezing could close the app that is playing.
         val inUse = ask("find the apps in use") { it.inUse() }?.mapValues { (_, reason) -> reasonOf(reason) }?.let(settings::leftAlone)
-            ?: return if (service.value == null) run.copy(noAccess = true) else run.copy(useUnknown = true)
+            ?: return before.copy(useUnknown = true)
         for (profile in profiles) {
             if (on()) break
             if (profile.untilScreenOn && profile.id !in freezer.active()) {
@@ -198,8 +257,9 @@ class ScreenOff(
             }
             val results = freezer.freezeProfile(profile.id, skip = inUse.keys, untilScreenOn = profile.untilScreenOn, stop = on)
             val failed = results.filterValues { it != FreezeResult.DONE && it != FreezeResult.NOT_INSTALLED }
+            val frozen = results.filterValues { it == FreezeResult.DONE }.keys + freezer.frozenOf(profile.apps intersect unsure)
             run = run.copy(
-                frozen = run.frozen + results.filterValues { it == FreezeResult.DONE }.keys,
+                frozen = run.frozen + frozen,
                 skipped = run.skipped + inUse.filterKeys { it in profile.apps },
                 failed = run.failed + failed.mapValues { (_, result) -> result.name }
             )
@@ -216,7 +276,8 @@ class ScreenOff(
     }
 
     private suspend fun enterDoze(run: ScreenOffRun, on: () -> Boolean): ScreenOffRun {
-        if (on()) return run.copy(doze = DozeOutcome.INTERRUPTED)
+        // One that was asked for before the access was lost still has to be undone.
+        if (on()) return if (run.doze == DozeOutcome.ASKED) run else run.copy(doze = DozeOutcome.INTERRUPTED)
         if (phone.isCharging()) return run.copy(doze = DozeOutcome.CHARGING)
         // On the disk first: if the app is closed here, the next time it runs it knows that there is something to undo.
         val asked = run.copy(doze = DozeOutcome.ASKED)
@@ -256,5 +317,6 @@ class ScreenOff(
 
     private companion object {
         const val TAG = "FrostnapScreen"
+        const val MOST_LOSSES = 3
     }
 }

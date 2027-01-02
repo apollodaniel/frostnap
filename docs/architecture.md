@@ -26,7 +26,7 @@ Frostnap (normal app)                     Privileged process (ADB or root)
 - `IPrivilegedService.aidl` is the whole contract between the two. Every call returns an answer, and the app waits for it.
 - `PrivilegedService` ends when the app does. Nothing privileged keeps running alone.
 - `ShizukuAccess` follows Shizuku and connects again by itself when the process dies or Shizuku restarts. It waits longer after each failure and stops after a few, with a button to try again.
-- `ConnectionRequest` asks Shizuku for its connection when the app comes back to the screen, and, while `ScreenService` runs, each time the screen turns on or off. On Android 17, Shizuku 13.6.0 does not tell the apps that are already open that it started ([RikkaApps/Shizuku#1988](https://github.com/RikkaApps/Shizuku/issues/1988)).
+- `ConnectionRequest` asks Shizuku for its connection when Shizuku stops, when the app comes back to the screen, and, while `ScreenService` runs, each time the screen turns on or off. It asks a few times, for about half a minute. On Android 17, Shizuku 13.6.0 does not tell the apps that are already open that it started ([RikkaApps/Shizuku#1988](https://github.com/RikkaApps/Shizuku/issues/1988)).
 - `AccessSnapshot.toState()`, in `:core`, turns what is known about Shizuku into the one state the home screen shows.
 
 ## Access through root
@@ -110,6 +110,7 @@ screen on  ─►       └────────► ScreenOff: end Doze ─�
 - `ScreenOff` has the order and the reasons, and knows nothing about Android, so unit tests can turn the screen on between any two steps. Before each step it checks if the screen is still off.
 - `DeviceIdle`, in the privileged process, forces Doze and lets go of it in the same call. With the screen off and no charger, the phone stays in Doze, and from then on Android ends it by itself when the screen turns on, even if Frostnap is gone.
 - With the charger connected, Android would wake up at once, so Doze is not asked for.
+- On some phones Shizuku stops with the screen, and something starts it again seconds later. When the access is lost in the middle, `ScreenOff` keeps what was done, and goes on in the same line of the history when it is back. `ScreenService` keeps the phone awake for up to 35 seconds for that, only if the access was there a moment before. After the fourth loss it stops trying until the next time, because the work itself may be what ends Shizuku, as when that needs the Wi-Fi. The same goes for unfreezing when the screen turns on.
 - When the phone moves, Doze ends. `ScreenService` hears about it and asks again after 1, 5, 15, 30 and 30 minutes, and then no more until the screen turns on, so that a phone in a pocket does not spend its battery on trying. It leaves the maintenance moments of Android alone.
 - A profile that is unfrozen with the screen is only unfrozen if the screen froze it. One that the person chose stays, also when they chose it in the meantime.
 - The app on the screen and the ones that play audio are not frozen. If the system does not say which ones they are, nothing is frozen.

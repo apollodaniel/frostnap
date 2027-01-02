@@ -340,8 +340,242 @@ class ScreenOffTest {
         service.value = phone
         repeat(2) { screenOff.turnedOff() }
         assertEquals(listOf("freeze", "doze"), phone.events)
-        assertEquals(listOf(DozeOutcome.ENTERED, DozeOutcome.OFF), runs().map { it.doze })
-        assertEquals(listOf(true, false), runs().map { it.isOpen })
+        assertWaited()
+    }
+
+    /** Shizuku stops, also for a call that is being answered. */
+    private fun stopShizuku() {
+        phone.answers = false
+        service.value = null
+    }
+
+    private fun startShizuku() {
+        phone.answers = true
+        service.value = phone
+    }
+
+    /** One line in the history for one time that the screen turned off, with all of it done in the end. */
+    private suspend fun assertWaited() {
+        val run = runs().single()
+        assertEquals(setOf(HoldReason.ACCESS), run.held)
+        assertFalse(run.noAccess)
+        assertFalse(run.useUnknown)
+        assertEquals(emptyMap<String, String>(), run.failed)
+        assertEquals(DozeOutcome.ENTERED, run.doze)
+        assertTrue(run.isOpen)
+        assertEquals(setOf(GAME, CHAT), run.frozen)
+        assertEquals(setOf(GAME, CHAT), phone.frozen())
+    }
+
+    /** The work begins, [stop] ends Shizuku somewhere in it, and after that nothing more is said to have been tried. */
+    private suspend fun goesOnAfter(stop: (() -> Unit) -> Unit) {
+        settings.update { Settings(profiles = listOf(games), doze = true, turnOff = setOf("wifi"), screenOffDelay = 0) }
+        var stopped = false
+        stop {
+            if (!stopped) stopShizuku()
+            stopped = true
+        }
+        assertFalse(screenOff.turnedOff())
+        assertTrue(screenOff.waitsForAccess)
+        val cut = runs().single()
+        assertTrue(cut.noAccess)
+        assertTrue(cut.isOpen)
+        assertTrue(cut.doze == DozeOutcome.OFF || cut.doze == DozeOutcome.ASKED)
+
+        startShizuku()
+        // Whoever waited once does not wait again.
+        settings.update { it.copy(screenOffDelay = 600) }
+        repeat(2) { screenOff.turnedOff() }
+        assertFalse(screenOff.waitsForAccess)
+        assertWaited()
+        assertEquals(setOf("wifi"), runs().single().turnedOff)
+        turnOn()
+        screenOff.turnedOn()
+        assertEquals(1, phone.switches["wifi"])
+        assertFalse(switches.pending.first())
+        assertFalse(runs().single().isOpen)
+    }
+
+    @Test
+    fun `it goes on when shizuku stops while it looks for the apps in use`() = runBlocking { goesOnAfter { phone.onInUse = it } }
+
+    @Test
+    fun `it goes on when shizuku stops before the apps are frozen`() = runBlocking { goesOnAfter { phone.onFreeze = it } }
+
+    @Test
+    fun `it goes on when shizuku stops after the apps were frozen, without an answer`() = runBlocking {
+        goesOnAfter { stop ->
+            phone.afterFreeze = {
+                stop()
+                check(phone.answers) { "Shizuku stopped" }
+            }
+        }
+    }
+
+    @Test
+    fun `it goes on when shizuku stops between two switches`() = runBlocking { goesOnAfter { phone.onSwitch = it } }
+
+    @Test
+    fun `it goes on when shizuku stops while doze starts`() = runBlocking { goesOnAfter { phone.onDoze = it } }
+
+    @Test
+    fun `it goes on also when the notice that shizuku stopped comes late`() = runBlocking {
+        choose(games)
+        phone.answers = false
+        screenOff.turnedOff()
+        assertTrue(screenOff.waitsForAccess)
+        service.value = null
+        startShizuku()
+        screenOff.turnedOff()
+        assertWaited()
+    }
+
+    @Test
+    fun `the screen turning on while shizuku is gone ends the wait`() = runBlocking {
+        choose(games)
+        phone.onInUse = ::stopShizuku
+        screenOff.turnedOff()
+        turnOn()
+        screenOff.turnedOn()
+        phone.onInUse = {}
+        startShizuku()
+        screenOff.turnedOn()
+        assertFalse(screenOff.waitsForAccess)
+        assertFalse(screenOff.turnedOff())
+        assertEquals(emptyList<String>(), phone.events)
+        assertFalse(runs().single().isOpen)
+        assertTrue(runs().single().noAccess)
+    }
+
+    @Test
+    fun `what is unfrozen with the screen is finished when shizuku stops in the middle`() = runBlocking {
+        choose(games.copy(untilScreenOn = true))
+        screenOff.turnedOff()
+        turnOn()
+        phone.onUnfreeze = ::stopShizuku
+        screenOff.turnedOn()
+        assertTrue(runs().single().isOpen)
+        assertEquals(setOf(GAME, CHAT), phone.frozen())
+        phone.onUnfreeze = {}
+        startShizuku()
+        screenOff.turnedOn()
+        assertEquals(emptySet<String>(), phone.frozen())
+        assertEquals(emptySet<String>(), freezer.active())
+        assertFalse(runs().single().isOpen)
+    }
+
+    @Test
+    fun `doze is tried again as soon as shizuku is back, and not minutes later`() = runBlocking {
+        choose()
+        phone.afterDoze = "ACTIVE"
+        assertTrue(screenOff.turnedOff())
+        phone.afterDoze = "IDLE"
+        phone.onDoze = ::stopShizuku
+        assertFalse(screenOff.again())
+        phone.onDoze = {}
+        startShizuku()
+        screenOff.turnedOff()
+        assertEquals(DozeOutcome.ENTERED, runs().single().doze)
+    }
+
+    @Test
+    fun `doze that android refused is tried again when shizuku comes back later`() = runBlocking {
+        choose(games)
+        phone.afterDoze = "ACTIVE"
+        assertTrue(screenOff.turnedOff())
+        stopShizuku()
+        startShizuku()
+        // The wait of the service is over with this event, so another one has to begin.
+        assertTrue(screenOff.turnedOff())
+        phone.afterDoze = "IDLE"
+        assertFalse(screenOff.turnedOff())
+        assertEquals(DozeOutcome.ENTERED, runs().single().doze)
+        assertEquals(1, phone.freezes)
+    }
+
+    @Test
+    fun `a step that always ends shizuku is not repeated forever`() = runBlocking {
+        settings.update { Settings(profiles = listOf(games), doze = true, turnOff = setOf("wifi")) }
+        phone.onSwitch = {
+            phone.switches["wifi"] = 1
+            stopShizuku()
+        }
+        repeat(20) {
+            startShizuku()
+            screenOff.turnedOff()
+        }
+        assertEquals(4, phone.events.count { it == "wifi=0" })
+        assertFalse(screenOff.waitsForAccess)
+        phone.onSwitch = {}
+        startShizuku()
+        turnOn()
+        screenOff.turnedOn()
+        assertEquals(1, phone.switches["wifi"])
+
+        // The next time begins again.
+        screen.on = false
+        screenOff.turnedOff()
+        assertEquals(DozeOutcome.ENTERED, runs().first().doze)
+    }
+
+    @Test
+    fun `doze that always ends shizuku is not repeated forever`() = runBlocking {
+        choose()
+        phone.afterDoze = "ACTIVE"
+        screenOff.turnedOff()
+        phone.onDoze = ::stopShizuku
+        repeat(20) {
+            startShizuku()
+            screenOff.turnedOff()
+        }
+        assertEquals(5, phone.events.count { it == "doze" })
+    }
+
+    @Test
+    fun `doze without an answer is ended also when the screen turns on before it is asked for again`() = runBlocking {
+        choose(games)
+        phone.onDoze = ::stopShizuku
+        screenOff.turnedOff()
+        phone.onDoze = {}
+        startShizuku()
+        phone.onInUse = ::turnOn
+        screenOff.turnedOff()
+        screenOff.turnedOn()
+        assertEquals("awake", phone.events.last())
+    }
+
+    @Test
+    fun `apps that froze without an answer are in the history also after a second loss`() = runBlocking {
+        choose(games)
+        phone.afterFreeze = {
+            stopShizuku()
+            error("Shizuku stopped")
+        }
+        screenOff.turnedOff()
+        phone.afterFreeze = {}
+        startShizuku()
+        phone.onInUse = ::stopShizuku
+        screenOff.turnedOff()
+        // One reason is enough.
+        assertTrue(runs().single().let { it.noAccess && !it.useUnknown })
+        phone.onInUse = {}
+        startShizuku()
+        screenOff.turnedOff()
+        assertWaited()
+    }
+
+    @Test
+    fun `doze that ends while shizuku is gone is noticed when it is back`() = runBlocking {
+        choose()
+        screenOff.turnedOff()
+        phone.doze = "INACTIVE"
+        stopShizuku()
+        assertFalse(screenOff.woke())
+        startShizuku()
+        assertTrue(screenOff.turnedOff())
+        assertEquals(null, runs().single().dozeSince)
+        screenOff.again()
+        assertEquals("IDLE", phone.doze)
     }
 
     @Test
