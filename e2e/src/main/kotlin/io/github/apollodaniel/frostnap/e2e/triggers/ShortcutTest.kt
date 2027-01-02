@@ -26,8 +26,7 @@ open class ShortcutTest : E2eTest() {
         Frostnap.openConnected()
         Frostnap.createProfile("Night", apps)
         Frostnap.tap("profile_Night")
-        Frostnap.tap("pinProfile")
-        HomeScreen.accept()
+        HomeScreen.pin("pinProfile")
     }
 
     @After

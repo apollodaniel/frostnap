@@ -74,8 +74,7 @@ open class OpenedTest : E2eTest() {
     /** The home screen takes away the icon of a disabled app, but not the one that Frostnap made. */
     @Test
     fun icon_opensTheAppWhileItIsFrozenAndStays() {
-        Frostnap.tap("pinApp")
-        HomeScreen.accept()
+        HomeScreen.pin("pinApp")
         closeApp()
         repeat(2) {
             HomeScreen.find(app.label).click()

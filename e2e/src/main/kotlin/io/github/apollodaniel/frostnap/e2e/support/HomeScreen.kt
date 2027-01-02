@@ -16,9 +16,20 @@ object HomeScreen {
         Device.ui.pressHome()
     }
 
-    /** Says yes to the window that asks where a new shortcut goes. */
-    fun accept() {
-        Device.waitFor("the window of the shortcut") { Device.ui.findObject(By.pkg(launcher).text(ADD)) }.click()
+    /** Asks for a shortcut with the button [tag], and says yes to the window that asks where it goes. */
+    fun pin(tag: String) {
+        Frostnap.tap(tag)
+        // A launcher that has just started again can lose the request.
+        var askAgainAt = SystemClock.uptimeMillis() + 8_000
+        Device.waitFor("the window of the shortcut", 40_000) {
+            Device.ui.findObject(By.pkg(launcher).text(ADD)) ?: run {
+                if (SystemClock.uptimeMillis() > askAgainAt && Frostnap.hasTag(tag)) {
+                    askAgainAt = Long.MAX_VALUE
+                    Frostnap.tap(tag)
+                }
+                null
+            }
+        }.click()
         Device.waitUntil("the window to close") { !Device.ui.hasObject(By.pkg(launcher).text(ADD)) }
     }
 
