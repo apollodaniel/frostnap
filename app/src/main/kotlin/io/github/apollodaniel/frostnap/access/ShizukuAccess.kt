@@ -115,12 +115,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
 
     /** Shows the Shizuku window that asks for permission. */
     override fun requestPermission() {
-        try {
-            Shizuku.requestPermission(PERMISSION_REQUEST)
-        } catch (e: IllegalStateException) {
-            Log.w(TAG, "Shizuku stopped before the request", e)
-            publish()
-        }
+        if (!reachesShizuku("ask for the permission") { Shizuku.requestPermission(PERMISSION_REQUEST) }) publish()
     }
 
     override fun stop() {
@@ -146,14 +141,7 @@ class ShizukuAccess(private val context: Context, private val scope: CoroutineSc
         link = ServiceLink.Connecting
         publish()
         pending.replace {
-            try {
-                Shizuku.bindUserService(serviceArgs, connection)
-            } catch (e: IllegalStateException) {
-                Log.w(TAG, "Shizuku stopped before the connection", e)
-                onServiceLost()
-                return@replace
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Shizuku refused the connection", e)
+            if (!reachesShizuku("start the service") { Shizuku.bindUserService(serviceArgs, connection) }) {
                 onServiceLost()
                 return@replace
             }

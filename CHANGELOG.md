@@ -10,6 +10,7 @@ What changes for people who use Frostnap. The format follows [Keep a Changelog](
 
 - When Shizuku stops as the screen turns off and starts again by itself, Frostnap now finishes its work: it freezes the apps and enters Doze as soon as the access is back. Before, it could do nothing until the next time.
 - When Shizuku stops as the screen turns on, the profiles that end with the screen are unfrozen as soon as it is back. Before, they could stay frozen.
+- Frostnap no longer closes when Shizuku stops in the very moment in which it connects.
 - A try at Doze that was waiting for its time is not forgotten when Shizuku starts again.
 - The history has one line for each time the screen turned off, also when the access was lost in between, and says that it waited.
 
